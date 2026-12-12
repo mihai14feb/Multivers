@@ -1,6 +1,6 @@
 # Proiectul pe scurt
 
-Stare la `72eb35a` din `main` (2026-12-12 10:15 UTC). Ce e scris aici vine din cod și din documentele repo-ului; unde nu am putut verifica, scrie „Necunoscut”.
+Stare la `02f4255` din `main` (2026-12-12). Ce e scris aici vine din cod și din documentele repo-ului; unde nu am putut verifica, scrie „Necunoscut”.
 
 ## Ce construim
 
@@ -45,6 +45,20 @@ Verificare: `apps/api/tests/test_worker_results.py` (de exemplu `test_clipul_ran
 3. Interfața importă tipurile din `generated/types.ts`; worker-ele validează payload-ul cu modelele Pydantic. Câmpurile necunoscute sunt refuzate (`extra="forbid"`), deci un worker rămas pe contractul vechi pică la validare.
 4. Schimbarea se trece în [SCHIMBARI.md](SCHIMBARI.md) (propunere, vezi `P-COM-2` din [DIRECTIVE.md](DIRECTIVE.md)).
 
+## Drumul demo: ce e real și ce e simulat
+
+Stare la `02f4255` din `main`. „În `main`” înseamnă că există cod; nu înseamnă că a fost verificat pe laptopul de demo. Tabelul îl ține la zi cine face merge (propunerea `P-DEMO-2`).
+
+| Pasul din [demo.md](../demo.md) | Cod real | Unde e | Dacă lipsește |
+| --- | --- | --- | --- |
+| 1. Încarcă masterul, apar tempo-ul și tonalitatea | încărcarea: API; analiza: `workers/audio` | API-ul e în `main`; `workers/audio` nu are cod pe GitHub | `scripts/worker_demo.py` dă tempo și tonalitate de test |
+| 2. Generează variantele, cu progres live | `workers/audio` | nu are cod pe GitHub | `worker_demo.py`: sped up și slowed prin schimbarea vitezei |
+| 3. Ascultă comparația A/B | `apps/web` | nu are cod pe GitHub | Necunoscut |
+| 4. Clipul, cu hook-ul scris de Claude | textele: API; randarea: `workers/video` | API-ul e în `main`; video e în pull requestul nr. 4 | `worker_demo.py`: clip simplu, făcut cu ffmpeg |
+| 5. Aprobarea pe telefon, semnată ML-DSA | API, `packages/pqcrypto`, `apps/web` | API-ul e în `main`; semnătura e în pull requestul nr. 2 | Necunoscut |
+| 6. Radarul | `workers/radar` | pull requestul nr. 1 | `worker_demo.py`: rezultatele din `packages/contracts/mocks/radar.json` |
+| 7. Mina de aur | API (`GET /goldmine`), `apps/web` | API-ul e în `main` | Necunoscut |
+
 ## Cuvintele proiectului
 
 | Cuvânt | Înseamnă |
@@ -59,9 +73,9 @@ Verificare: `apps/api/tests/test_worker_results.py` (de exemplu `test_clipul_ran
 
 ## Ce nu se știe sau lipsește (la `72eb35a`)
 
-- `apps/web`, `workers/audio`, `packages/pqcrypto` și `infra` au în `main` doar README-uri. Branch-ul `iustin/web` nu există pe GitHub, deci starea interfeței nu se poate vedea din repo.
-- Fără `packages/pqcrypto`, stocarea scrie fișierele necriptate (`multivers_contracts/storage.py`, `encryption_enabled`), deși documentele spun „toate criptate”.
-- [README-ul din rădăcină](../../README.md) descrie pornirea cu `infra/docker-compose.yml`, care nu există. Drumul care merge azi e `scripts/windows/porneste.cmd`.
+- `apps/web`, `workers/audio`, `packages/pqcrypto` și `infra` au în `main` doar README-uri. `packages/pqcrypto` și `infra` au cod în pull requestul nr. 2. Branch-ul `iustin/web` nu există pe GitHub, deci starea interfeței nu se poate vedea din repo.
+- Cât timp `packages/pqcrypto` nu e instalat, stocarea scrie fișierele necriptate (`multivers_contracts/storage.py`, `encryption_enabled`), deși documentele spun „toate criptate”. După ce e instalat în API, trebuie instalat în fiecare worker, altfel citirea dă eroare.
+- [README-ul din rădăcină](../../README.md) descrie pornirea cu `infra/docker-compose.yml`, care nu există în `main` (e în pull requestul nr. 2). Drumul care merge azi e `scripts/windows/porneste.cmd`.
 - `mihai.md` vorbește de `hook_text`; contractul are `hooks`.
 - Worker-ul video a fost verificat doar pe Linux, cu Redis simulat (vezi [stare/andrei.md](stare/andrei.md)). Pentru radar, mediul de verificare nu e scris. O verificare pe Windows, cu Redis real, nu apare nicăieri în repo.
 - Nu există verificări automate la push (niciun folder `.github`). Testele le rulează fiecare, de mână.

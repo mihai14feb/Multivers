@@ -20,7 +20,14 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 
 ## Intrări
 
-Primele patru intrări sunt reconstituite din istoricul git și din documente, la înființarea paginii (2026-12-12). Motivele sunt cele scrise în commit-uri și documente; ce nu scrie acolo e marcat „Necunoscut”.
+Ultimele patru intrări sunt reconstituite din istoricul git și din documente, la înființarea paginii (2026-12-12). Motivele sunt cele scrise în commit-uri și documente; ce nu scrie acolo e marcat „Necunoscut”.
+
+### 2026-12-12 · Propunerile de comunicare se aplică în `workers/video`
+
+- **Ce s-a schimbat:** cele zece propuneri `P-*` din prima versiune a [DIRECTIVE.md](DIRECTIVE.md) se aplică în `workers/video`. Pentru restul echipei rămân propuneri.
+- **Pe cine afectează:** Andrei și agenții lui. Pe ceilalți, doar dacă le adoptă.
+- **Unde e:** secțiunea „Aplicate în `workers/video`” din DIRECTIVE.md; urcat pe branch (`andrei/hub`).
+- **Decis de:** Andrei, pentru zona lui.
 
 ### 2026-12-12 · Rezultatul unui worker schimbă doar câmpurile calculate de el
 

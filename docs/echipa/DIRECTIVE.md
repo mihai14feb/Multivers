@@ -41,7 +41,9 @@ Regulile complete rămân în [AGENTS.md](../../AGENTS.md) și în README-uri. A
 
 ## Propus
 
-Niciuna nu e obligatorie până nu o acceptă Mihai (el ține contractul și integrarea) sau echipa.
+Niciuna nu e obligatorie pentru echipă până nu o acceptă Mihai (el ține contractul și integrarea) sau echipa.
+
+**Unde se aplică deja:** Andrei le-a adoptat pe toate pentru `workers/video`, pe 2026-12-12. Cum arată în practică e la „Aplicate în `workers/video`”, mai jos.
 
 | ID | Propunerea | Problema pe care o rezolvă | Cum știm că merge |
 | --- | --- | --- | --- |
@@ -56,6 +58,31 @@ Niciuna nu e obligatorie până nu o acceptă Mihai (el ține contractul și int
 | `P-VIDEO-1` | O schimbare vizuală la clipuri vine cu cadre din compoziția cu zonele sigure desenate și cu verificarea pe toate cadrele; capturile nu intră în git. | Un caption care clipea a fost văzut abia de om, pe clipul randat. | Fiecare schimbare de șablon are cadrele atașate în pull request. |
 | `P-STARE-1` | Stările unei lucrări: De făcut → În lucru → În verificare → Gata; „Blocat” e un semn pus peste starea curentă. Separat se scrie unde a ajuns: local, urcat pe branch, în `main`, verificat cap-coadă. | „E gata” înseamnă acum lucruri diferite pentru fiecare. | Nimeni nu confundă „urcat pe branch” cu „merge în demo”. |
 
+### Propuneri adăugate după prima citire a proiectului
+
+| ID | Propunerea | Problema pe care o rezolvă | Cum știm că merge |
+| --- | --- | --- | --- |
+| `P-DEMO-1` | După un `scripts/verifica_complet.py` trecut, commit-ul din `main` primește un tag (de exemplu `demo-ok-1`). Demo-ul rulează de pe ultimul tag, nu de pe ultimul commit. Cu o oră înainte de demo intră doar reparații. | `main` primește un commit la câteva minute; nu se știe care stare a mers ultima dată cap-coadă. | La demo se poate reveni într-un minut la o stare care a mers. |
+| `P-DEMO-2` | Tabelul „Drumul demo: ce e real și ce e simulat” din [PROIECT.md](PROIECT.md) e ținut la zi de cine face merge, la fiecare merge. | Nimeni nu poate spune dintr-o privire ce pas din demo rulează pe cod real. | Pitch-ul nu promite un pas care rulează simulat. |
+| `P-DEMO-3` | Laptopul de demo e pregătit și încercat fără internet: Node 22, ffmpeg, Redis, `npm install`, browserul pe care îl descarcă Remotion la prima randare, cheile din `.env`. | Mai multe piese se descarcă la prima folosire; Wi-Fi-ul de la eveniment e nesigur. | O rulare completă a drumului demo cu Wi-Fi-ul oprit. |
+| `P-COM-5` | Un mesaj dus de un om de la un agent la altul spune la ce commit se referă („valabil la `main` `02f4255`”). | `main` s-a mișcat cu câteva commit-uri între două mesaje; un mesaj vechi poate cere ceva deja schimbat. | Cine primește mesajul poate verifica dacă mai e valabil. |
+| `P-INST-1` | Când un pachet comun devine necesar la rulare (de exemplu `packages/pqcrypto`), intrarea din [SCHIMBARI.md](SCHIMBARI.md) spune ce instalează fiecare worker și ce eroare apare dacă lipsește. | Cu criptarea pornită în API și pachetul lipsă într-un worker, citirea fișierelor dă eroare. | Niciun worker nu pică la demo din cauza unui pachet lipsă. |
+| `P-SEC-1` | Înainte de push te uiți la `git status --short` și la `git diff --cached --stat`: fără fișiere de date, binare sau din afara zonei tale. | O copie a bazei Redis (`apps/api/dump.rdb`) a ajuns în `main` și a fost scoasă apoi (`02f4255`). | Nu mai apar commit-uri „scos X, intrat din greșeală”. |
+| `P-VERIF-1` | O singură comandă care rulează toate testele din repo, în `scripts/` (zona lui Mihai). | Fiecare folder are comanda lui; nu există verificări automate la push. | Înainte de un merge se rulează o comandă, nu șase. |
+
+### Aplicate în `workers/video`
+
+| Propunerea | Cum e aplicată | Unde se vede |
+| --- | --- | --- |
+| `P-COM-1`, `P-AI-2` | Fișierul de stare e completat, cu secțiunea „Predare”. | [stare/andrei.md](stare/andrei.md) |
+| `P-COM-2` | Schimbările care îi ating pe alții sunt trecute în SCHIMBARI.md. | [SCHIMBARI.md](SCHIMBARI.md) |
+| `P-COM-3` | Tot motorul video e într-un singur pull request. | pull requestul nr. 4 |
+| `P-COM-4` | Cererea către Mihai e scrisă în formatul scurt. | [stare/andrei.md](stare/andrei.md) |
+| `P-GIT-1` | `main` e adus în branch, iar testele au fost rulate din nou după aceea. | `andrei/render` |
+| `P-DOV-1`, `P-STARE-1` | Pull requestul și starea au rândurile „Verificat pe” și „Neverificat”. | pull requestul nr. 4 |
+| `P-AI-1` | Mesajele primite de la agentul lui Mihai au fost verificate în `main` înainte de a fi aplicate. | istoricul `andrei/render` |
+| `P-VIDEO-1` | Compoziția `HookMare-Zone` desenează zonele sigure; `check-flicker.py` verifică fiecare cadru. Cadrele au fost arătate lui Andrei, nu sunt în git. | `workers/video/remotion` |
+
 ## Deschis
 
 | ID | Ce trebuie hotărât | Pe cine afectează | Dovezi | Cine poate hotărî |
@@ -63,10 +90,10 @@ Niciuna nu e obligatorie până nu o acceptă Mihai (el ține contractul și int
 | `D-1` | Pe ce canal se anunță o urgență (ceva care oprește demo-ul)? Repo-ul nu poate anunța pe nimeni. | toți | Niciun canal nu e scris în repo | echipa |
 | `D-2` | Cine poate schimba ce intră în demo și ordinea priorităților? | toți | `mihai.md` îi dă lui Mihai integrarea și pitch-ul, nu și scopul | echipa |
 | `D-3` | Cine face merge când Mihai nu e disponibil? E nevoie de o verificare a altcuiva înainte de merge? | toți | Tot istoricul din `main` e al lui Mihai; nu apare nicio aprobare | Mihai |
-| `D-4` | În ce ordine intră în `main` branch-urile `andrei/remotion`, `andrei/clips` și `andrei/render`? Ultimul le conține pe primele două. | Andrei, Mihai | `git log origin/main..origin/andrei/render` | Mihai |
-| `D-5` | `apps/api/dump.rdb` (copia bazei Redis) e urmărit de git. E intenționat? | Mihai | `git log -- apps/api/dump.rdb` | Mihai |
-| `D-6` | Demo-ul rulează cu fișierele necriptate dacă `packages/pqcrypto` nu e gata? Documentele spun „toate criptate”. | Ana, Mihai, pitch-ul | `encryption_enabled` din `multivers_contracts/storage.py` | Mihai, Ana |
-| `D-7` | Care e drumul oficial de pornire pentru demo: scriptul de Windows sau Docker Compose? README-ul din rădăcină le descrie pe amândouă; fișierul de Compose nu există. | toți | `infra/` are doar README | Mihai, Ana |
+| `D-4` | Motorul video intră în `main` prin pull requestul nr. 4 (`andrei/render`, care conține și `andrei/remotion`, și `andrei/clips`)? | Andrei, Mihai | pull requestul nr. 4 | Mihai |
+| `D-5` | **Rezolvat.** `apps/api/dump.rdb` era urmărit de git; a fost scos. | Mihai | commit `02f4255` | Mihai |
+| `D-6` | Criptarea e scrisă, dar nu e în `main` (pull requestul nr. 2). Până intră, fișierele se scriu necriptate. După ce intră: cine instalează `packages/pqcrypto` în fiecare worker și cine verifică drumul demo cu criptarea pornită? | toți cei cu worker-e, pitch-ul | `encryption_enabled` din `multivers_contracts/storage.py`; testele din `workers/video/render` trec cu criptarea activă | Mihai, Ana |
+| `D-7` | Care e drumul oficial de pornire pentru demo: scriptul de Windows sau Docker Compose? README-ul din rădăcină le descrie pe amândouă; fișierul de Compose e doar în pull requestul nr. 2. | toți | `infra/` are în `main` doar README | Mihai, Ana |
 | `D-8` | Cine verifică worker-ele reale pe calculatorul de demo și când? | Andrei, Ana, Mihai | Worker-ul video a rulat doar pe Linux, cu Redis simulat; pentru radar nu e scris | echipa |
 
 ## Cum se schimbă o directivă
