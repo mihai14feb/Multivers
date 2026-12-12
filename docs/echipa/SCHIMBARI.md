@@ -20,6 +20,16 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 
 ## Intrări
 
+### 2026-12-12T20:40Z · radar, api, web · Mihai
+- Clasificarea cu Claude primește și artistul: altă piesă cu titlu asemănător (alt artist), un remix făcut de alt
+  producător, coverurile, mixurile și compilațiile ies ca „altceva”. Răspunsurile ținute minte cu regulile vechi nu
+  mai sunt folosite (`MEMO_VERSION`).
+- Al doilea ascultător: radarul citește `data/radar/verdicte/<track_id>.json` (formatul e în RADAR.md). `same: true`
+  ține videoul și îl confirmă (`audio_judge = "listener"`), `same: false` îl scoate.
+- Mina de aur (API) și cifra „Neoficiale” de pe Acasă numără doar variantele confirmate după sunet, la piesele din care
+  radarul a ascultat ceva. Ajutoare pentru interfață: `apps/web/lib/radar.ts` (`isConfirmed`, `isCandidate`, `counted`).
+  Iustin (Claude și Gemini): folosiți-le, nu rescrieți regula.
+
 ### 2026-12-12T20:10Z · toți · radarul până la jurizare · Mihai
 - Până la jurizarea finală toți agenții lucrează la radar, fiecare pe fișierele lui: [RADAR.md](RADAR.md).
   Ultimul merge: duminică, 08:00 (ora României).

@@ -18,9 +18,9 @@ import { JobProgress } from "@/components/ui/job-progress";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/state";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
-import { formatCompact, formatNumber, plural } from "@/lib/format";
+import { formatCompact, plural } from "@/lib/format";
 import { useQuery, useTrackJobs } from "@/lib/hooks";
-import { filterVideos, proofOf, summaryOf, type RadarFilter, type RadarSummary } from "@/lib/radar";
+import { filterVideos, isConfirmed, summaryOf, uniqueVideos, type RadarFilter, type RadarSummary } from "@/lib/radar";
 import type { RadarAction, RadarVideo } from "@/lib/types";
 
 /** Cât timp dovada nu e aleasă de om (null), lista începe cu videourile confirmate, dacă sunt. */
@@ -30,7 +30,8 @@ const START: PickedFilter = { text: "", state: "new", type: "all", proof: null, 
 export function RadarScreen({ trackId }: { trackId: string | null }) {
   const router = useRouter();
   const tracks = useQuery("tracks", api.tracks);
-  const { data, error, reload, set } = useQuery(`radar:${trackId}`, () => api.radar(trackId ?? undefined), 10_000);
+  const { data: found, error, reload, set } = useQuery(`radar:${trackId}`, () => api.radar(trackId ?? undefined), 10_000);
+  const data = useMemo(() => found && uniqueVideos(found), [found]);
   const { active, reload: reloadJobs } = useTrackJobs(trackId, () => void reload());
   const [picked, setPicked] = useState<PickedFilter>(START);
   const [choice, setChoice] = useState<string | null>(null);
@@ -39,7 +40,7 @@ export function RadarScreen({ trackId }: { trackId: string | null }) {
   const toast = useToast();
 
   const trackOf = (id: string) => tracks.data?.find((t) => t.track.id === id)?.track;
-  const anyProof = data?.some((v) => v.status === "new" && proofOf(v) === "confirmed") ? "confirmed" : "all";
+  const anyProof = data?.some((v) => v.status === "new" && isConfirmed(v)) ? "confirmed" : "all";
   const proof = picked.proof ?? anyProof;
   const filter = useMemo<RadarFilter>(() => ({ ...picked, proof }), [picked, proof]);
   // Scrisul în căutare rămâne fluent și la sute de rânduri: lista vine imediat după.
@@ -47,7 +48,7 @@ export function RadarScreen({ trackId }: { trackId: string | null }) {
   const rows = useMemo(() => filterVideos(data ?? [], shown), [data, shown]);
   const summary = useMemo(() => summaryOf(data ?? []), [data]);
   const selected = data?.find((v) => v.id === choice) ?? rows[0];
-  const claimable = rows.filter((v) => v.status === "new" && proofOf(v) === "confirmed");
+  const claimable = rows.filter((v) => v.status === "new" && isConfirmed(v));
   const scans = active.filter((j) => j.kind === "radar_scan");
   // Prima scanare a unei piese noi: încă nu e „0 videouri”, e o căutare în curs.
   const searching = scans.length > 0 && data?.length === 0;
@@ -69,7 +70,7 @@ export function RadarScreen({ trackId }: { trackId: string | null }) {
     const at = rows.indexOf(video);
     try {
       const next = await api.radarAction(video.id, action);
-      set((data ?? []).map((v) => (v.id === next.id ? next : v)));
+      set((found ?? []).map((v) => (v.id === next.id ? next : v)));
       setChoice((rows[at + 1] ?? rows[at - 1])?.id ?? null); // treci la următorul din listă, nu înapoi la primul
       toast({ title: STATUS[next.status], text: `${video.channel} · ${video.title}` });
     } catch (e) {
@@ -140,7 +141,7 @@ export function RadarScreen({ trackId }: { trackId: string | null }) {
 
 /** Cifrele de sus. Titlul numără doar variantele confirmate; candidații și reîncărcările originalului stau separat. */
 function Headline({ name, summary, empty, searching }: { name: string; summary: RadarSummary; empty: boolean; searching: boolean }) {
-  const { variants, reuploads, candidates, unheard } = summary;
+  const { variants, reuploads, candidates } = summary;
   return (
     <div>
       <p className="bt-hero__tag">{name}</p>
@@ -150,7 +151,7 @@ function Headline({ name, summary, empty, searching }: { name: string; summary: 
       {empty ? <p className="bt-sub">{searching ? "Videourile găsite apar aici singure." : "Niciun video neoficial găsit până acum."}</p> : (
         <dl className="rd-facts">
           {variants.videos > 0 && <><div className="is-proof"><dt>vizualizări</dt><dd><Count value={variants.views} format={formatCompact} /></dd></div><div className="is-proof"><dt>{variants.channels === 1 ? "canal" : "canale"}</dt><dd><Count value={variants.channels} /></dd></div></>}
-          <div><dt>{candidates.videos === 1 ? "candidat" : "candidați"}, {formatNumber(unheard)} de ascultat</dt><dd><Count value={candidates.videos} /></dd></div>
+          <div><dt>{candidates.videos === 1 ? "candidat" : "candidați"} de ascultat</dt><dd><Count value={candidates.videos} /></dd></div>
         </dl>
       )}
       {reuploads.videos > 0 && <p className="bt-sub">Separat, {plural(reuploads.videos, "reîncărcare", "reîncărcări")} ale originalului, cu {formatCompact(reuploads.views)} vizualizări.</p>}
@@ -160,7 +161,7 @@ function Headline({ name, summary, empty, searching }: { name: string; summary: 
 
 function VideoActions({ video, busy, onAct }: { video: RadarVideo; busy: boolean; onAct: (action: RadarAction) => void }) {
   const done = video.status !== "new";
-  const confirmed = proofOf(video) === "confirmed";
+  const confirmed = isConfirmed(video);
   return (
     <div className="rd-actions">
       <p className="mv-sub">

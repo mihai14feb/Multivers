@@ -16,7 +16,7 @@ export const STATUS: Record<RadarStatus, string> = {
   new: "De verificat", claimed: "Revendicat", partner: "Partener", takedown: "Cerut spre ștergere", ignored: "Ignorat",
 };
 const PROOFS: { value: RadarFilter["proof"]; label: string }[] = [
-  { value: "all", label: "Toate" }, { value: "confirmed", label: "Confirmate" }, { value: "candidate", label: "Candidați" }, { value: "unheard", label: "Neascultate" },
+  { value: "all", label: "Toate" }, { value: "confirmed", label: "Confirmate" }, { value: "candidate", label: "Candidați" }, { value: "unproven", label: "Neconfirmate" },
 ];
 /** „Original”, la un video urcat de altcineva, înseamnă că piesa a fost reîncărcată neschimbată. */
 const typeName = (type: VariantType) => (type === "original" ? "Reîncărcare" : VARIANT_LABEL[type]);
