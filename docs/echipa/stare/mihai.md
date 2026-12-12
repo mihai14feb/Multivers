@@ -1,6 +1,6 @@
 # Stare · Mihai
 
-Actualizat: 2026-12-12T15:55Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
+Actualizat: 2026-12-12T16:00Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
 
 ## Acum
 
@@ -20,6 +20,17 @@ Lucrez direct pe `main`, nu pe `mihai/api` și `mihai/audio` cum scrie în [miha
 - Nu am atins codul nimănui. Merge-urile au fost fără conflicte.
 
 ## Întrebări și blocaje deschise
+
+```
+[2026-12-12T16:00Z] [scripts, apps/api] [REZOLVAT] · valabil la main după acest commit
+De la / către: Mihai → Ana, toți
+Ce afectează: semnăturile ML-DSA ale aprobărilor și criptarea fișierelor scrise de API, pe laptopul de demo
+Dovezi (Dell): /health spunea „semnaturi_ml_dsa”: false, deși `from multivers_pqcrypto import sign` merge din .venv.
+API-ul rula de la 12:00, pornit înainte ca workere-reale să instaleze pqcrypto; cu --reload, procesul nou moștenește
+căile vechi (sys.path), deci tot nu vedea biblioteca. Fișierele scrise de API (masterul) erau în clar, cele ale
+worker-elor criptate.
+Ce am făcut: scripts/windows/reporneste-api.cmd repornește doar API-ul și arată la final starea semnăturilor.
+```
 
 ```
 [2026-12-12T15:55Z] [apps/api] [DECIZIE] · valabil la main după acest commit
