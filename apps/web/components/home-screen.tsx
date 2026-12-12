@@ -90,7 +90,8 @@ function NowReady({ item: { track } }: { item: TrackListItem }) {
 
   return (
     <Hero trackId={track.id} span={8} className="bt-hero--home" label={`Ultima piesă gata: ${track.title}`}>
-      <h2 className="bt-hero__title">{track.title}</h2>
+      {/* --longest: cel mai lung cuvânt, ca fontul să scadă până intră întreg pe rând („Rampampam” nu se mai rupe) */}
+      <h2 className="bt-hero__title" style={{ "--longest": longestWord(track.title) } as CSSProperties}>{track.title}</h2>
       <p className="bt-hero__tag">{[`${Math.round(bpm)} BPM`, track.key, "gata de ascultat"].filter(Boolean).join(" · ")}</p>
       <Sculpture trackId={track.id} params={variant?.params} level={level} />
       <div className="bt-dock">
@@ -170,4 +171,9 @@ function Demand({ items }: { items: GoldmineItem[] | undefined }) {
       )}
     </Card>
   );
+}
+
+/** Lungimea celui mai lung cuvânt din titlu, în litere (cel puțin 1). */
+export function longestWord(title: string): number {
+  return Math.max(1, ...title.split(/\s+/).map((w) => [...w].length));
 }

@@ -1,6 +1,6 @@
 # Stare · Mihai
 
-Actualizat: 2026-12-12T17:55Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
+Actualizat: 2026-12-12T18:10Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
 
 ## Acum
 
@@ -20,6 +20,18 @@ Lucrez direct pe `main`, nu pe `mihai/api` și `mihai/audio` cum scrie în [miha
 - Nu am atins codul nimănui. Merge-urile au fost fără conflicte.
 
 ## Întrebări și blocaje deschise
+
+```
+[2026-12-12T18:10Z] [apps/web] [REZOLVAT] · valabil la main după acest commit
+De la / către: Mihai → Iustin
+Ce afectează: ecranul Acasă și playerul variantelor (zona ta; reparat la cererea lui Mihai, pe laptopul de demo se vedea)
+- Titlul mare se rupea în mijlocul cuvântului („Rampamp / am”), din cauza `overflow-wrap: anywhere`. Acum cuvintele nu se
+  mai rup: fontul scade până intră cel mai lung cuvânt (`--longest`, din `longestWord` în home-screen.tsx).
+- Eticheta „Clip · 3:25–3:40” de deasupra benzii ieșea din cadru și se tăia când clipul e spre final. Peste 55 % din
+  piesă se lipește de marginea dreaptă a benzii (`.mv-scope__band--end`).
+Dovezi: capturi la 1920, 1456 și 1366 px, pe datele de test cu titlul „Rampampam” și clipul la final: titlul pe un rând
+(54 / 52 / 48 px), eticheta întreagă în cadru. Web: teste și typecheck.
+```
 
 ```
 [2026-12-12T17:50Z] [scripts/windows, apps/web] [REZOLVAT] · valabil la main după acest commit

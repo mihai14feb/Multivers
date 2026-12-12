@@ -163,7 +163,8 @@ export function Player({ track, variant, tuned, band, onPlayingChange }: PlayerP
             <div className="mv-scope__body" ref={scope}>
               <div className="mv-scope__fill" style={{ width: "var(--at, 0%)" }} />
               {band && (
-                <div className="mv-scope__band" style={{ left: `${band.from * 100}%`, width: `${(band.to - band.from) * 100}%` }}>
+                // Spre capătul din dreapta, eticheta se lipește de marginea dreaptă a benzii, altfel iese din cadru și se taie.
+                <div className={`mv-scope__band${band.from > 0.55 ? " mv-scope__band--end" : ""}`} style={{ left: `${band.from * 100}%`, width: `${(band.to - band.from) * 100}%` }}>
                   <Link href={band.href}>{band.label}</Link>
                 </div>
               )}
