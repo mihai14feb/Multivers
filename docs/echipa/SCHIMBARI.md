@@ -20,6 +20,25 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 
 ## Intrări
 
+### 2026-12-12 · În `main`: video, radar, criptarea și hub-ul
+
+- **Ce s-a schimbat:** au intrat #4 (`andrei/render`, cu `andrei/remotion` și `andrei/clips`), #1 (`ana/radar`), #2 (`ana/securitate`: `packages/pqcrypto` și `infra`), #3 (`andrei/hub`). Interfața (`iustin/web`) intră prin pull requestul lui Iustin. Cu `packages/pqcrypto` instalat, fișierele noi se criptează pe disc, iar aprobările și manifestul se semnează ML-DSA-65.
+- **Pe cine afectează:** toți cei care rulează un worker.
+- **Ce ai de făcut:** în mediul fiecărui worker instalezi și `packages/pqcrypto`, iar cheia principală e aceeași ca a API-ului (`MULTIVERS_MASTER_KEY_PATH`, implicit `data/keys/multivers_master_key` din rădăcină). Fără pachet, citirea unui fișier criptat dă eroarea „… e criptat, dar multivers_pqcrypto nu e instalat.” Pe Windows: `scripts/windows/porneste.cmd` (API) și `scripts/windows/workere-reale.cmd` (video, radar) le instalează.
+- **Cum a fost verificat:** pe combinația acestor patru branch-uri plus `iustin/web`, în cloud (Linux, Redis 7 real): testele tuturor zonelor, `next build`, `scripts/verifica_complet.py` (semnături verificate, fișiere criptate) și `--reale video,radar` (clipuri randate de Remotion). Radarul real pică pe o piesă nou încărcată fără `YOUTUBE_API_KEY`: vezi [stare/mihai.md](stare/mihai.md). Pe Windows: încă nu.
+- **Unde e:** `main`, merge-urile de la `329b5f6` la `e708164`.
+- **Cum se întoarce:** `git revert -m 1 <merge>` pentru fiecare merge; fără `packages/pqcrypto` instalat, stocarea scrie din nou în clar.
+- **Decis de:** Mihai (integrarea).
+
+### 2026-12-12 · Textele de la Claude prin structured outputs
+
+- **Ce s-a schimbat:** API-ul cere hook-urile cu `output_config.format` (schemă JSON), nu cu `tool_choice` forțat.
+- **De ce:** `claude-sonnet-5-5` refuză `tool_choice` de tip `tool` sau `any` (eroarea 400), deci hook-urile veneau mereu din textele de rezervă.
+- **Pe cine afectează:** oricine cheamă Claude cu un model 5.5: nu forța tool-ul.
+- **Cum a fost verificat:** `apps/api/tests/test_claude.py`; pe laptopul lui Mihai, Claude a scris hook-urile în `verifica_complet.py`.
+- **Unde e:** `apps/api/app/services/claude.py`, commit `820cd54`, în `main`.
+
+
 Ultimele patru intrări sunt reconstituite din istoricul git și din documente, la înființarea paginii (2026-12-12). Motivele sunt cele scrise în commit-uri și documente; ce nu scrie acolo e marcat „Necunoscut”.
 
 ### 2026-12-12 · Propunerile de comunicare se aplică în `workers/video`

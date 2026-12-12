@@ -1,10 +1,64 @@
 # Stare · Mihai
 
-Actualizat: necompletat de Mihai. Rândurile de mai jos sunt doar ce se vede în git la 2026-12-12T10:20Z; nu sunt confirmate de om.
+Actualizat: 2026-12-12T10:55Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
 
-## Văzut în git
-- `main` la `72eb35a`: contractul, API-ul, scripturile de pornire și de verificare, worker-ul simulat.
-- `workers/audio` are în `main` doar README. Branch-urile `mihai/api` și `mihai/audio` din `mihai.md` nu există pe GitHub.
+## Acum
 
-## De completat de Mihai
-Șablonul e în [SABLOANE.md](../SABLOANE.md). Întrebările care îl așteaptă sunt în [DIRECTIVE.md](../DIRECTIVE.md), la „Deschis”, și în [andrei.md](andrei.md).
+| Lucrare | Stare | Unde a ajuns | Branch | Următorul pas |
+| --- | --- | --- | --- | --- |
+| Integrarea: video (#4), radar (#1), pqcrypto și infra (#2), hub (#3) | Gata | în `main`; verificat cap-coadă în cloud, împreună cu interfața | `main` | testul mare pe PC-ul lui Iustin |
+| Interfața (`iustin/web`) | În verificare | urcat pe branch; verificată în cloud cu API-ul real | `iustin/web` | merge când Iustin deschide pull requestul |
+| Contractul și API-ul | Gata | în `main` | `main` | doar reparații |
+| Worker-ul simulat, verificările, pornirea pe Windows | Gata | în `main`; pornirea verificată pe laptopul de demo | `main` | ffmpeg pe laptop (se descarcă) |
+| `workers/audio` (variantele reale) | De făcut | — | — | după integrare; până atunci, `scripts/worker_demo.py` |
+
+Lucrez direct pe `main`, nu pe `mihai/api` și `mihai/audio` cum scrie în [mihai.md](../mihai.md): ca integrator, Mihai a cerut push direct în `main`. Excepția e a lui Mihai; regula `C-GIT-1` rămâne pentru restul.
+
+## Ating sau am nevoie de zona altcuiva
+
+- `docs/echipa/stare/mihai.md`, `SCHIMBARI.md` și tabelul „Drumul demo” din `PROIECT.md`: le-am completat după merge.
+- Nu am atins codul nimănui. Merge-urile au fost fără conflicte.
+
+## Întrebări și blocaje deschise
+
+```
+[2026-12-12T10:55Z] [workers/radar] [ÎNTREBARE] · valabil la main 2496b7a
+De la / către: Mihai → Ana
+Ce afectează: pasul 6 din demo (radarul), cu worker-ul real
+Dovezi: scripts/verifica_complet.py --reale video,radar; job-ul radar pe piesa abia încărcată: „Lipsește YOUTUBE_API_KEY”
+Ce cer, exact: fără YOUTUBE_API_KEY, rezultatele salvate se caută doar după track.id (trk_noapte), iar la demo piesa se încarcă din nou și primește alt id. Le poți căuta și după titlu (fixtures/ după titlul normalizat)?
+Până atunci: radarul pe piesa încărcată merge cu YOUTUBE_API_KEY în .env, sau cu worker-ul simulat pe coada radar
+Următorul pas și al cui e: Ana
+```
+
+```
+[2026-12-12T10:55Z] [workers/radar] [ÎNTREBARE] · valabil la main 2496b7a
+De la / către: Mihai → Ana
+Ce afectează: catalogul radar, dacă două piese găsesc același video
+Dovezi: worker.py face id-ul rdr_{youtube_id}; API-ul salvează după id, deci al doilea rezultat îl înlocuiește pe primul și îi schimbă piesa
+Ce cer, exact: id-ul să conțină și piesa, de exemplu rdr_{hash(track_id + youtube_id)}?
+Până atunci: la demo e o singură piesă cu radar; nu oprește nimic
+Următorul pas și al cui e: Ana
+```
+
+```
+[2026-12-12T10:20Z] [workers/video] [VERIFICARE] → REZOLVAT 2026-12-12T10:55Z
+Cerere (Andrei): merge pentru #4 și scripts/verifica_complet.py cu worker-ul real pe coada video.
+Răspuns: făcut. Cu worker-ul video real (Remotion) și pqcrypto activ, tot drumul trece; singurul NU e radarul, de mai sus.
+```
+
+## Predare
+
+- Ultima stare verificată: combinația `main` + #4 + #1 + #2 + #3 + `iustin/web` (la `9419155`), în cloud. În `main` au intrat primele patru; interfața intră prin pull requestul lui Iustin.
+- Gata: contractul; API-ul (Claude prin structured outputs, fișiere pe bucăți, job-urile eșuate le opresc pe cele care așteptau, rezultatele trimise cât API-ul era oprit se aplică la pornire); worker-ul simulat; `verifica_complet.py`, acum și cu `--reale`; pornirea pe Windows instalează și verifică `packages/pqcrypto`.
+- Verificat, în cloud (Linux, Python 3.12, Redis 7 real, stocare pe disc), pe combinația celor cinci branch-uri:
+  - testele: contract 38, pqcrypto 47, API 52, radar 62, video/clips 11, video/render 10 (+1 sărit), web 30, typecheck și `next build`;
+  - `verifica_complet.py`: tot drumul trece, cu semnătura ML-DSA verificată pe aprobare și pe manifest și cu fișierele criptate pe disc;
+  - `verifica_complet.py --reale video,radar`: clipurile randate de Remotion; radarul real pică pe piesa nou încărcată (mai sus);
+  - interfața (`next start`, `NEXT_PUBLIC_API_URL=/api`) cu API-ul real: încărcarea, progresul SSE, audio pe bucăți și clipul trec prin proxy; toate paginile răspund 200.
+- Verificat pe laptopul de demo (Windows, Redis 8.12.2, înainte de merge-uri): pornirea, `verifica_complet.py` trecut, cu hook-urile scrise de Claude.
+- Neverificat: pe Windows, după merge-uri, nimic: worker-ul video real, radarul real, interfața, pqcrypto, ffmpeg. Testul mare cu worker-ele reale se face pe PC-ul lui Iustin. Telefonul pe pagina de aprobare, neîncercat.
+- Rămas de făcut: testul mare pe PC-ul lui Iustin; worker-ul audio real; răspunsurile la `D-1`…`D-8`.
+- Riscuri: Wi-Fi-ul lent: ffmpeg (~105 MB), Remotion (~150 MB) și browserul lui se descarcă greu; fără ele, video rămâne pe worker-ul simulat.
+- Primul pas pentru cine continuă: pe PC-ul lui Iustin, în ordine: `scripts\windows\porneste.cmd`, `scripts\windows\workere-reale.cmd` (cere Node 22), `scripts\windows\verifica-reale.cmd`.
+- Există doar local, neurcat: nimic.

@@ -10,5 +10,7 @@
   - Nu-l porni pe aceeași coadă cu un worker real: și-ar împărți job-urile.
 - `verifica.py`: verifică API-ul, Redis, Claude și dacă un worker ia job-uri (pornește o scanare radar pentru piesa demo). Pe Windows: `windows/verifica.cmd`.
 - `verifica_complet.py`: tot drumul demo pe o copie izolată (alt port, date temporare, Redis baza 15): încărcare, variante, clipuri cu texte de la Claude, editare, aprobare, pachet. Nu atinge catalogul. Rulează-l după fiecare merge în `main`. Pe Windows: `windows/verifica-complet.cmd`. Rezultatul rămâne în `data/verificare.txt`. Cu `--reale video,radar`, cozile acelea le servesc worker-ele reale (instalate în `.venv`); restul, cel simulat. Verifică și semnăturile ML-DSA și criptarea pe disc, când `packages/pqcrypto` e instalat.
+- `windows/workere-reale.cmd`: după `porneste.cmd`, instalează și pornește worker-ele reale pe `video` și `radar` (cere Node 22 și ffmpeg), iar pe `gpu` și `audio` worker-ul simulat. Oprește worker-ul simulat pornit mai devreme.
+- `windows/verifica-reale.cmd`: testul mare, `verifica_complet.py --reale video,radar`, pe o copie izolată.
 - `windows/actualizeaza.cmd`: doar `git pull`, fără să repornească nimic; API-ul se reîncarcă singur.
 - `windows/porneste.cmd`: instalează Redis 8 și Python, completează `.env` și pornește API-ul.
