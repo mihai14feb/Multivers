@@ -1,0 +1,33 @@
+# secrete
+.env
+.env.*
+!.env.example
+
+# fișiere mari: audio, video, randări
+data/
+*.wav
+*.flac
+*.mp3
+*.mp4
+*.mov
+
+# Node / Next.js / Remotion
+node_modules/
+.next/
+out/
+dist/
+build/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# editor, sistem
+.DS_Store
+.idea/
+.vscode/
+*.log
