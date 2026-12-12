@@ -264,7 +264,7 @@ b { font-weight: 600; }
 .mv-radar__type[aria-pressed="true"] b { background: var(--accent); color: var(--on-accent); }
 .mv-radar__type:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .bt-hero--radar .bt-dish__dot::before { width: var(--s, 9px); height: var(--s, 9px); }
-.bt-hero--radar .bt-dish__dot.is-fresh { box-shadow: 0 0 0 4px var(--accent-soft), 0 0 22px 6px var(--accent-glow); }
+.bt-hero--radar .bt-dish__dot.is-fresh { box-shadow: 0 0 0 3px var(--accent-soft), 0 0 16px 4px var(--accent-glow); }
 .bt-hero--radar .bt-dish__dot.is-fresh::before { background: var(--accent); }
 .is-studio .bt-card.mv-radar .mv-table tbody tr.is-fresh td { background: var(--accent-soft); }
 .is-studio .bt-card.mv-radar .mv-table tbody tr.is-fresh td:first-child { box-shadow: inset 3px 0 0 var(--accent); }

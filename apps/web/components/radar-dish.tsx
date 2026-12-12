@@ -23,7 +23,7 @@ export function RadarDish({ videos, selected, fresh, scanning, onSelect }: Radar
         return (
           <button
             key={v.id} type="button" className={`bt-dish__dot${v.status === "new" ? " is-new" : ""}${v.id === fresh ? " is-fresh" : ""}`} aria-pressed={v.id === selected} title={v.title} aria-label={`Arată videoul „${v.title}”`}
-            style={{ left: `${50 + Math.cos(angle) * far}%`, top: `${50 + Math.sin(angle) * far}%`, "--turn": (((hash(v.id) % 360) + 90) % 360) / 360, "--s": `${Math.round(7 + 11 * Math.sqrt(v.views / top))}px` } as CSSProperties} onClick={() => onSelect(v.id)}
+            style={{ left: `${50 + Math.cos(angle) * far}%`, top: `${50 + Math.sin(angle) * far}%`, "--turn": (((hash(v.id) % 360) + 90) % 360) / 360, "--s": `${Math.round(5 + 7 * Math.sqrt(v.views / top))}px` } as CSSProperties} onClick={() => onSelect(v.id)}
           />
         );
       })}
