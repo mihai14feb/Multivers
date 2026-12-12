@@ -90,6 +90,59 @@ def test_exportul_fara_isrc_spune_de_ce(empty):
     assert client.post(f"/tracks/{tid}/release/export").json()["error"] == "not_approved"  # trece de ISRC
 
 
+def _ready_variants(client, ctx, types):
+    from multivers_contracts import Variant
+
+    r = client.post("/tracks", data={"title": "Respinse", "artist": "Artist Demo", "isrc": "RO-A12-26-00902"},
+                    files={"master": ("master.wav", b"RIFF" + b"\x00" * 64, "audio/wav")})
+    tid = r.json()["id"]
+    client.post(f"/tracks/{tid}/variants", json={"types": types, "generate_clips": False})
+    variants = {v.type: v for v in ctx.store.list("variant", Variant, track_id=tid)}
+    for v in variants.values():
+        ctx.store.put("variant", v.model_copy(update={"status": "ready"}))
+    return tid, {k: ctx.store.get("variant", v.id, Variant) for k, v in variants.items()}
+
+
+def _decide(ctx, variant, decision):
+    ctx.store.put("variant", variant.model_copy(update={"approval": decision}))
+
+
+def test_variantele_respinse_ies_din_pachet_iar_restul_pleaca(empty):
+    from multivers_contracts import ReleaseExportJob
+
+    client, ctx, rec = empty
+    tid, v = _ready_variants(client, ctx, ["sped_up", "slowed_reverb", "bass_boost", "karaoke"])
+    _decide(ctx, v["sped_up"], "approved"); _decide(ctx, v["slowed_reverb"], "approved")
+    _decide(ctx, v["bass_boost"], "rejected"); _decide(ctx, v["karaoke"], "rejected")
+    release = client.get(f"/tracks/{tid}/release").json()
+    assert {i["variant_type"] for i in release["items"]} == {"sped_up", "slowed_reverb"}
+    check = next(c for c in release["checklist"] if c["key"] == "approval")
+    assert check["done"] and check["detail"] == "2 / 2 · 2 respinse, în afara pachetului"
+    r = client.post(f"/tracks/{tid}/release/export")
+    assert r.status_code == 202, r.text
+    payload = ReleaseExportJob.model_validate(rec.of("release_export")[-1]["payload"])
+    assert {i.variant_type for i in payload.release.items} == {"sped_up", "slowed_reverb"}
+    assert {x.type for x in payload.variants} == {"sped_up", "slowed_reverb"}  # audio-ul respins nu ajunge în ZIP
+
+
+def test_exportul_asteapta_variantele_fara_raspuns(empty):
+    client, ctx, _ = empty
+    tid, v = _ready_variants(client, ctx, ["sped_up", "slowed_reverb"])
+    _decide(ctx, v["sped_up"], "approved")
+    r = client.post(f"/tracks/{tid}/release/export")
+    assert r.status_code == 409 and r.json()["error"] == "not_approved"
+    assert r.json()["message"].startswith("1 variantă așteaptă răspunsul artistului")
+
+
+def test_exportul_cu_toate_respinse_spune_ce_e_de_facut(empty):
+    client, ctx, _ = empty
+    tid, v = _ready_variants(client, ctx, ["sped_up", "slowed_reverb"])
+    _decide(ctx, v["sped_up"], "rejected"); _decide(ctx, v["slowed_reverb"], "rejected")
+    r = client.post(f"/tracks/{tid}/release/export")
+    assert r.status_code == 409 and r.json()["error"] == "all_rejected"
+    assert "Regenerează" in r.json()["message"]
+
+
 # --------------------------------------------------------------------------- fișiere pe bucăți (Range)
 
 
