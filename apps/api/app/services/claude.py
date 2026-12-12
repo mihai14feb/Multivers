@@ -1,9 +1,10 @@
 """Textele clipurilor, scrise de Claude: hook-ul pe limbi, descrierea și șablonul.
 
-Un singur apel pentru toate variantele unei piese, cu răspuns JSON forțat printr-un tool.
+Un singur apel pentru toate variantele unei piese, cu răspuns JSON pe schemă (structured outputs).
 Fără cheie sau dacă apelul eșuează, folosește texte de rezervă: demo-ul nu se oprește.
 """
 
+import json
 import logging
 
 from multivers_contracts import ClipCopy, Hook, Lang, TemplateStyle, Track, VariantType
@@ -27,7 +28,7 @@ Descrierea (caption_cta) e o propoziție scurtă sub clip, care spune că varian
 - inainte_dupa: întâi originalul, apoi varianta (bun pentru acapella, mashup);
 - reactie: clipul cuiva peste clipul artistului.
 
-Răspunzi doar prin tool-ul scrie_clipuri, cu câte un element pentru fiecare variantă cerută."""
+Răspunzi cu un JSON care are, în „clipuri”, câte un element pentru fiecare variantă cerută și câte un hook pentru fiecare limbă cerută."""
 
 FALLBACK: dict[str, tuple[str, str, str, str, str]] = {
     # ro, en, es, caption, șablon
@@ -53,37 +54,50 @@ def fallback_copy(vtype: str, langs: list[str]) -> ClipCopy:
     return ClipCopy(hooks=[Hook(lang=lang, text=row[LANG_INDEX[lang]]) for lang in langs], caption_cta=row[3], template_style=row[4])
 
 
-def tool_schema(langs: list[str]) -> dict:
-    return {
-        "name": "scrie_clipuri",
-        "description": "Textele pentru clipurile fiecărei variante.",
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "clipuri": {
-                    "type": "array",
-                    "items": {
-                        "type": "object",
-                        "properties": {
-                            "variant_type": {"type": "string", "enum": [v.value for v in VariantType]},
-                            "hooks": {
-                                "type": "array",
-                                "items": {
-                                    "type": "object",
-                                    "properties": {"lang": {"type": "string", "enum": langs}, "text": {"type": "string", "maxLength": 60}},
-                                    "required": ["lang", "text"],
-                                },
-                            },
-                            "caption_cta": {"type": "string", "maxLength": 120},
-                            "template_style": {"type": "string", "enum": [t.value for t in TemplateStyle]},
-                        },
-                        "required": ["variant_type", "hooks", "caption_cta", "template_style"],
-                    },
-                }
-            },
-            "required": ["clipuri"],
-        },
+def output_schema(langs: list[str]) -> dict:
+    """Forma răspunsului (structured outputs). Lungimile nu se pot impune din schemă: le verificăm la citire."""
+    hook = {
+        "type": "object",
+        "properties": {"lang": {"type": "string", "enum": langs},
+                       "text": {"type": "string", "description": "Hook-ul, cel mult 60 de caractere."}},
+        "required": ["lang", "text"],
+        "additionalProperties": False,
     }
+    clip = {
+        "type": "object",
+        "properties": {
+            "variant_type": {"type": "string", "enum": [v.value for v in VariantType]},
+            "hooks": {"type": "array", "items": hook, "description": "Câte un hook pentru fiecare limbă cerută."},
+            "caption_cta": {"type": "string", "description": "Descrierea de sub clip, cel mult 120 de caractere."},
+            "template_style": {"type": "string", "enum": [t.value for t in TemplateStyle]},
+        },
+        "required": ["variant_type", "hooks", "caption_cta", "template_style"],
+        "additionalProperties": False,
+    }
+    return {"type": "object", "properties": {"clipuri": {"type": "array", "items": clip}},
+            "required": ["clipuri"], "additionalProperties": False}
+
+
+def parse_copies(data: dict, variants: list[str], langs: list[str]) -> dict[str, ClipCopy]:
+    """Ce a scris Claude, verificat. O variantă cu o limbă lipsă sau un hook prea lung nu apare: rămâne textul de rezervă."""
+    out: dict[str, ClipCopy] = {}
+    styles = {t.value for t in TemplateStyle}
+    for item in data.get("clipuri", []):
+        vtype = str(item.get("variant_type", "")).lower()
+        style = str(item.get("template_style", "")).lower()
+        caption = str(item.get("caption_cta", "")).strip()
+        if vtype not in variants or style not in styles or not caption:
+            continue
+        hooks = {}
+        for h in item.get("hooks", []):
+            lang, text = str(h.get("lang", "")).lower(), str(h.get("text", "")).strip()
+            if lang in langs and 0 < len(text) <= 60:
+                hooks.setdefault(lang, text)
+        if set(hooks) != set(langs):
+            continue
+        out[vtype] = ClipCopy(hooks=[Hook(lang=lang, text=hooks[lang]) for lang in langs],
+                              caption_cta=caption[:120], template_style=style)
+    return out
 
 
 class CopyWriter:
@@ -101,25 +115,20 @@ class CopyWriter:
         if self.client is None or not variants:
             return out
         try:
+            # claude-sonnet-5-5 nu acceptă tool_choice forțat; forma JSON vine din output_config.format
             msg = self.client.messages.create(
-                model=self.model, max_tokens=1500, system=SYSTEM,
-                tools=[tool_schema(langs)], tool_choice={"type": "tool", "name": "scrie_clipuri"},
+                model=self.model, max_tokens=4000, system=SYSTEM,
+                output_config={"effort": "low", "format": {"type": "json_schema", "schema": output_schema(langs)}},
                 messages=[{"role": "user", "content": (
                     f"Piesa: „{track.title}” de {track.artist}"
                     + (f", {track.bpm:.0f} BPM, {track.key}" if track.bpm and track.key else "")
                     + f".\nVariante: {', '.join(variants)}.\nLimbi pentru hook: {', '.join(langs)}."
                 )}],
             )
-            block = next(b for b in msg.content if getattr(b, "type", "") == "tool_use")
-            for item in block.input.get("clipuri", []):
-                vtype = item.get("variant_type")
-                if vtype not in out:
-                    continue
-                hooks = [h for h in item.get("hooks", []) if h.get("lang") in langs and 0 < len(h.get("text", "")) <= 60]
-                if {h["lang"] for h in hooks} != set(langs):
-                    continue  # lipsește o limbă: rămâne textul de rezervă
-                out[vtype] = ClipCopy(hooks=[Hook(lang=h["lang"], text=h["text"]) for h in hooks],
-                                      caption_cta=item["caption_cta"][:120], template_style=item["template_style"])
+            if msg.stop_reason not in ("end_turn", "stop_sequence"):
+                raise ValueError(f"răspuns incomplet ({msg.stop_reason})")
+            text = next(b.text for b in msg.content if getattr(b, "type", "") == "text")
+            out.update(parse_copies(json.loads(text), variants, langs))
         except Exception as exc:
             log.warning("Claude n-a răspuns (%s); folosesc textele de rezervă.", exc)
         return out
