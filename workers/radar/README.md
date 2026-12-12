@@ -93,7 +93,7 @@ Reurcările: același tip, durată la ±2 s și titlu normalizat aproape identic
 
 ## Biblioteci
 
-- `yt-dlp`: descarcă doar 30 s din videourile de confirmat; e singurul instrument întreținut care mai merge cu YouTube.
+- `yt-dlp`: descarcă doar 30 s din videourile de confirmat; e singurul instrument întreținut care mai merge cu YouTube. YouTube cere un motor JavaScript: dacă nu e Deno, radarul îi dă lui yt-dlp Node (`--js-runtimes node`), iar scripturile EJS le ia din `yt-dlp-ejs` sau, fără el, de pe GitHub (`--remote-components ejs:github`). Fără ele, YouTube răspunde 403.
 
 - `anthropic`: clasificarea cu Claude Haiku (SDK-ul oficial).
 - `redis`, `rq`: coada `radar` și progresul, ca la celelalte worker-e.

@@ -55,10 +55,11 @@ def fingerprint_key(
     from multivers_contracts.storage import bucket_name, get_bytes, make_client
 
     data = get_bytes(store or make_client(), bucket or bucket_name(), key)
-    with tempfile.NamedTemporaryFile(suffix=Path(key).suffix) as tmp:
-        tmp.write(data)
-        tmp.flush()
-        return fingerprint(tmp.name, start_sec, length_sec)
+    # Fișier închis într-un folder temporar: pe Windows, ffmpeg nu poate deschide un NamedTemporaryFile încă deschis.
+    with tempfile.TemporaryDirectory(prefix="mv-amprenta-") as tmp:
+        path = Path(tmp) / f"master{Path(key).suffix}"
+        path.write_bytes(data)
+        return fingerprint(path, start_sec, length_sec)
 
 
 def decode_raw(raw: bytes) -> list[int]:

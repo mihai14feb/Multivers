@@ -45,11 +45,28 @@ def chromaprint_available() -> bool:
     return "chromaprint" in out.stdout
 
 
+def js_args() -> list[str]:
+    """YouTube cere un motor JavaScript pentru semnături; fără el, yt-dlp primește 403.
+
+    yt-dlp pornește singur doar Deno. Node trebuie cerut; scripturile EJS vin din pachetul yt-dlp-ejs
+    sau, dacă lipsește, de pe GitHub.
+    """
+    if shutil.which("deno"):
+        args = []
+    elif shutil.which("node"):
+        args = ["--js-runtimes", "node"]
+    else:
+        return []
+    if importlib.util.find_spec("yt_dlp_ejs") is None:
+        args += ["--remote-components", "ejs:github"]
+    return args
+
+
 def ytdlp_cmd() -> list[str] | None:
     if path := shutil.which("yt-dlp"):
-        return [path]
+        return [path, *js_args()]
     if importlib.util.find_spec("yt_dlp"):
-        return [sys.executable, "-m", "yt_dlp"]
+        return [sys.executable, "-m", "yt_dlp", *js_args()]
     return None
 
 
