@@ -26,7 +26,7 @@ export function ReleasesScreen() {
     <>
       <PageHead title="Lansări" lead="Pachetele pentru distribuitor: variantele aprobate, cu ISRC, Content ID și clipuri pentru Canvas." />
       {error && !data ? <ErrorState message={error} onRetry={() => void reload()} /> : !data ? <Skeleton rows={4} /> : data.length === 0 ? (
-        <EmptyState icon={Send} title="Niciun pachet în pregătire" action={<ButtonLink href="/piese">Deschide catalogul</ButtonLink>}>Un pachet apare aici când prima variantă a unei piese e gata.</EmptyState>
+        <EmptyState icon={Send} title="Niciun pachet în pregătire" action={<ButtonLink href="/piese">Deschide catalogul</ButtonLink>}>Un pachet apare aici când piesa are cod ISRC și cel puțin o variantă gata.</EmptyState>
       ) : (
         <section className="bt-card" aria-label="Pachete"><CardHead icon={Send} title="Pachete" aside={<span className="bt-pill">{data.length}</span>} /><div className="mv-tablewrap">
           <table className="mv-table">

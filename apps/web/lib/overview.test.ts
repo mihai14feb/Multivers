@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { daysFrom, heatStep, latestPlayable, overviewOf, variantToHear } from "./overview";
-import type { GoldmineItem, TrackListItem, Variant } from "./types";
+import type { RadarVideo, TrackListItem, Variant } from "./types";
 
 const item = (id: string, updated_at: string, variants: TrackListItem["variants"], more: Partial<TrackListItem> = {}) =>
   ({ track: { id, updated_at }, variants, clips_count: 0, unofficial_count: 0, ...more }) as TrackListItem;
@@ -12,8 +12,9 @@ describe("overviewOf", () => {
       item("a", "1", [{ type: "original", status: "ready", approval: "approved" }, ready, { ...ready, approval: "pending" }], { clips_count: 2, unofficial_count: 3 }),
       item("b", "2", [{ ...ready, status: "processing", approval: "pending" }], { unofficial_count: 1 }),
     ];
-    const goldmine = [{ unofficial_views: 100, content_id_claimed: false }, { unofficial_views: 50, content_id_claimed: true }] as GoldmineItem[];
-    expect(overviewOf(tracks, goldmine)).toEqual({ official: 3, approved: 1, pending: 1, clips: 2, unofficial: 4, lostViews: 100 });
+    // aceeași piesă: un video revendicat nu le ascunde pe celelalte
+    const radar = [{ track_id: "a", views: 100, status: "new" }, { track_id: "a", views: 50, status: "claimed" }, { track_id: "a", views: 7, status: "ignored" }] as RadarVideo[];
+    expect(overviewOf(tracks, radar)).toEqual({ official: 3, approved: 1, pending: 1, clips: 2, unofficial: 4, lostViews: 100 });
     expect(overviewOf(tracks, undefined).lostViews).toBeUndefined();
   });
 });
