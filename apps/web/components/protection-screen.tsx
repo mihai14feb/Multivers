@@ -1,6 +1,6 @@
 "use client";
 
-import { AudioWaveform, BadgeCheck, Bot, Download, ExternalLink, FileWarning, ShieldCheck } from "lucide-react";
+import { AudioWaveform, BadgeCheck, Bot, Download, ExternalLink, FileWarning, ShieldCheck, Signature } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type CSSProperties } from "react";
 import { PageHead } from "@/components/shell/page-head";
@@ -14,15 +14,16 @@ import { Icon } from "@/components/ui/icon";
 import { ProgressBar } from "@/components/ui/readout";
 import { Seal } from "@/components/ui/seal";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/state";
+import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import { formatCompact, formatNumber, formatTime, plural } from "@/lib/format";
 import { useQuery } from "@/lib/hooks";
-import { CLONE_LABEL, clonedViews, evidence, loadProtection, unlicensed, type Clone, type Protection, type SampleCheck } from "@/lib/protection";
+import { CLONE_LABEL, clonedViews, evidence, licenseSample, loadProtection, unlicensed, type Clone, type Protection, type SampleCheck } from "@/lib/protection";
 
 export function ProtectionScreen({ trackId }: { trackId: string | null }) {
   const router = useRouter();
   const tracks = useQuery("tracks", api.tracks);
-  const { data, error, reload } = useQuery("protectie", loadProtection, 30_000);
+  const { data, error, reload, set } = useQuery("protectie", loadProtection, 30_000);
   const [choice, setChoice] = useState<string | null>(null);
   const clones = data?.clones ?? [];
   const selected = clones.find((c) => c.youtube_id === choice) ?? clones[0];
@@ -78,7 +79,7 @@ export function ProtectionScreen({ trackId }: { trackId: string | null }) {
             {selected && <CloneDetail key={selected.youtube_id} clone={selected} report={data} />}
             <Catalog report={data} />
           </div>
-          <Samples trackId={current} title={tracks.data?.find((t) => t.track.id === current)?.track.title} check={current ? data.samples[current] : undefined} />
+          <Samples trackId={current} title={tracks.data?.find((t) => t.track.id === current)?.track.title} check={current ? data.samples[current] : undefined} onReport={set} />
         </div>
       )}
     </>
@@ -125,8 +126,22 @@ function Catalog({ report }: { report: Protection }) {
   );
 }
 
-function Samples({ trackId, title, check }: { trackId: string | null; title?: string; check?: SampleCheck }) {
+function Samples({ trackId, title, check, onReport }: { trackId: string | null; title?: string; check?: SampleCheck; onReport: (r: Protection) => void }) {
   const bad = unlicensed(check);
+  const toast = useToast();
+  const [busy, setBusy] = useState<string | null>(null);
+  const grant = async (refId: string, name: string, by: "artist" | "label") => {
+    if (!trackId) return;
+    setBusy(`${refId}:${by}`);
+    try {
+      onReport(await licenseSample(trackId, refId, by));
+      toast({ title: "Sample licențiat", text: `${name} · semnat ML-DSA-65` });
+    } catch (e) {
+      toast({ tone: "error", title: "Licența nu s-a semnat", text: (e as Error).message });
+    } finally {
+      setBusy(null);
+    }
+  };
   return (
     <section className="bt-card" style={place(12)} aria-label="Sample-uri înainte de lansare">
       <CardHead icon={AudioWaveform} title={`Sample-uri · ${title ?? "piesă"}`}
@@ -152,7 +167,15 @@ function Samples({ trackId, title, check }: { trackId: string | null; title?: st
                       <td className="mv-mono">{formatTime(s.start_sec)}–{formatTime(s.end_sec)}</td>
                       <td><span className="mv-cell-title"><b>{s.title}</b><span>{s.artist}</span></span></td>
                       <td><span className="mv-score"><ProgressBar value={s.pct} label="Potrivire" /><span className="mv-mono">{Math.round(s.pct)} %</span></span></td>
-                      <td>{s.licensed ? <Badge icon={BadgeCheck}>Licențiat</Badge> : <Badge tone="wait">Fără licență</Badge>}</td>
+                      <td>{s.licensed ? (
+                        <span className="mv-licensed"><Badge tone={s.license?.verified ? "ok" : "neutral"} icon={BadgeCheck}>Licențiat</Badge>{s.license && <span className="mv-sub">{s.license.by} · ML-DSA-65</span>}</span>
+                      ) : (
+                        <span className="mv-license">
+                          <Badge tone="wait">Fără licență</Badge>
+                          <Button size="sm" icon={Signature} busy={busy === `${s.ref_id}:artist`} disabled={busy !== null} onClick={() => void grant(s.ref_id, s.title, "artist")}>Licențiază ca artist</Button>
+                          <Button size="sm" icon={Signature} busy={busy === `${s.ref_id}:label`} disabled={busy !== null} onClick={() => void grant(s.ref_id, s.title, "label")}>Licențiază ca label</Button>
+                        </span>
+                      )}</td>
                     </tr>
                   ))}
                 </tbody>
