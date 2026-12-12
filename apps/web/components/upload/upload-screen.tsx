@@ -107,8 +107,7 @@ export function UploadScreen() {
         created.current.footageSent = true;
       }
       if (onlyTrack) {
-        setBusy("Pornim radarul");
-        await api.scanRadar(id).catch((e: Error) => toast({ tone: "error", title: "Radarul nu a pornit", text: e.message }));
+        // API-ul pornește singur prima scanare radar la încărcare; o a doua ar repeta-o.
         router.push(`/radar?piesa=${id}`);
         return;
       }
@@ -187,7 +186,7 @@ export function UploadScreen() {
         <Sculpture trackId={master?.file.name ?? "trk_noapte"} />
         <div>
           <h2 className="bt-hero__title" role="status">{busy ?? (!master ? "Alege masterul" : onlyTrack ? "Doar piesa, fără variante" : `${plural(count, "variantă", "variante")}${clips ? ` și ${plural(count, "clip", "clipuri")}` : ""}`)}</h2>
-          <p className="bt-hero__tag">{!master ? "Generarea durează câteva minute, în funcție de piesă." : onlyTrack ? "O adăugăm și pornim radarul pe YouTube. Variantele le poți genera mai târziu." : "Vezi progresul live pe pagina piesei."}</p>
+          <p className="bt-hero__tag">{!master ? "Generarea durează câteva minute, în funcție de piesă." : onlyTrack ? "O adăugăm, iar radarul o caută singur pe YouTube. Variantele le poți genera mai târziu." : "Vezi progresul live pe pagina piesei."}</p>
         </div>
         <div className="mv-row">
           <Button type="submit" variant="primary" icon={onlyTrack ? Radar : WandSparkles} busy={busy !== null} disabled={!ready}>{onlyTrack ? "Adaugă piesa și scanează" : "Generează variantele"}</Button>

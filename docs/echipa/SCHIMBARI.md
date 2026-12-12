@@ -22,7 +22,8 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 
 ### 2026-12-12T17:45Z · web, demo · Mihai
 - Piesă nouă fără variante: pe „Încarcă o piesă”, dacă nu bifezi nicio variantă, butonul devine „Adaugă piesa și
-  scanează”. Încarcă masterul, pornește radarul pe YouTube și duce la Radar; variantele se pot genera mai târziu.
+  scanează”. Încarcă masterul și duce la Radar (prima scanare o pornește API-ul la încărcare, ca la orice piesă);
+  variantele se pot genera mai târziu.
   E în zona lui Iustin (`apps/web/components/upload/upload-screen.tsx`), la cererea lui Mihai, pentru demo.
 - În `main`: `iustin/o-singura-piesa` (Neoficiale din videourile radarului; Lansări pomenește de ISRC) și #21
   (`andrei/render`, browserul Remotion). Pe laptopul de demo browserul e în `.remotion` din rădăcină, deci worker-ul
