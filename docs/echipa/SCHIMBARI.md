@@ -20,6 +20,14 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 
 ## Intrări
 
+### 2026-12-12T15:10Z · radar · Mihai
+- O scanare radar nouă înlocuiește lista piesei: videourile pe care nu le mai găsește (de exemplu scoase după sunet) ies
+  din `/radar`. Rămân cele la care omul a hotărât ceva (revendicat, partener, ignorat, takedown).
+- Radarul nu mai pune în listă canalele artistului („Minelli”, „Minelli - Topic”, „MinelliVEVO”).
+- Confirmarea după sunet ascultă la fiecare scanare tot ce e deja descărcat și mai descarcă cel mult 10 videouri noi,
+  deci câteva scanări la rând ajung să le audă pe toate.
+- Ce înseamnă pentru interfață: după o scanare, lista poate avea mai puține videouri decât înainte.
+
 ### 2026-12-12 · Radarul confirmă variantele după sunet (yt-dlp + Chromaprint)
 
 - **Ce s-a schimbat:** worker-ul radar descarcă 30 s din cel mult 10 videouri rămase după potrivirea pe metadate și le confirmă cu amprenta Chromaprint. `match_pct` devine 70 % amprentă + 30 % metadate la cele confirmate. Dependență nouă: `yt-dlp` (în `workers/radar/pyproject.toml`). Clipurile stau în `data/radar/audio/`.

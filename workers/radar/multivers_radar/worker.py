@@ -46,6 +46,12 @@ def saved(track, fixtures: Path = FIXTURES) -> list[RadarVideo] | None:
     return None
 
 
+def own_channel(channel: str | None, artist: str) -> bool:
+    """Canalul artistului („Minelli”, „Minelli - Topic”, „MinelliVEVO”) publică variante oficiale, nu neoficiale."""
+    c, a = norm(channel or "").replace(" ", ""), norm(artist).replace(" ", "")
+    return bool(a) and c in (a, f"{a}topic", f"{a}vevo")
+
+
 def finish(redis, job_id: str, videos: list[RadarVideo], text: str) -> list[RadarVideo]:
     result = JobResult(kind="radar", data=[v.model_dump(mode="json") for v in videos])
     report(redis, job_id, status="done", progress=100, step=text, result=result)
@@ -81,7 +87,7 @@ def run(
             raise YouTubeError("YouTube nu e disponibil.")
     step(40, "Clasific variantele")
     types = (classifier or Classifier()).classify(track.title, [(c.title, c.description) for c in found.candidates])
-    kept = [(c, t) for c, t in zip(found.candidates, types) if t is not None]
+    kept = [(c, t) for c, t in zip(found.candidates, types) if t is not None and not own_channel(c.channel, track.artist)]
 
     step(60, "Estimez potrivirea din titlu, durată și descriere")
     pct = {

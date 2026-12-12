@@ -178,3 +178,26 @@ def test_yt_dlp_primeste_node_cand_nu_are_deno(monkeypatch):
     tools.clear()
     assert a.js_args() == []
 
+
+@needs_chromaprint
+def test_fiecare_scanare_aude_tot_ce_e_descarcat_si_inca_zece(piese, tmp_path):
+    reference = fingerprint(piese / "master.wav", 0, None)
+    targets = [Target(f"v{i:02}", 72, 1.25) for i in range(25)]
+    for t in targets[15:18]:  # trei descărcate la o scanare de dinainte, mai jos în listă
+        shutil.copy(piese / "sped.wav", tmp_path / f"{t.youtube_id}.wav")
+    asked = []
+
+    def fetch(youtube_id, start, folder, timeout):
+        asked.append(youtube_id)
+
+    heard = confirm(targets, "", fetch=fetch, reference=reference, folder=tmp_path)
+    assert set(heard) == {"v15", "v16", "v17"} and min(heard.values()) >= 85
+    assert asked == [f"v{i:02}" for i in range(10)]
+
+
+def test_bucata_rupta_se_sterge_ca_sa_fie_luata_din_nou(tmp_path):
+    broken = tmp_path / "rupt.webm"
+    broken.write_bytes(b"nu e sunet")
+    out = audio.confirm_one(Target("rupt", 72, 1.0), [1, 2, 3], tmp_path, time.monotonic() + 30, lambda *a: None)
+    assert out is None and not broken.exists()
+
