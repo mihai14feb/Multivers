@@ -89,6 +89,25 @@ audio/            variantele din release.items, cu titlul de la distribuitor
 clipuri/          clipurile care au fișier în stocare
 ```
 
+## Cadrul fix, planul de lângă clip și verificarea
+
+Pentru fiecare clip, worker-ul scrie în stocare, lângă video, `tracks/{track_id}/clips/{id}.plan.json`:
+
+```
+schema_version   1
+status           READY, REVIEW sau FAILED (verificarea fișierului randat + observațiile cadrului)
+footage          numele filmării folosite
+crop             cadrul ales: stare (OK, LOW_SIGNAL, NO_FIXED_CROP, MANUAL...), sursa, originea, lanțul ffmpeg, dovezile ca numere
+locks.crop       true dacă omul a blocat cadrul
+verification     fiecare verificare a fișierului randat, cu valoarea găsită și cea așteptată
+```
+
+- **Verificarea nu oprește clipul** (implicit): rezultatul se notează, iar clipul se salvează ca până acum. Cu `MULTIVERS_VERIFICARE=strict`, un clip `FAILED` nu se salvează și jobul dă eroare în română.
+- **Planul nu poate strica un clip:** dacă lipsește, e stricat, are altă versiune sau nu se poate scrie, clipul se face ca și cum planul n-ar exista.
+- **Corecția omului:** `python -m multivers_render.cadru <track_id> <clip_id> --centru 0.7` (0 = stânga, 1 = dreapta) blochează cadrul; se aplică la următoarea randare a clipului. Fără `--centru` arată cadrul de acum; `--deblocheaza` renunță la corecție. E o comandă pentru că în contract nu există încă un câmp pentru cadru.
+- **Culorile:** randarea iese acum BT.709 cu interval limitat (`yuv420p`). Înainte ieșea BT.601 „full range” (`yuvj420p`), pe care verificarea îl marchează `REVIEW`. Dacă randarea cu BT.709 eșuează, se reia singură o dată cu setarea veche.
+- **În plan nu intră** cadre, fețe sau text: doar numere și coduri.
+
 ## Variabile de mediu
 
 | Variabilă | La ce folosește |
@@ -96,7 +115,9 @@ clipuri/          clipurile care au fișier în stocare
 | `REDIS_URL` | implicit `redis://127.0.0.1:6379/0` |
 | `MULTIVERS_STORAGE`, `MULTIVERS_STORAGE_DIR` | stocarea, citite de `make_client()` |
 | `MULTIVERS_REMOTION_DIR` | opțional: alt folder pentru proiectul Remotion |
-| `MULTIVERS_INCADRARE` | opțional: `mijloc` oprește încadrarea pe artist (implicit `artist`) |
+| `MULTIVERS_INCADRARE` | opțional: `mijloc` oprește încadrarea pe dovezi și taie la mijloc (implicit `artist`) |
+| `MULTIVERS_VERIFICARE` | opțional: `strict` nu salvează un clip care pică verificarea fișierului randat (implicit doar notează rezultatul lângă clip) |
+| `MULTIVERS_RENDER_CULOARE` | opțional: `default` întoarce culorile de dinainte (BT.601 „full range”); implicit `bt709`, standardul pentru HD |
 | `PIXABAY_API_KEY` | rezerva de filmări; fără ea se folosesc filmările descărcate deja |
 | `MULTIVERS_STOC_DIR` | opțional: unde se păstrează filmările de rezervă (implicit `data/stoc`) |
 | `MULTIVERS_RENDER_TIMEOUT` | opțional: după câte secunde e oprită o randare blocată (implicit 600) |

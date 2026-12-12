@@ -323,3 +323,76 @@ def test_cap_coada_cu_remotion(redis, media, store, payload, tmp_path, style):
             (tmp_path / name).replace(os.path.join(keep, f"{style}-{name}"))
         with open(os.path.join(keep, f"{style}-progres.txt"), "w", encoding="utf-8") as f:
             f.write("\n".join(steps))
+    # fișierul randat de Remotion trece verificarea (cel mult cu observații), iar planul e lângă clip
+    plan = json.loads(get_bytes(media, "multivers", worker.plan_key(clip.track_id, clip.id)))
+    failed = [c["name"] for c in plan["verification"]["checks"] if not c["ok"]]
+    print(f"verificare {style}: {plan['status']} {failed} cadru {plan['crop']['status']}")
+    assert plan["verification"]["status"] in ("READY", "REVIEW"), failed
+
+
+# ---- cadrul fix pe dovezi, planul de lângă clip și verificarea fișierului randat ----------------------------------------
+
+def read_clip_plan(store, payload):
+    clip = payload["clip"]
+    return json.loads(get_bytes(store, "multivers", worker.plan_key(clip["track_id"], clip["id"])))
+
+
+def test_planul_de_langa_clip_spune_ce_cadru_s_a_folosit(redis, media, payload, fake_render):
+    worker.render_clip(JOB, payload)
+    plan = read_clip_plan(media, payload)
+    # filmarea de test e o miră care se mișcă peste tot: nicio dovadă, deci mijlocul, cu LOW_SIGNAL
+    assert plan["schema_version"] == 1 and plan["footage"] == payload["clip"]["source_file"]
+    assert (plan["crop"]["status"], plan["crop"]["source"]) == ("LOW_SIGNAL", "center")
+    assert plan["crop"]["filter"] == "scale=-2:1920:flags=lanczos,setsar=1,crop=1080:1920:1166:0,format=yuv420p"
+    assert plan["locks"] == {"crop": False}
+    # randarea falsă din teste scrie 2 s fără sunet: verificarea o prinde, dar clipul se salvează (implicit doar notează)
+    assert plan["status"] == "FAILED" and state(redis)["status"] == "done"
+    failed = {c["name"] for c in plan["verification"]["checks"] if not c["ok"]}
+    assert {"audio_stream", "duration_as_planned"} <= failed
+
+
+def test_verificarea_stricta_opreste_clipul_care_pica(redis, media, payload, fake_render, monkeypatch):
+    monkeypatch.setenv("MULTIVERS_VERIFICARE", "strict")
+    with pytest.raises(worker.JobError):
+        worker.render_clip(JOB, payload)
+    s = state(redis)
+    assert s["status"] == "failed" and "verificarea" in s["error"] and "audio_stream" in s["error"]
+
+
+def test_corectia_omului_se_aplica_la_urmatoarea_randare(redis, media, payload, fake_render, capsys):
+    from multivers_render import cadru
+
+    clip = payload["clip"]
+    assert cadru.run([clip["track_id"], clip["id"]], media, "multivers") == 0  # încă fără plan
+    assert cadru.run([clip["track_id"], clip["id"], "--centru", "0.25"], media, "multivers") == 0
+    worker.render_clip(JOB, payload)
+    plan = read_clip_plan(media, payload)
+    assert (plan["crop"]["status"], plan["crop"]["source"]) == ("MANUAL", "manual")
+    assert plan["crop"]["center"] == pytest.approx(0.25, abs=0.002) and plan["locks"] == {"crop": True}
+    assert plan["manual_center"] == 0.25
+
+    worker.render_clip(JOB, payload)  # rămâne blocat și la a doua randare
+    assert read_clip_plan(media, payload)["crop"]["status"] == "MANUAL"
+    assert cadru.run([clip["track_id"], clip["id"]], media, "multivers") == 0
+    assert "Blocat de om: da" in capsys.readouterr().out
+
+    assert cadru.run([clip["track_id"], clip["id"], "--deblocheaza"], media, "multivers") == 0
+    worker.render_clip(JOB, payload)
+    assert read_clip_plan(media, payload)["crop"]["status"] == "LOW_SIGNAL"
+    assert cadru.run([clip["track_id"], clip["id"], "--centru", "1.4"], media, "multivers") == 2
+
+
+def test_un_plan_stricat_sau_de_alta_versiune_nu_opreste_clipul(redis, media, payload, fake_render):
+    clip = payload["clip"]
+    key = worker.plan_key(clip["track_id"], clip["id"])
+    for broken in (b"{nu e json", json.dumps({"schema_version": 7, "locks": {"crop": True}, "manual_center": 0.9}).encode()):
+        put_bytes(media, "multivers", key, broken, "application/json")
+        worker.render_clip(JOB, payload)
+        assert state(redis)["status"] == "done" and read_clip_plan(media, payload)["crop"]["status"] == "LOW_SIGNAL"
+
+
+def test_fara_filmare_planul_nu_are_cadru(redis, store, media, payload, fake_render):
+    payload["clip"]["source_file"] = None
+    worker.render_clip(JOB, payload)
+    plan = read_clip_plan(media, payload)
+    assert plan["crop"] is None and plan["footage"] is None

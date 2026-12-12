@@ -144,6 +144,14 @@ def test_fara_faststart_sau_cu_alta_durata_e_de_verificat(good, tmp_path):
     assert verify_export(good, expected_sec=6.0).status == FAILED
 
 
+def test_intervalul_intreg_de_culoare_e_de_verificat_iar_alt_esantionaj_e_failed(good, tmp_path):
+    full, wide = tmp_path / "full.mp4", tmp_path / "444.mp4"
+    ffmpeg("-i", str(good), "-pix_fmt", "yuvj420p", "-color_range", "pc", "-c:a", "copy", "-movflags", "+faststart", str(full))
+    ffmpeg("-i", str(good), "-pix_fmt", "yuv444p", "-c:a", "copy", "-movflags", "+faststart", str(wide))
+    assert verify_export(full).status == REVIEW and names(verify_export(full)) == {"limited_range"}
+    assert verify_export(wide).status == FAILED and "chroma_420" in names(verify_export(wide))
+
+
 def test_cadrele_negre_si_clipul_prea_scurt(tmp_path):
     black, short = tmp_path / "negru.mp4", tmp_path / "scurt.mp4"
     common = ["-f", "lavfi", "-i", "sine=f=220:r=48000", "-ac", "2", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",

@@ -114,27 +114,41 @@ const main = async () => {
   try {
     const composition = await selectComposition({ serveUrl, id: job.compositionId, inputProps, ...browser });
     let last = -1;
-    await renderMedia({
-      composition,
-      serveUrl,
-      inputProps,
-      codec: 'h264',
-      audioCodec: 'aac',
-      pixelFormat: 'yuv420p',
-      crf: 23,
-      imageFormat: 'jpeg',
-      x264Preset: process.env.MULTIVERS_RENDER_PRESET || 'veryfast',
-      concurrency,
-      outputLocation: job.output,
-      ...browser,
-      onProgress: ({ progress }) => {
-        const pct = Math.floor(progress * 100);
-        if (pct !== last) {
-          last = pct;
-          say({ progress: pct });
-        }
-      },
-    });
+    const render = (colorSpace) =>
+      renderMedia({
+        composition,
+        serveUrl,
+        inputProps,
+        codec: 'h264',
+        audioCodec: 'aac',
+        pixelFormat: 'yuv420p',
+        colorSpace,
+        crf: 23,
+        imageFormat: 'jpeg',
+        x264Preset: process.env.MULTIVERS_RENDER_PRESET || 'veryfast',
+        concurrency,
+        outputLocation: job.output,
+        ...browser,
+        onProgress: ({ progress }) => {
+          const pct = Math.floor(progress * 100);
+          if (pct !== last) {
+            last = pct;
+            say({ progress: pct });
+          }
+        },
+      });
+    // Culori standard pentru HD (BT.709, interval limitat). Fără asta fișierul iese „full range” BT.601 (yuvj420p),
+    // pe care unele platforme îl arată spălăcit. MULTIVERS_RENDER_CULOARE=default întoarce comportamentul vechi.
+    // Dacă randarea cu BT.709 eșuează (de exemplu un ffmpeg fără filtrul de conversie), se reia o dată ca înainte.
+    const colorSpace = process.env.MULTIVERS_RENDER_CULOARE || 'bt709';
+    try {
+      await render(colorSpace);
+    } catch (err) {
+      if (colorSpace === 'default') throw err;
+      say({ note: 'culoare', fallback: 'default', reason: String(err?.message ?? err).slice(0, 200) });
+      last = -1;
+      await render('default');
+    }
     say({ done: true });
   } finally {
     server.close();

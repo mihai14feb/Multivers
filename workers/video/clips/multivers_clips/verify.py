@@ -142,13 +142,18 @@ def verify_export(path: str | Path, expected_sec: float | None = None, profile: 
         return done()
 
     add("video_codec", video.get("codec_name") == profile.video_codec, FAILED, video.get("codec_name"), profile.video_codec)
+    add("h264_high", video.get("profile") == "High", REVIEW, video.get("profile"), "High")
     size = (video.get("width"), video.get("height"))
     add("size", size == (profile.width, profile.height), FAILED, list(size), [profile.width, profile.height])
     sar = video.get("sample_aspect_ratio", "1:1")
     add("square_pixels", sar in ("1:1", "0:1", "N/A"), FAILED, sar, "1:1")
     rotation = next((d.get("rotation") for d in video.get("side_data_list", []) if "rotation" in d), 0)
     add("no_rotation", not rotation, FAILED, rotation, 0)
-    add("pix_fmt", video.get("pix_fmt") == profile.pix_fmt, FAILED, video.get("pix_fmt"), profile.pix_fmt)
+    pix_fmt, color_range = video.get("pix_fmt"), video.get("color_range")
+    # yuvj420p e tot 4:2:0, dar cu interval întreg („full range”): se redă, însă unele platforme îl arată spălăcit
+    add("chroma_420", pix_fmt in (profile.pix_fmt, "yuvj420p"), FAILED, pix_fmt, profile.pix_fmt)
+    add("limited_range", pix_fmt == profile.pix_fmt and color_range in (None, "tv", "unknown"), REVIEW,
+        f"{pix_fmt}/{color_range}", f"{profile.pix_fmt}/tv")
     add("progressive", video.get("field_order", "progressive") in ("progressive", "unknown"), FAILED, video.get("field_order"))
     fps = _rate(video.get("avg_frame_rate", "0/1"))
     if add("fps_in_range", profile.fps_range[0] <= fps <= profile.fps_range[1], FAILED, round(fps, 3), list(profile.fps_range)):
