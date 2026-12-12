@@ -101,8 +101,53 @@ def test_aceeasi_filmare_pentru_acelasi_clip_si_nu_se_descarca_de_doua_ori(tmp_p
     a, _ = s.find("sped_up", "clp_a", 15)
     b, _ = s.find("sped_up", "clp_a", 15)
     assert a == b and len(fake.file_calls) == 1
-    others = {s.find("sped_up", f"clp_{i}", 15)[0].path for i in range(12)}
-    assert len(others) > 1  # clipuri diferite primesc filmări diferite
+
+
+def test_cu_rezerva_descarcata_clipurile_difera_si_nu_se_mai_descarca_nimic(tmp_path):
+    fake = Fake([hit(i) for i in range(1, 8)])
+    s = stock(tmp_path, fake)
+    ready = s.prefetch()
+    assert all(n == 3 for n in ready.values()) and len(ready) == 6
+    before = len(fake.file_calls)
+    chosen = {s.find("sped_up", f"clp_{i}", 15)[0].path for i in range(12)}
+    assert len(chosen) == 3  # cele 3 propuse, împărțite între clipuri
+    assert len(fake.file_calls) == before
+
+
+def test_la_demo_se_ia_filmarea_descarcata_nu_alta_noua(tmp_path):
+    fake = Fake([hit(i) for i in range(1, 8)])
+    s = stock(tmp_path, fake)
+    s.prefetch(per_variant=1)  # doar prima propusă e pe disc
+    before = len(fake.file_calls)
+    clips = {s.find("sped_up", f"clp_{i}", 15)[0].path for i in range(10)}
+    assert len(fake.file_calls) == before and len(clips) == 1
+
+
+def test_fara_net_rezerva_ramane_pe_varianta_ei(tmp_path):
+    online = stock(tmp_path, Fake([hit(1)], ))
+    online.find("slowed_reverb", "clp_1", 15)
+    online2 = stock(tmp_path, Fake([hit(2)]))
+    online2.find("bass_boost", "clp_1", 15)
+    offline = stock(tmp_path, Fake(fail=OSError("no route")), clock=lambda: 1000.0 + 25 * 3600)
+    clip, _ = offline.find("bass_boost", "clp_9", 15)
+    assert clip.file_name.startswith("pixabay_2_")
+
+
+def test_propunerile_pentru_alegere(tmp_path):
+    s = stock(tmp_path, Fake([hit(9, user="Ana"), hit(3, portrait=True), hit(4, duration=4)]))
+    got = s.candidates("slowed_reverb", min_sec=10)
+    assert [c["id"] for c in got] == [3, 9]
+    assert got[0]["source_file"] == "pixabay_3_small.mp4" and got[0]["cached"] is False
+    assert got[1]["author"] == "Ana" and got[1]["thumbnail"].endswith(".jpg")
+
+
+def test_filmarea_aleasa_de_om(tmp_path):
+    fake = Fake([hit(9, user="Ana")])
+    s = stock(tmp_path, fake)
+    clip = s.by_source_file("pixabay_9_medium.mp4")
+    assert clip.author == "Ana" and "id=9" in fake.json_calls[-1]
+    assert s.by_source_file("pixabay_9_medium.mp4").path == clip.path and len(fake.file_calls) == 1  # din cache
+    assert s.by_source_file("filmarea_mea.mp4") is None and s.by_source_file(None) is None
 
 
 def test_fara_cheie_foloseste_ce_e_descarcat(tmp_path):

@@ -41,6 +41,16 @@ python -m multivers_render.preflight --randare       # un clip de probă de 2 se
 
 Fiecare rând spune `OK`, `ATENȚIE` sau `LIPSEȘTE`, cu ce ai de făcut. Prinde și două greșeli ușor de făcut: două worker-e pe coada `video` (cel real și `worker_demo.py`) și fișiere criptate în stocare fără `packages/pqcrypto` instalat.
 
+## Rezerva de filmări, înainte de demo
+
+Cât e net bun, pe laptopul de demo, cu `PIXABAY_API_KEY` în `.env`:
+
+```bash
+python -m multivers_render.rezerva          # câte 3 filmări pentru fiecare variantă, în data/stoc (~10–60 MB)
+```
+
+Face același lucru și `python -m multivers_render.preflight --pregateste`. La demo, clipurile fără filmarea artistului iau filmări de pe disc.
+
 ## Ce face `render_clip`
 
 | Progres | Pas | Ce se întâmplă |
@@ -54,6 +64,8 @@ Fiecare rând spune `OK`, `ATENȚIE` sau `LIPSEȘTE`, cu ce ai de făcut. Prinde
 
 - **Stocarea:** doar prin `multivers_contracts.storage` (`make_client()`, `bucket_name()`, `get_bytes`, `put_bytes`). Fișierele de lucru stau într-un folder temporar și se șterg la final.
 - **Clipul artistului:** cheia se ia din `job.track.footage_keys`, cea care se termină în `/{clip.source_file}` (nu se construiește). Dacă nu e acolo sau fișierul lipsește, clipul se randează pe fundalul de rezervă.
+- **Filmarea aleasă de om:** dacă `clip.source_file` e de forma `pixabay_<id>_….mp4`, se folosește filmarea aceea (de pe disc sau, după id, de pe Pixabay).
+- **Autorul pe clip:** la filmarea de stoc, un rând mic sub caption: „video: Autor / Pixabay” (prop `credit`).
 - **Filmarea de rezervă:** când `clip.source` e `pexels` (clipul fără filmarea artistului) și nu există filmare în `footage_keys`, worker-ul ia una de pe Pixabay (`multivers_clips.Stock`, pas „Caut o filmare de rezervă”), în `data/stoc` (`MULTIVERS_STOC_DIR`). Fără cheie și fără nimic descărcat, clipul iese pe fundalul simplu. În rezultat trimite și `source_file` și `license` (furnizorul, autorul, pagina); API-ul le păstrează după ce intră în `WORKER_FIELDS`.
 - **Hook-ul:** cel în română, dacă există; altfel primul din `clip.hooks`. Limba lui ajunge în `lang`.
 - **Varianta mai scurtă decât clipul:** clipul se oprește odată cu ea. Sub 3 secunde, jobul e refuzat cu un mesaj clar.
@@ -84,6 +96,7 @@ clipuri/          clipurile care au fișier în stocare
 | `REDIS_URL` | implicit `redis://127.0.0.1:6379/0` |
 | `MULTIVERS_STORAGE`, `MULTIVERS_STORAGE_DIR` | stocarea, citite de `make_client()` |
 | `MULTIVERS_REMOTION_DIR` | opțional: alt folder pentru proiectul Remotion |
+| `MULTIVERS_INCADRARE` | opțional: `mijloc` oprește încadrarea pe artist (implicit `artist`) |
 | `PIXABAY_API_KEY` | rezerva de filmări; fără ea se folosesc filmările descărcate deja |
 | `MULTIVERS_STOC_DIR` | opțional: unde se păstrează filmările de rezervă (implicit `data/stoc`) |
 | `MULTIVERS_RENDER_TIMEOUT` | opțional: după câte secunde e oprită o randare blocată (implicit 600) |

@@ -57,6 +57,7 @@ export const theme = {
     flashFrames: 7,
   },
   tag: { fontSize: 34, dot: 14 },
+  credit: { fontSize: 20, opacity: 0.72 },
   caption: {
     fontSize: 46,
     secondarySize: 34,
