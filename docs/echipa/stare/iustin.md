@@ -1,6 +1,6 @@
 # Stare · Iustin
 
-Actualizat: 2026-12-12T18:02Z · de agentul Claude al lui Iustin, cu ce a rulat în această sesiune.
+Actualizat: 2026-12-12T20:25Z · de agentul Claude al lui Iustin, cu ce a rulat în această sesiune.
 
 ## Acum
 
@@ -21,7 +21,9 @@ Actualizat: 2026-12-12T18:02Z · de agentul Claude al lui Iustin, cu ce a rulat 
 | Interfața nouă, „bento”: ecranul Acasă, carduri, fundal cu textură, sculptura care se mișcă după sunet, radarul animat, căutare cu Ctrl+K | Gata | în `main` (#22) | `iustin/bento` | — |
 | „Bento”, varianta aerisită, după o recenzie făcută cu Gemini: mai puține carduri, un singur buton verde pe ecran, variantele ca bare de durată, răspunsul artistului apare live, cu sigiliul semnăturii | Gata | în `main` (#22) | `iustin/bento-curat` | — |
 | Interfața cu o singură piesă în catalog: cifra de la „Neoficiale” și textul de la Lansări | Gata | în `main` (0bcb693) | `iustin/o-singura-piesa` | proba pe Dell (Mihai) |
-| Piesa nouă fără variante: bara de jos de la încărcare și textele Radarului în timpul primei scanări | În verificare | pe branch | `iustin/o-singura-piesa` | merge, înainte de versiunea nouă de pe Dell (Mihai) |
+| Piesa nouă fără variante: bara de jos de la încărcare și textele Radarului în timpul primei scanări | Gata | în `main` (#26) | `iustin/o-singura-piesa` | — |
+| RADAR.md, sarcina 4: lista din Radar la sute de videouri, dovada pe rând, filtre, revendicare în grup; plus panoul „Dovada” (punctul 1 de la sarcina 5) | În verificare | pe branch | `iustin/radar-lista` | merge (Mihai), apoi ascultat pe Dell o bucată reală lângă master |
+| RADAR.md, sarcina 5: Mina de aur și cardurile de pe Acasă, doar confirmate; reîncărcările originalului, separat | În verificare | pe branch | `iustin/radar-lista` | merge (Mihai) |
 
 ## Ating sau am nevoie de zona altcuiva
 
@@ -30,7 +32,31 @@ Actualizat: 2026-12-12T18:02Z · de agentul Claude al lui Iustin, cu ce a rulat 
 ## Întrebări și blocaje deschise
 
 ```
-[2026-12-12T18:02Z] [apps/web] [PREDARE] · valabil la iustin/o-singura-piesa, peste main 86c1bdb
+[2026-12-12T20:25Z] [apps/web] [PREDARE] · valabil la iustin/radar-lista, peste main 17bd4b4
+De la / către: Iustin → Mihai
+Ce e gata: sarcinile 4 și 5 din RADAR.md, pe un singur branch.
+- Cifrele de sus numără doar variantele confirmate; candidații și reîncărcările originalului stau separat. Pe datele tale: 38 de variante confirmate, 2,1 mil. de vizualizări, 38 de canale; separat 172 de candidați și 6 reîncărcări cu 38,7 mil.
+- Regula e cea din `lib/radar.ts` al tău (`isConfirmed`, `isCandidate`, `counted`), păstrată cu aceleași nume. Unde scrie „confirmate” nu folosim `counted`: la o piesă neascultată el întoarce toate variantele.
+- `audio_speed` și `audio_pitch` apar singure, în cuvinte, când le completează Ana.
+Ce cer, exact: după merge, pe Dell, deschide un video confirmat în Radar și apasă pe rând „Bucata din video” și „Originalul”. Spune-mi aici dacă se aud amândouă.
+Dovezi: vezi „Predare”
+Următorul pas și al cui e: Mihai, merge și proba de sunet
+```
+
+```
+[2026-12-12T20:25Z] [apps/web, workers/radar] [ÎNTREBARE] · valabil la ana/radar 4012fb6
+De la / către: Iustin → Ana, Mihai
+Ce afectează: merge-ul lui `ana/radar`
+Văzut: `ana/radar` schimbă și `radar-screen.tsx`, `radar-dish.tsx`, `lib/radar.ts`, `home-screen.tsx`, meniul și adaugă un cont al artistului. E făcut înainte de RADAR.md și se bate cu sarcinile 4 și 5.
+Am luat de acolo: același video găsit la două piese se numără o singură dată; punctele din radar sunt mai mari la videourile cu mai multe vizualizări.
+Nu am luat: „Scanează tot catalogul” (o scanare costă ~2.300 de unități YouTube pe piesă, iar cota de azi e aproape dusă) și verdele pe discul radarului (verdele e doar pentru acțiunea principală).
+Ce cer, exact: nu faceți merge la `ana/radar` așa cum e (față de `main` are doar fișiere din `apps/web`). Dacă mai vreți ceva din el, spuneți-mi ce și îl aduc eu peste varianta nouă. Contul artistului: îl vrem la demo, da sau nu?
+Până atunci: lucrez mai departe pe versiunea din `iustin/radar-lista`.
+Următorul pas și al cui e: Ana și Mihai, răspuns
+```
+
+```
+[2026-12-12T18:02Z] [apps/web] [REZOLVAT] · în main (#26) · valabil la iustin/o-singura-piesa, peste main 86c1bdb
 De la / către: Iustin → Mihai, Andrei
 Ce afectează: „Adaugă piesa și scanează” (eb5465e) și Radarul, la o piesă nouă
 Văzut: opțiunea merge. Două lucruri se vedeau urât, și le-am reparat:
@@ -233,6 +259,13 @@ Făcut de Ana (14:55Z), în main prin #19. Nerulat de mine în Docker.
 ```
 
 ## Predare
+
+**Radarul, sarcinile 4 și 5** (`iustin/radar-lista`, peste `main` `17bd4b4`, pe PC-ul lui Iustin):
+
+- Web: 72 de teste, typecheck. `python scripts/teste.py`, rulat înainte de ultimul merge din `main` (la `1baa8b3`): contract 38, pqcrypto 66 (+1 sărit), API 67, audio 118 (+1), radar 84 (+32, fără Chromaprint), video/clips 38, video/render 35 (+4).
+- În Chrome, pe cele 235 de videouri reale: Radar, Mina de aur și Acasă la 1366×768 și 390 px, fără derulare laterală. Cifrele, calculate separat din `/radar`: aceleași.
+- Cu răspunsuri simulate în pagină: 600 de rânduri, revendicarea în grup (cu una picată), viteza și înălțimea, redarea celor două sunete.
+- Neverificat: bucățile și masterul adevărate (sunt doar pe Dell), `next build`, un telefon adevărat, Safari.
 
 **Piesa nouă fără variante** (`iustin/o-singura-piesa`, peste `main` `86c1bdb`, pe PC-ul lui Iustin):
 

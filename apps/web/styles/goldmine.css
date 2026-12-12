@@ -1,0 +1,89 @@
+/* Mina de aur și cardurile ei de pe Acasă. Culorile vin numai din tokens.css. */
+
+/* ---------- alegerea piesei ---------- */
+.gm-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(196px, 1fr)); gap: 8px; }
+.gm-pick { appearance: none; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 12px 8px 8px; border: 0; border-radius: 16px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: background-color 0.2s, box-shadow 0.2s; }
+.gm-pick:hover { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.gm-pick[aria-pressed="true"] { background: var(--surface-raised); box-shadow: inset 0 0 0 1.5px var(--ink-muted); }
+.gm-pick > span:last-child { min-width: 0; }
+.gm-pick :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gm-pick > span:last-child b { font: 500 13px/18px var(--font-sans); }
+.gm-pick small { color: var(--ink-muted); font: 400 12px/16px var(--font-sans); }
+
+/* ---------- cererea pentru piesa aleasă ---------- */
+.gm-mine .bt-hero__in { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 7fr); align-items: center; gap: 24px 32px; padding: 24px 24px 24px 28px; }
+.gm-mine .bt-hero__title { margin-top: 4px; font-size: clamp(44px, 6cqi, 68px); line-height: 1.12; }
+.gm-mine--empty .bt-hero__in { grid-template-columns: minmax(0, 1fr); }
+.gm-mine--empty .bt-hero__title { max-width: 16ch; font-size: clamp(28px, 3.4cqi, 38px); }
+.gm-total__text { max-width: 36ch; margin: 4px 0 0; color: var(--ink); font: 400 15px/22px var(--font-sans); text-wrap: balance; }
+.gm-proof { display: inline-flex; align-items: center; gap: 7px; height: 28px; margin: 12px 0 0; padding: 0 12px 0 10px; border-radius: 999px; background: var(--proof-soft); color: var(--proof); font: 500 12px/1 var(--font-sans); }
+.gm-proof .mv-i { width: 14px; height: 14px; }
+.gm-copies { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; max-width: 420px; margin: 16px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--veil); font: 400 13px/18px var(--font-sans); }
+.gm-copies dt { color: var(--ink-muted); }
+.gm-copies dd { margin: 0; color: var(--ink); font-weight: 500; }
+.gm-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.gm-actions .bt-sub { flex-basis: 100%; margin-top: 2px; }
+
+/* ---------- tabelele cu bare ---------- */
+.mv-table.gm-table :is(th, td) { padding: 0 12px 0 0; }
+.mv-table.gm-table :is(th, td):last-child { padding-right: 0; }
+.is-studio .bt-page .mv-table.gm-table thead th { height: 28px; color: var(--ink-faint); font: 500 12px/16px var(--font-sans); letter-spacing: 0; text-transform: none; }
+.is-studio .bt-page .mv-table.gm-table tbody :is(th, td) { height: 60px; border-bottom: 1px solid var(--line); color: var(--ink); font: 400 13px/18px var(--font-sans); letter-spacing: 0; text-transform: none; white-space: normal; }
+.is-studio .bt-page .mv-table.gm-table tbody tr:last-child :is(th, td) { border-bottom: 0; }
+.is-studio .bt-page .mv-table.gm-table tbody tr:hover { background: none; }
+.is-studio .bt-page .mv-table.gm-table--channels tbody :is(th, td) { height: 52px; }
+.gm-table tbody th { width: 46%; }
+.gm-table :is(td, th):nth-child(3) { width: 1%; white-space: nowrap; }
+.gm-type { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.gm-type > span:last-child { min-width: 0; }
+.gm-type b { display: block; font: 500 14px/18px var(--font-sans); overflow-wrap: anywhere; }
+.gm-type small { display: block; margin-top: 1px; color: var(--ink-muted); font: 400 12px/16px var(--font-sans); }
+.gm-views { display: grid; grid-template-columns: minmax(0, 1fr) 64px; align-items: center; gap: 12px; }
+.gm-views i { position: relative; height: 8px; border-radius: 0 4px 4px 0; background: var(--veil); }
+.gm-views i::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--p); min-width: 3px; border-radius: 0 4px 4px 0; background: var(--amber); transform-origin: 0 50%; transition: width 0.6s var(--ease-out); animation: gm-fill 0.9s var(--ease-out) backwards 0.25s; }
+.gm-views b { font: 500 14px/18px var(--font-sans); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+@keyframes gm-fill { from { transform: scaleX(0); } }
+.gm-foot { margin-top: auto; }
+
+/* ---------- cât a ascultat radarul ---------- */
+.gm-heard__sum { margin: 0; color: var(--ink-muted); font: 400 14px/20px var(--font-sans); }
+.gm-heard__sum b { margin-right: 4px; color: var(--ink); font: 400 40px/44px var(--font-display); letter-spacing: -0.04em; }
+.gm-split { display: flex; gap: 2px; height: 10px; }
+.gm-split i { flex: 0 1 0; min-width: 4px; border-radius: 2px; transition: flex-grow 0.6s var(--ease-out); }
+.gm-split i:first-child { border-radius: 5px 2px 2px 5px; }
+.gm-split i:last-child { border-radius: 2px 5px 5px 2px; }
+.gm-split i:only-child { border-radius: 5px; }
+.gm-heard [data-part="yes"] { background: var(--proof); }
+.gm-heard [data-part="copy"] { background: color-mix(in srgb, var(--proof) 45%, var(--surface)); }
+.gm-heard [data-part="no"] { background: var(--ink-faint); }
+.gm-heard [data-part="wait"] { background: var(--line-strong); }
+.gm-legend { margin: 0; padding: 0; list-style: none; color: var(--ink-muted); font: 400 13px/18px var(--font-sans); }
+.gm-legend li { display: grid; grid-template-columns: 10px minmax(28px, auto) minmax(0, 1fr); align-items: baseline; gap: 10px; padding: 10px 0; }
+.gm-legend li + li { border-top: 1px solid var(--line); }
+.gm-legend i { width: 10px; height: 10px; border-radius: 3px; }
+.gm-legend b { color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
+
+/* ---------- „Ce caută fanii”, pe Acasă ---------- */
+.bt-page .bt-heat td { font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
+.bt-page .bt-heat td.gm-wait { background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-muted); font: 400 12px/1 var(--font-sans); }
+.bt-heat td.gm-wait:hover { transform: none; }
+
+@container ecran (max-width: 900px) {
+  .gm-mine .bt-hero__in { grid-template-columns: minmax(0, 1fr); }
+}
+@container ecran (max-width: 620px) {
+  .gm-picks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gm-mine .bt-hero__in { padding: 20px 16px; }
+  .gm-actions > .mv-btn { flex: 1 1 100%; }
+  .gm-table:not(.gm-table--channels) .bt-chipicon { display: none; }
+  .gm-table tbody th { width: 44%; }
+  .gm-views { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .gm-views b { order: -1; text-align: left; }
+  .gm-views i { height: 6px; }
+  .bt-page .bt-heat :is(td, thead th) { font-size: 10px; }
+  .bt-page .bt-heat tbody th { font-size: 11px; line-height: 14px; white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gm-views i::before { animation: none; }
+  .gm-views i::before, .gm-split i, .gm-pick { transition: none; }
+}

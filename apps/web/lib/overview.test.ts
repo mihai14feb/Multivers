@@ -1,26 +1,65 @@
 import { describe, expect, it } from "vitest";
-import { daysFrom, heatStep, latestPlayable, overviewOf, variantToHear } from "./overview";
+import { formatCompact } from "./format";
+import { compactPlural, daysFrom, demandByTrack, heatStep, latestPlayable, missingTypes, overviewOf, variantToHear, viewsWord } from "./overview";
 import type { RadarVideo, TrackListItem, Variant } from "./types";
 
 const item = (id: string, updated_at: string, variants: TrackListItem["variants"], more: Partial<TrackListItem> = {}) =>
   ({ track: { id, updated_at }, variants, clips_count: 0, unofficial_count: 0, ...more }) as TrackListItem;
 const ready = { type: "sped_up", status: "ready", approval: "approved" } as const;
 
+const video = (track_id: string, views: number, audio_pct: number | null, more: Partial<RadarVideo> = {}) =>
+  ({ youtube_id: `${track_id}-${views}`, track_id, views, audio_pct, match_pct: 80, status: "new", variant_type: "sped_up", channel: `canal ${views}`, ...more }) as RadarVideo;
+
 describe("overviewOf", () => {
-  it("numără variantele fără original și vizualizările nerevendicate", () => {
-    const tracks = [
-      item("a", "1", [{ type: "original", status: "ready", approval: "approved" }, ready, { ...ready, approval: "pending" }], { clips_count: 2, unofficial_count: 3 }),
-      item("b", "2", [{ ...ready, status: "processing", approval: "pending" }], { unofficial_count: 1 }),
+  const tracks = [
+    item("a", "1", [{ type: "original", status: "ready", approval: "approved" }, ready, { ...ready, approval: "pending" }], { clips_count: 2 }),
+    item("b", "2", [{ ...ready, status: "processing", approval: "pending" }]),
+  ];
+  it("numără variantele fără original și doar vizualizările confirmate după sunet, nerevendicate", () => {
+    const radar = [
+      video("a", 100, 83), video("a", 10, 40), video("a", 30, 5, { audio_judge: "listener" }),
+      video("a", 9000, 90, { variant_type: "original" }), video("a", 50, 90, { status: "claimed" }), video("a", 7, 90, { status: "ignored" }), // nu intră
+      video("a", 400, 39.9), video("a", 5000, null), video("b", 800, null), // candidați; la „b” radarul n-a ascultat nimic
     ];
-    // aceeași piesă: un video revendicat nu le ascunde pe celelalte
-    const radar = [{ track_id: "a", views: 100, status: "new", variant_type: "sped_up" }, { track_id: "a", views: 9000, status: "new", variant_type: "original" }, { track_id: "a", views: 50, status: "claimed", variant_type: "sped_up" }, { track_id: "a", views: 7, status: "ignored", variant_type: "slowed_reverb" }] as RadarVideo[];
-    expect(overviewOf(tracks, radar)).toEqual({ official: 3, approved: 1, pending: 1, clips: 2, unofficial: 4, lostViews: 100 });
-    // odată ce radarul a ascultat ceva din piesă, intră doar confirmatele după sunet (de la 40 %) sau de al doilea ascultător
-    const heard = [{ track_id: "a", views: 100, status: "new", variant_type: "sped_up", audio_pct: 83 }, { track_id: "a", views: 400, status: "new", variant_type: "slowed_reverb", audio_pct: 22 },
-      { track_id: "a", views: 30, status: "new", variant_type: "bass_boost", audio_pct: 5, audio_judge: "listener" }, { track_id: "a", views: 5000, status: "new", variant_type: "sped_up", audio_pct: null }] as RadarVideo[];
-    expect(overviewOf(tracks, heard).lostViews).toBe(130);
-    expect(overviewOf(tracks, undefined).lostViews).toBeUndefined();
+    expect(overviewOf(tracks, radar)).toEqual({ official: 3, approved: 1, pending: 1, clips: 2, confirmed: 3, lostViews: 140, unheard: 2 });
   });
+  it("același video, găsit la două piese, se numără o dată", () => {
+    const twice = [video("a", 100, 83, { youtube_id: "x" }), video("b", 100, null, { youtube_id: "x" })];
+    expect(overviewOf(tracks, twice)).toMatchObject({ confirmed: 1, lostViews: 100, unheard: 0 });
+  });
+  it("cât se încarcă radarul, cifrele lipsesc, nu sunt zero", () => {
+    expect(overviewOf(tracks, undefined)).toMatchObject({ confirmed: undefined, lostViews: undefined, unheard: undefined });
+    expect(overviewOf(tracks, [])).toMatchObject({ confirmed: 0, lostViews: 0, unheard: 0 });
+  });
+  it("datele mai vechi, fără dovadă, sunt candidați", () => {
+    const { audio_pct: _, ...old } = video("a", 100, null);
+    expect(overviewOf(tracks, [old as RadarVideo])).toMatchObject({ confirmed: 0, lostViews: 0, unheard: 1 });
+  });
+});
+
+describe("demandByTrack", () => {
+  const tracks = [item("gol", "1", []), item("candidați", "1", []), item("mic", "1", [ready]), item("mare", "1", [])];
+  const radar = [
+    video("candidați", 9_000_000, null), video("candidați", 9_000_000, 20), video("mic", 50, 80), video("mic", 5, 80, { variant_type: "mashup" }),
+    video("mare", 100, 80, { variant_type: "bass_boost" }), video("mare", 300, 80, { variant_type: "slowed_reverb" }), video("mare", 70_000, 95, { variant_type: "original" }), video("mare", 1, 80, { status: "ignored" }),
+  ];
+  const items = demandByTrack(tracks, radar);
+  it("pune piesele cerute întâi, iar candidații nu le urcă în listă", () => {
+    expect(items.map((t) => t.track.id)).toEqual(["mare", "mic", "candidați"]);
+    expect(items.map((t) => t.summary.variants.views)).toEqual([400, 55, 0]);
+  });
+  it("desparte reîncărcările și candidații și lasă afară ignoratele", () => {
+    expect(items[0]).toMatchObject({ videos: { length: 3 }, summary: { variants: { videos: 2 }, reuploads: { videos: 1 }, candidates: { videos: 0 }, unheard: 0 } });
+    expect(items[2]).toMatchObject({ demand: [], summary: { candidates: { videos: 2 }, unheard: 1 } });
+  });
+  it("propune doar ce se cere, se poate genera și nu există", () => {
+    expect(items.map(missingTypes)).toEqual([["slowed_reverb", "bass_boost"], [], []]);
+  });
+});
+
+it("cuvântul de lângă cifră, după pluralul românesc", () => {
+  expect([1, 12, 366, 2140, 2_140_882].map((n) => compactPlural(n, "abonat", "abonați"))).toEqual(["1 abonat", "12 abonați", "366 de abonați", `${formatCompact(2140)} de abonați`, `${formatCompact(2_140_882)} de abonați`]);
+  expect([0, 1, 12, 366, 2_140_882].map(viewsWord)).toEqual(["vizualizări", "vizualizare", "vizualizări", "de vizualizări", "de vizualizări"]);
 });
 
 describe("cardul erou", () => {

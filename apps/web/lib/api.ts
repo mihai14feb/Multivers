@@ -100,6 +100,8 @@ export const fileUrl = {
   variant: (id: string, version?: string) => versioned(`${BASE}/variants/${enc(id)}/audio`, version),
   clip: (id: string, version?: string) => versioned(`${BASE}/clips/${enc(id)}/video`, version),
   clipThumb: (id: string, version?: string) => versioned(`${BASE}/clips/${enc(id)}/thumb`, version),
+  /** Bucata de 30 s din video pe care a ascultat-o radarul. Există doar când `has_clip` e true. */
+  radarClip: (id: string) => `${BASE}/radar/${enc(id)}/clip`,
   release: (trackId: string, version?: string) => versioned(`${BASE}/tracks/${enc(trackId)}/release/download`, version),
 };
 

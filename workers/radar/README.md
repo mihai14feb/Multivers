@@ -29,6 +29,7 @@ python -m multivers_radar.search "Noapte pe A2"
 - **Memoria:** totul se salvează în `data/radar/youtube_cache.sqlite` din rădăcina repo-ului (folderul cu `AGENTS.md`), oricare ar fi folderul din care pornești (ignorat de git). O căutare se refolosește 7 zile, vizualizările 24 de ore. Același titlu scris cu altă literă mare nu mai costă nimic.
 - **Cota:** 10.000 de unități pe zi; o căutare costă 100, statisticile 1. Unitățile consumate se țin în aceeași bază. Când nu mai încape o căutare, sufixul se sare și apare în `SearchReport.skipped`. Cota se reface la miezul nopții, ora Pacificului (10:00 la noi).
 - Cheia vine din `YOUTUBE_API_KEY`.
+- **Căutarea fără cotă (`search_deep`):** pe lângă căutările prin API, radarul caută și prin yt-dlp (`ytsearchN:`), care nu cere cheie și nu consumă cotă. Sunt 30 de sufixe (și în rusă, turcă, spaniolă), fiecare cu titlul și cu „artist titlu”, câte 100 de rezultate. Rezultatele se țin în aceeași memorie, 7 zile. O căutare eșuată nu oprește scanarea; după 4 eșecuri la rând nu se mai pornesc altele. Setări: `MULTIVERS_RADAR_YTDLP=0` o oprește, `MULTIVERS_RADAR_YTDLP_REZULTATE` (implicit 100) e numărul de rezultate pe căutare, `MULTIVERS_RADAR_YTDLP_FIRE` (implicit 4) câte căutări merg deodată.
 - Fără biblioteci noi: HTTP cu `urllib`, memoria cu `sqlite3`, ambele din Python.
 
 Testele (`tests/test_search.py`) folosesc răspunsuri YouTube salvate în `tests/youtube` și nu ating rețeaua:
@@ -82,6 +83,7 @@ Decizia lui Mihai (stare/mihai.md, 14:45Z): radarul confirmă variantele după s
 ```
 python -m multivers_radar.asculta trk_2d80dc925ac6
 python -m multivers_radar.asculta trk_2d80dc925ac6 --fire 6 --la-fiecare 20 --cel-mult 50
+python -m multivers_radar.asculta trk_2d80dc925ac6 --fara-scanari   # pe API-ul de la demo: doar scorurile, fără job-uri noi
 ```
 
 - Ia piesa și lista din API (`GET /tracks/{id}`, `GET /radar?track_id=…`; adresa din `MULTIVERS_API_URL`, altfel `NEXT_PUBLIC_API_URL`, altfel `http://localhost:8000`) și ascultă toate videourile neascultate, fără limita de 60 s a scanării: întâi ce e deja descărcat, apoi după potrivire și vizualizări.

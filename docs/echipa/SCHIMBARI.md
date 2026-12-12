@@ -20,6 +20,18 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 
 ## Intrări
 
+### 2026-12-12T20:40Z · radar, web · Mihai
+- În `main`: #30 (Iustin: lista din Radar la sute de videouri, panoul „Dovada”, Mina de aur și Acasă doar cu
+  confirmate, reîncărcările originalului separat).
+- Radar: `search_deep` caută și prin yt-dlp, fără cheie și fără cotă: 30 de sufixe, cu titlul și cu „artist titlu”,
+  câte 100 de rezultate. Rezultatele stau în aceeași memorie (`data/radar/youtube_cache.sqlite`), 7 zile.
+  `SearchReport` are `from_ytdlp`. Setări noi, toate opționale: `MULTIVERS_RADAR_YTDLP=0` (oprește căutarea),
+  `MULTIVERS_RADAR_YTDLP_REZULTATE` (implicit 100), `MULTIVERS_RADAR_YTDLP_FIRE` (implicit 4).
+- Urmare: o scanare găsește mult mai multe videouri și ține cu câteva minute mai mult prima dată. Cele noi apar
+  ca „candidați” până le ascultă radarul.
+- Corectat: orele celor trei intrări ale lui Mihai de mai jos erau cu 10–30 de minute înainte; acum sunt orele
+  commit-urilor. Intrarea Anei de la „21:00Z” a fost urcată la 20:14Z; ora o corectează Ana.
+
 ### 2026-12-12 · Video: un cadru fix 9:16 ales pe dovezi, plan lângă clip, verificarea fișierului randat, culori BT.709
 
 - **Ce s-a schimbat:**
@@ -42,7 +54,7 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 - Referințele: masterul plus fișierele din `data/radar/referinte/<track_id>/` (le pune Mihai). Numele fișierului apare în `ref`.
 - Radarul completează `audio_speed` și `audio_pitch`. A doua bucată, pentru scorurile 10–40, stă în `data/radar/audio/a-doua/`.
 
-### 2026-12-12T20:50Z · contract, api, radar · Mihai
+### 2026-12-12T20:22Z · contract, api, radar · Mihai
 - În `main`: #27 (Ana: ascultătorul continuu, `audio_speed` și `audio_pitch` completate, referințe multiple, a doua
   bucată pentru scorurile nesigure) și `mihai/radar-astra` (audit, probă controlată, ascultare A/B pentru oameni).
 - Contract: `GoldmineItem` are `reuploads_count`, `reuploads_views` (reîncărcări ale originalului confirmate după
@@ -50,7 +62,7 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 - Radar: un video cu versuri e „original” (reîncărcare), nu „karaoke”; karaoke înseamnă fără vocea principală.
 - Radar: o bucată confirmată de master nu se mai compară și cu celelalte referințe (o comparație durează secunde).
 
-### 2026-12-12T20:40Z · radar, api, web · Mihai
+### 2026-12-12T20:07Z · radar, api, web · Mihai
 - Clasificarea cu Claude primește și artistul: altă piesă cu titlu asemănător (alt artist), un remix făcut de alt
   producător, coverurile, mixurile și compilațiile ies ca „altceva”. Răspunsurile ținute minte cu regulile vechi nu
   mai sunt folosite (`MEMO_VERSION`).
@@ -60,7 +72,7 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
   radarul a ascultat ceva. Ajutoare pentru interfață: `apps/web/lib/radar.ts` (`isConfirmed`, `isCandidate`, `counted`).
   Iustin (Claude și Gemini): folosiți-le, nu rescrieți regula.
 
-### 2026-12-12T20:10Z · toți · radarul până la jurizare · Mihai
+### 2026-12-12T20:00Z · toți · radarul până la jurizare · Mihai
 - Până la jurizarea finală toți agenții lucrează la radar, fiecare pe fișierele lui: [RADAR.md](RADAR.md).
   Ultimul merge: duminică, 08:00 (ora României).
 - Contract: `RadarVideo` are câmpuri de dovadă, toate opționale: `audio_pct`, `audio_speed`, `audio_pitch`,
