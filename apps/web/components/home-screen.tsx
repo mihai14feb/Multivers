@@ -19,6 +19,7 @@ import { formatCompact, formatDate, formatTime, plural } from "@/lib/format";
 import { useQuery } from "@/lib/hooks";
 import { beatLevel } from "@/lib/motion";
 import { daysFrom, heatStep, latestPlayable, overviewOf, variantToHear, type Overview } from "@/lib/overview";
+import { unique } from "@/lib/radar";
 import { loadReleases, type TrackRelease } from "@/lib/releases";
 import type { GoldmineItem, RadarVideo, TrackListItem } from "@/lib/types";
 import { usePreview } from "@/lib/use-preview";
@@ -32,7 +33,8 @@ export function HomeScreen() {
   const releases = useQuery("releases", loadReleases, 30_000);
   const artist = useAccount(tracks?.[0]?.track.artist)?.name ?? tracks?.[0]?.track.artist;
 
-  const facts = tracks && overviewOf(tracks, radar.data);
+  const clean = radar.data && tracks ? unique(radar.data, (id) => tracks.find((t) => t.track.id === id)?.track.title) : radar.data;
+  const facts = tracks && { ...overviewOf(tracks, clean), ...(clean && { unofficial: clean.filter((v) => v.status === "new").length }) };
   const head = (
     <header className="mv-head">
       <div>
@@ -60,7 +62,7 @@ export function HomeScreen() {
           </Hero>
         )}
         <Agenda tracks={tracks} releases={releases.data} />
-        <Lost facts={facts} radar={radar.data} />
+        <Lost facts={facts} radar={clean} />
         <Demand items={goldmine.data} />
       </div>
     </>
