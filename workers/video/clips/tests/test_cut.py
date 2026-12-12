@@ -7,15 +7,15 @@ from multivers_clips.cut import probe_size
 
 
 def test_crop_pe_filmare_orizontala():
-    assert crop_filter(1920, 1080) == "scale=3414:1920,crop=1080:1920:1167:0"
+    assert crop_filter(1920, 1080) == "scale=-2:1920:flags=lanczos,setsar=1,crop=1080:1920:1166:0,format=yuv420p"
 
 
 def test_crop_pe_filmare_verticala_ramane_intreaga():
-    assert crop_filter(1080, 1920) == "scale=1080:1920,crop=1080:1920:0:0"
+    assert crop_filter(1080, 1920) == "scale=-2:1920:flags=lanczos,setsar=1,crop=1080:1920:0:0,format=yuv420p"
 
 
 def test_crop_pe_patrat():
-    assert crop_filter(1000, 1000) == "scale=1920:1920,crop=1080:1920:420:0"
+    assert crop_filter(1000, 1000) == "scale=-2:1920:flags=lanczos,setsar=1,crop=1080:1920:420:0,format=yuv420p"
 
 
 def test_crop_refuza_dimensiuni_zero():

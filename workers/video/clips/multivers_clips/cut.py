@@ -3,21 +3,19 @@
 import subprocess
 from pathlib import Path
 
+from .crop import filter_chain, geometry, origin_for_target
+from .framing import CropDecision, decide_crop
+
 WIDTH, HEIGHT, FPS = 1080, 1920, 30
 
 
 def crop_filter(src_w: int, src_h: int, out_w: int = WIDTH, out_h: int = HEIGHT, center_x: float = 0.5) -> str:
     """Filtrul ffmpeg care umple cadrul 9:16 și taie ce rămâne pe dinafară.
 
-    `center_x` (0 = stânga, 1 = dreapta) spune unde e artistul; cadrul se oprește la marginile filmării.
+    `center_x` (0 = stânga, 1 = dreapta) spune unde să fie mijlocul cadrului; cadrul se oprește la marginile filmării.
     """
-    if src_w <= 0 or src_h <= 0:
-        raise ValueError("Clipul nu are dimensiuni valide.")
-    scale = max(out_w / src_w, out_h / src_h)
-    w = max(out_w, 2 * round(src_w * scale / 2))
-    h = max(out_h, 2 * round(src_h * scale / 2))
-    x = round(min(max(center_x * w - out_w / 2, 0), w - out_w))
-    return f"scale={w}:{h},crop={out_w}:{out_h}:{x}:{(h - out_h) // 2}"
+    geo = geometry(src_w, src_h, out_w, out_h)
+    return filter_chain(geo, geo.center_x if center_x == 0.5 else origin_for_target(geo, center_x * src_w))
 
 
 def _run(args: list[str]) -> None:
@@ -55,20 +53,21 @@ def cut_audio(src: str | Path, dst: str | Path, start_sec: float, duration_sec: 
 
 
 def cut_video(src: str | Path, dst: str | Path, duration_sec: float, start_sec: float = 0.0,
-              follow_subject: bool = True) -> float:
+              follow_subject: bool = True, decision: CropDecision | None = None,
+              manual_center: float | None = None) -> CropDecision:
     """Clipul artistului la 1080 × 1920, 30 fps, fără sunet. Dacă e mai scurt decât secvența, se reia.
 
-    Cu `follow_subject`, cadrul vertical se pune pe artist (multivers_clips.framing), altfel la mijloc.
-    Întoarce centrul ales (0 = stânga, 1 = dreapta).
+    Cadrul vertical e unul singur pe tot clipul. Îl alege `framing.decide_crop` (pe dovezi; la dovezi slabe,
+    mijlocul), îl poate da omul (`manual_center`) sau vine gata hotărât (`decision`, de exemplu dintr-un plan blocat).
+    Întoarce hotărârea, cu motivul ei.
     """
-    from .framing import subject_center
-
-    w, h = probe_size(src)
-    center = subject_center(src, WIDTH, HEIGHT, start_sec, duration_sec) if follow_subject else 0.5
+    if decision is None:
+        decision = decide_crop(src, start_sec, duration_sec, mode="artist" if follow_subject else "mijloc",
+                               manual_center=manual_center)
     _run(["-stream_loop", "-1", "-ss", f"{start_sec:.3f}", "-i", str(src), "-t", f"{duration_sec:.3f}",
-          "-vf", f"{crop_filter(w, h, center_x=center)},fps={FPS}", "-an", "-c:v", "libx264", "-preset", "veryfast",
+          "-vf", f"{decision.filter},fps={FPS}", "-an", "-c:v", "libx264", "-preset", "veryfast",
           "-crf", "18", "-pix_fmt", "yuv420p", str(dst)])
-    return center
+    return decision
 
 
 def thumbnail(src: str | Path, dst: str | Path, at_sec: float = 1.0, width: int = 540) -> None:

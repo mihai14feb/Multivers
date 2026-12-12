@@ -7,6 +7,7 @@ Funcțiile au semnătura din contract: `def nume(job_id: str, payload: dict) -> 
 """
 
 import io
+import json
 import os
 import re
 import tempfile
@@ -15,7 +16,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from multivers_clips import Stock, beat_times, best_start, cut_audio, cut_video, thumbnail
+from multivers_clips import MULTIVERS_CLIP, CropDecision, Stock, beat_times, best_start, cut_audio, cut_video, thumbnail, verify_export
 from multivers_clips.cut import probe_duration
 from multivers_contracts import ClipJob, ClipLicense, JobResult, ReleaseExportJob, manifest_bytes, report
 from multivers_contracts.enums import ProcessStatus, TemplateStyle, VariantType, VideoSource
@@ -41,6 +42,51 @@ def follow_subject() -> bool:
 
 def make_stock() -> Stock:
     return Stock(stock_dir())
+
+
+PLAN_VERSION = 1
+
+
+def plan_key(track_id: str, clip_id: str) -> str:
+    """Fișierul de lângă clip în care stau cadrul ales, ce a blocat omul și verificarea fișierului randat."""
+    return f"tracks/{track_id}/clips/{clip_id}.plan.json"
+
+
+def strict_verification() -> bool:
+    """MULTIVERS_VERIFICARE=strict: un clip care pică verificarea nu se salvează. Implicit doar se notează."""
+    return os.environ.get("MULTIVERS_VERIFICARE", "").strip().lower() == "strict"
+
+
+def read_plan(store: Any, bucket: str, key: str) -> dict:
+    """Planul salvat al clipului. Un plan lipsă, stricat sau cu altă versiune e ca și cum n-ar fi."""
+    try:
+        raw = _read_optional(store, bucket, key)
+        data = json.loads(raw) if raw else {}
+    except Exception:  # planul nu are voie să oprească un clip
+        return {}
+    return data if isinstance(data, dict) and data.get("schema_version") == PLAN_VERSION else {}
+
+
+def locked_crop(plan: dict, footage_name: str) -> tuple[CropDecision | None, float | None]:
+    """Cadrul blocat de om pentru filmarea aceasta: o hotărâre gata făcută sau doar centrul cerut."""
+    if not plan.get("locks", {}).get("crop") or plan.get("footage") not in (None, footage_name):
+        return None, None
+    if plan.get("manual_center") is not None:
+        return None, float(plan["manual_center"])
+    try:
+        return (CropDecision.from_dict(plan["crop"]) if plan.get("crop") else None), None
+    except (KeyError, TypeError, ValueError):
+        return None, None
+
+
+def frame_footage(src: Path, dst: Path, duration: float, plan: dict, footage_name: str) -> CropDecision:
+    """Taie filmarea la 9:16 cu un singur cadru fix: cel blocat de om, altfel cel ales pe dovezi."""
+    decision, center = locked_crop(plan, footage_name)
+    if decision is not None and decision.geometry.src_w and decision.status:
+        from multivers_clips.cut import probe_size
+        if (decision.geometry.src_w, decision.geometry.src_h) != probe_size(src):
+            decision = None  # altă filmare cu același nume: cadrul vechi nu mai e valabil
+    return cut_video(src, dst, duration, follow_subject=follow_subject(), decision=decision, manual_center=center)
 
 # „Înainte / după”: cât din clip e originalul și cum se numește fiecare variantă pe ecran.
 BEFORE_SHARE, BEFORE_MAX_SEC = 0.35, 5.0
@@ -168,13 +214,17 @@ def _render_clip(redis: Any, job_id: str, payload: dict):
 
         video_name = ""
         stock_update: dict = {}
+        plan = read_plan(store, bucket, plan_key(clip.track_id, clip.id))
+        crop: CropDecision | None = None
+        footage_name = ""
         key = footage_key(job.track.footage_keys, clip.source_file)
         footage = _read_optional(store, bucket, key) if key else None
         if footage is not None:
             report(redis, job_id, status="running", progress=14, step="Tai clipul la 9:16")
             source = work / f"sursa{Path(key).suffix or '.mp4'}"
             source.write_bytes(footage)
-            cut_video(source, work / "video.mp4", duration, follow_subject=follow_subject())
+            crop = frame_footage(source, work / "video.mp4", duration, plan, clip.source_file or "")
+            footage_name = clip.source_file or ""
             video_name = "video.mp4"
         elif clip.source == VideoSource.pexels:
             # clipul fără filmarea artistului: o filmare gratuită de pe Pixabay (Pexels nu mai dă chei noi)
@@ -186,7 +236,8 @@ def _render_clip(redis: Any, job_id: str, payload: dict):
                 stock, _note = pool.find(str(variant.type), clip.id, min_sec=min(duration, 10.0))
             if stock is not None:
                 report(redis, job_id, status="running", progress=14, step="Tai clipul la 9:16")
-                cut_video(stock.path, work / "video.mp4", duration, follow_subject=follow_subject())
+                crop = frame_footage(stock.path, work / "video.mp4", duration, plan, stock.file_name)
+                footage_name = stock.file_name
                 video_name = "video.mp4"
                 stock_update = {"source_file": stock.file_name,
                                 "license": ClipLicense(provider=stock.provider, author=stock.author, url=stock.url)}
@@ -205,16 +256,47 @@ def _render_clip(redis: Any, job_id: str, payload: dict):
         output = work / "clip.mp4"
         remotion.render(remotion.composition_for(clip.template_style), props, work, output, on_progress)
 
+        report(redis, job_id, status="running", progress=91, step="Verific clipul randat")
+        checked = check_export(output, duration)
+        if checked.get("status") == "FAILED" and strict_verification():
+            names = ", ".join(c["name"] for c in checked.get("checks", []) if not c["ok"])
+            raise JobError(f"Clipul randat nu a trecut verificarea ({names}). Randează din nou; dacă se repetă, spune-i lui Andrei.")
+
         report(redis, job_id, status="running", progress=93, step="Salvez clipul și miniatura")
         thumbnail(output, work / "thumb.jpg", at_sec=min(THUMB_AT_SEC, duration / 2))
         put_bytes(store, bucket, video_key, output.read_bytes(), "video/mp4")
         put_bytes(store, bucket, thumb_key, (work / "thumb.jpg").read_bytes(), "image/jpeg")
+        save_plan(store, bucket, plan_key(clip.track_id, clip.id), plan, crop, footage_name, checked)
 
     # API-ul ia din rezultat doar câmpurile din WORKER_FIELDS (status, start_sec, video_key, thumb_key); restul rămâne
     # cum l-a editat omul. Pentru o filmare de rezervă trimitem și sursa și licența (C-VIDEO-2); le păstrează API-ul
     # doar după ce Mihai le adaugă în WORKER_FIELDS["clip"].
     return clip.model_copy(update={"status": ProcessStatus.ready, "start_sec": start, "video_key": video_key,
                                    "thumb_key": thumb_key, **stock_update})
+
+
+def check_export(output: Path, duration: float) -> dict:
+    """Verificarea fișierului randat (multivers_clips.verify). O eroare a verificării nu oprește clipul."""
+    try:
+        return verify_export(output, expected_sec=duration, profile=MULTIVERS_CLIP).to_dict()
+    except Exception as err:
+        return {"status": "REVIEW", "profile": MULTIVERS_CLIP.name, "checks": [], "error": type(err).__name__}
+
+
+def save_plan(store: Any, bucket: str, key: str, old: dict, crop: CropDecision | None, footage_name: str, checked: dict) -> None:
+    """Scrie lângă clip cadrul folosit, ce a blocat omul și verificarea. Dacă nu se poate scrie, clipul rămâne bun."""
+    status = checked.get("status", "REVIEW")
+    if status == "READY" and crop is not None and crop.needs_review:
+        status = "REVIEW"
+    plan = {"schema_version": PLAN_VERSION, "status": status, "footage": footage_name or None,
+            "crop": crop.to_dict() if crop else None,
+            "locks": {"crop": bool(old.get("locks", {}).get("crop"))}, "verification": checked}
+    if old.get("manual_center") is not None and plan["locks"]["crop"]:
+        plan["manual_center"] = old["manual_center"]
+    try:
+        put_bytes(store, bucket, key, json.dumps(plan, ensure_ascii=False).encode("utf-8"), "application/json")
+    except Exception:
+        pass
 
 
 def _file_name(text: str) -> str:

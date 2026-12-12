@@ -1,6 +1,6 @@
 # Stare · Andrei
 
-Actualizat: 2026-12-12T18:25Z · de agentul Claude al lui Andrei
+Actualizat: 2026-12-12T20:49Z · de agentul Claude al lui Andrei
 
 ## Acum
 
@@ -10,7 +10,8 @@ Actualizat: 2026-12-12T18:25Z · de agentul Claude al lui Andrei
 | Verificarea laptopului (`preflight`), limita de timp, erori clare, hook în română, variante scurte | În verificare | urcat pe branch | `andrei/render` | merge |
 | „Versuri pe ecran”, „Înainte / după”, „Reacție” | În verificare | urcat pe branch | `andrei/render` | merge; Andrei se uită la clipuri pe o filmare reală |
 | Rezerva Pixabay: căutare, descărcare dinainte, autorul pe clip, filmarea aleasă | În verificare | căutarea în `main` (#21); restul urcat pe branch | `andrei/render` | cheia în `.env` pe Dell, `rezerva`, `preflight` |
-| Încadrarea pe artist (cadrul 9:16 pe artist, nu la mijloc) | În verificare | urcat pe branch | `andrei/render` | un clip din „Rampampam” randat din nou pe Dell |
+| Cadru fix 9:16 pe dovezi (fețe, mișcare), plan lângă clip, verificarea fișierului randat, culori BT.709 | În verificare | urcat pe branch | `andrei/render` | merge; pe Dell: un clip randat din nou și `python -m multivers_render.cadru <track> <clip>` |
+| Reels dintr-o înregistrare cu sunetul ei (`python -m multivers_clips.reels`: interval, momente, capitole) | În verificare | urcat pe branch; doar comandă, fără ecran | `andrei/render` | o înregistrare reală (concert sau interviu) |
 | Spotify Canvas | De făcut | — | — | după demo |
 
 ## Ating sau am nevoie de zona altcuiva
@@ -22,7 +23,41 @@ Actualizat: 2026-12-12T18:25Z · de agentul Claude al lui Andrei
 ## Întrebări și blocaje deschise
 
 ```
-[2026-12-12T18:25Z] [workers/video] [VERIFICARE] · valabil la andrei/render după acest commit (pull requestul nr. 25)
+[2026-12-12T20:25Z] [workers/video] [VERIFICARE] · valabil la andrei/render după acest commit (pull requestul nr. 31)
+De la / către: Andrei → Mihai
+Ce afectează: toate clipurile randate după merge (cadrul, culorile) și stocarea (un .plan.json lângă fiecare clip)
+Ce s-a schimbat: SCHIMBARI.md, „un cadru fix 9:16 ales pe dovezi”. Înlocuiește cererea mea de la 18:25Z.
+Dovezi: video/clips 107 teste, video/render 40 (+4 sărite); cele 4 stiluri randate cu Remotion în cloud,
+  verificarea fișierului = READY la toate. Neverificat: Windows, Dell, filmări reale cu artiști.
+Ce cer, exact, pe Dell, după merge (5 minute):
+  1. python -c "import onnxruntime; print(onnxruntime.__version__)"   (dacă dă eroare, încadrarea merge doar pe mișcare)
+  2. randează din nou UN clip din aplicație, apoi: python -m multivers_render.cadru <track_id> <clip_id>
+     Rândul afișat trebuie să înceapă cu „Stare: READY” sau „Stare: REVIEW”. Scrie-mi aici rândul întreg.
+  3. uită-te la clip: culorile trebuie să arate ca înainte (nici spălăcite, nici mai închise).
+Dacă ceva arată mai rău: MULTIVERS_INCADRARE=mijloc și/sau MULTIVERS_RENDER_CULOARE=default în .env, worker-ele repornite.
+Risc de știut: culorile BT.709 cer un filtru din ffmpeg-ul Remotion. Dacă lipsește pe Windows, randarea se reia singură
+  cu setarea veche (durează dublu la acel clip); cu MULTIVERS_RENDER_CULOARE=default nu mai încearcă deloc.
+Variabile opționale noi (documentate în workers/video/render/README.md; nu am atins .env.example, e al tău):
+  MULTIVERS_VERIFICARE=strict, MULTIVERS_RENDER_CULOARE=default.
+Până atunci: clipurile deja randate pe Dell rămân cum sunt.
+Următorul pas și al cui e: Mihai, pe Dell
+```
+
+```
+[2026-12-12T20:25Z] [packages/contracts, apps/api, apps/web] [PROPUNERE] · valabil la andrei/render după acest commit · după demo
+De la / către: Andrei → Mihai, Iustin
+Ce: omul mută cadrul 9:16 din aplicație și vede starea clipului (READY / REVIEW / FAILED).
+Partea video e gata și citește azi dintr-un fișier de lângă clip (…/clips/<id>.plan.json), prin comanda
+  python -m multivers_render.cadru. Ca să ajungă în interfață ar trebui, în contract (hotărăște Mihai):
+- Clip și ClipUpdate: crop_center (număr 0–1, opțional) și crop_locked (bool);
+- Clip: review_status (READY | REVIEW | FAILED) și review_notes (listă de coduri), trimise de worker;
+- Iustin: în clip-editor.tsx, un cursor „Mută cadrul” peste miniatura filmării și o etichetă cu starea.
+Nu am adăugat niciun câmp. Până la un răspuns rămâne comanda.
+Următorul pas și al cui e: Mihai (contract), apoi Iustin (ecran)
+```
+
+```
+[2026-12-12T18:25Z] [workers/video] [REZOLVAT] · înlocuită de cererea de mai sus; Mihai (18:50Z): „Rampampam” nu are filmări cu artistul
 De la / către: Andrei → Mihai
 Ce afectează: clipurile din demo cu filmarea artistului („Rampampam”)
 Ce s-a schimbat: cadrul vertical se pune pe artist, nu la mijloc (SCHIMBARI.md, „cadrul vertical se pune pe artist”).
@@ -185,12 +220,13 @@ Răspuns:
 
 ## Predare
 
-- Ultima stare verificată: `andrei/render` la `1a5f19c`, cu `main` adus la zi.
-- Gata: cele patru șabloane; `render_clip` pentru fiecare stil; `export_release`; `preflight`.
-- Verificat: Linux, Python 3.13, Node 22, Redis simulat (fakeredis), stocare locală, material sintetic. Teste: 12 + 22 + 20. Randare reală de 15 secunde pentru fiecare dintre cele 4 stiluri, cu cadre extrase și privite. Mihai a verificat versiunea din #4 cap-coadă în cloud, cu Redis 7 real și criptarea activă (vezi stare/mihai.md).
-- Neverificat: Windows; laptopul de demo; o filmare reală de artist; o variantă și un master reale; `preflight` cu un Redis real; emoji-urile pe Windows.
-- Viteza: măsurat pe 2 nuclee, cam 35 s fără filmare și 80–95 s cu filmare, pentru 15 secunde de clip. Pe laptopul de demo nu a fost măsurată.
-- Rămas de făcut: Spotify Canvas, Pexels, încadrarea după subiect (acum e centrată).
-- Riscuri: trei clipuri la rând pot dura câteva minute pe un procesor slab; la prima randare Remotion descarcă un browser.
-- Primul pas pentru cine continuă: `python -m multivers_render.preflight --pregateste` pe laptopul de demo, cu internet, apoi `--randare`.
-- Există doar local, neurcat: nimic.
+- Ultima stare verificată: `andrei/render`, cu `main` adus la zi (`3c20a91`), la 2026-12-12T20:49Z.
+- Gata: cele patru șabloane; `render_clip`; `export_release`; `preflight`; rezerva Pixabay; cadrul fix 9:16 pe dovezi; planul de lângă clip; verificarea fișierului randat; Reels dintr-o înregistrare (interval, momente, capitole).
+- Verificat: Linux, 2 nuclee, Python 3.13, Node 22, Redis simulat (fakeredis), stocare locală. `python scripts/teste.py`: contract 38, API 67, video trecute; pqcrypto, audio și radar sărite (nu sunt instalate aici). Teste: video/clips 107 (cu proba de 72 s și cele două probe cu o față adevărată), video/render 40 (+4 sărite), Remotion 21. Randare reală cu Remotion, 15 s, pentru cele 4 stiluri: verificarea fișierului dă `READY`. Reluarea automată pe culorile vechi: încercată cu o setare greșită, clipul a ieșit. Proba de 72 s (sunet și imagine sintetice): momente [0; 19,86), [19,86; 37,98), [56,01; 72), capitole [0; 19,86), [19,86; 56,01), [56,01; 72), intervalul [23; 34) neschimbat, cu avertismente.
+- Neverificat: Windows; Dell; filmări reale cu artiști; o înregistrare reală de concert sau interviu; `onnxruntime` 1.32 de pe stick cu modelul de fețe (aici a rulat 1.29); filtrul de culoare pe ffmpeg-ul Remotion de Windows; Pixabay cu cheie reală.
+- Viteza încadrării, 30 s de 1920 × 1080, pe 2 nuclee: 2,1 s când filmarea are cadre-cheie rare (înainte 2,47 s; decodarea singură 1,4 s); 0,95 s cu fețe și 1,04 s fără fețe când are un cadru-cheie pe secundă. Ținta de sub 1 s e atinsă doar la filmări de telefon cu fețe. A doua trecere pentru fețe mici costă 0,3 s, numai când prima nu vede pe nimeni. Pe Dell nu a fost măsurată (`python -m multivers_clips.masoara`).
+- Limite: fețele sub circa 1,5–2 % din lățimea filmării nu sunt văzute (rămâne mijlocul); „vorbire” e estimată din sunet, fără transcriere; descrierea probei de 72 s și tabelul de teste din cerință au fost refăcute din rezultatele așteptate, nu copiate din cerință.
+- Rămas de făcut: Spotify Canvas; mutarea cadrului din aplicație (propunerea de mai sus); transcriere.
+- Riscuri: trei clipuri la rând pot dura câteva minute pe un procesor slab; pragurile încadrării sunt reglate doar pe material sintetic.
+- Primul pas pentru cine continuă: cei trei pași din cererea către Mihai, pe Dell.
+- Există doar local, neurcat: nimic după push-ul acestui commit.
