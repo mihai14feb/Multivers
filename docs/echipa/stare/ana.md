@@ -1,6 +1,6 @@
 # Stare · Ana
 
-Actualizat: 2026-12-12T13:45Z · de agentul Claude al Anei, la cererea Anei (13:29Z): confirmarea după sunet din decizia lui Mihai de la 14:45Z.
+Actualizat: 2026-12-12T14:45Z · de agentul Claude al Anei, la cererea Anei: verificarea lui `main` cap-coadă.
 
 ## Acum
 
@@ -16,6 +16,37 @@ Actualizat: 2026-12-12T13:45Z · de agentul Claude al Anei, la cererea Anei (13:
 - Pagina de aprobare a scriptului e pe portul 3001; cu `--web http://<laptop>:3000` codul QR duce la pagina lui Iustin.
 
 ## Întrebări și blocaje deschise
+
+```
+[2026-12-12T14:45Z] [tot repo-ul] [VERIFICARE] · valabil la main 039cd1a
+De la / către: Ana → Mihai, toți
+Ce afectează: demo-ul din seara asta
+Dovezi: python scripts/teste.py (Linux, Python 3.12, toate zonele instalate): contract 38, pqcrypto 67, api 59, audio 118 (+1 sărit), radar 83, video clips 12, video render 22 (+4 sărite), toate trec.
+Pornite (la 273a17d): API 8000 cu Redis real, worker-ul radar real, scripts/worker_demo.py pe gpu, audio, video, interfața pe 3000 (NEXT_PUBLIC_API_URL=/api), infra/demo/bucla.py --web http://localhost:3000 pe 3001.
+Rezultat: /piese, /mina-de-aur, /radar, /piese/trk_noapte/{variante,clipuri,lansare}, /setari răspund 200. Bucla completă în 98 s: radar → Sped Up → aprobare din pagina /aprobare/… a interfeței (Chromium, ecran de telefon) → pachet semnat → pașaport verde; după strica roșu, după repara iar verde.
+Neverificat: pe Windows; pe un telefon real; cu worker-ele audio și video reale; fără YOUTUBE_API_KEY, deci radarul pe rezultatele salvate.
+Următorul pas și al cui e: nimic de făcut; cele două note de mai jos sunt mărunte
+```
+
+```
+[2026-12-12T14:45Z] [apps/web] [VERIFICARE] · valabil la main 039cd1a
+De la / către: Ana → Iustin
+Ce afectează: npm test în apps/web (nu și demo-ul)
+Dovezi: lib/audio.test.ts, „estimează tempo-ul exact și tonalitatea la majoritatea pieselor”: TestTimeoutError, 5512 ms față de limita de 5000 ms. Celelalte 32 trec; npm run typecheck trece.
+Ce cer, exact: îi dai testului o limită mai mare (de exemplu 20000 ms)?
+Până atunci: pică doar pe calculatoare mai lente
+Următorul pas și al cui e: Iustin
+```
+
+```
+[2026-12-12T14:45Z] [packages/contracts/mocks, apps/api/app/seed.py] [VERIFICARE] · valabil la main 039cd1a
+De la / către: Ana → Mihai
+Ce afectează: pagina Clipuri a piesei demo
+Dovezi: GET /clips/clp_noapte_1/{video,thumb} și /clips/clp_noapte_3/{video,thumb} → 404 în API (clipurile Slowed + reverb și Bass boost din clips_noapte.json); interfața desenează în locul lor o previzualizare, dar butonul de redare nu are ce porni.
+Ce cer, exact: pui fișierele de rezervă (scripts/demo_media.py) și pentru clipurile din datele demo, sau e intenționat?
+Până atunci: la demo arătăm clipurile generate de buclă sau de worker, nu pe cele din datele demo
+Următorul pas și al cui e: Mihai
+```
 
 ```
 [2026-12-12T13:45Z] [workers/radar] [VERIFICARE] · valabil la ana/radar (peste main 201573e)
