@@ -15,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from . import errors
 from .context import Ctx, build_ctx, get_ctx
 from .routers import insights, items, tracks
-from .seed import restore_demo_job, seed_if_empty
+from .seed import restore_demo_job, restore_demo_media, seed_if_empty
 from .services import signing
 from .settings import get_settings
 
@@ -60,6 +60,11 @@ def create_app(ctx: Ctx | None = None) -> FastAPI:
             await asyncio.to_thread(restore_demo_job, c)
         except Exception as exc:
             log.warning("Starea job-ului demo nu s-a refăcut: %s", exc)
+        try:
+            if written := await asyncio.to_thread(restore_demo_media, c):
+                log.info("Am pus %d fișiere de rezervă pentru clipurile demo.", written)
+        except Exception as exc:
+            log.warning("Fișierele clipurilor demo nu s-au pus: %s", exc)
         task = asyncio.create_task(listen_for_jobs(c)) if c.listen else None
         yield
         bucket.cancel()

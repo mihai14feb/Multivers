@@ -325,6 +325,7 @@ def build_release(ctx: Ctx, track: Track) -> Release:
                                  canvas_clip_id=prev.canvas_clip_id if prev else canvas, approval=v.approval))
     n = len(items)
     approved = sum(1 for i in items if i.approval == ApprovalDecision.approved)
+    edited = len(clips_waiting(ctx, track, items))
     canvases = sum(1 for i in items if i.canvas_clip_id)
     with_cid = sum(1 for i in items if i.content_id)
     signature = stored.manifest_signature if stored else None
@@ -333,8 +334,9 @@ def build_release(ctx: Ctx, track: Track) -> Release:
         ChecklistItem(key="canvas", label="Spotify Canvas din clipuri", done=canvases > 0,
                       detail=f"{canvases} {'clip' if canvases == 1 else 'clipuri'}"),
         ChecklistItem(key="content_id", label="Content ID pornit", done=with_cid > 0, detail=f"{with_cid} / {n}"),
-        ChecklistItem(key="approval", label="Aprobarea artistului", done=n > 0 and approved == n,
-                      detail=f"{approved} / {n}" + (f" · {rejected} {'respinsă' if rejected == 1 else 'respinse'}, în afara pachetului" if rejected else "")),
+        ChecklistItem(key="approval", label="Aprobarea artistului", done=n > 0 and approved == n and not edited,
+                      detail=f"{approved} / {n}" + (f" · {rejected} {'respinsă' if rejected == 1 else 'respinse'}, în afara pachetului" if rejected else "")
+                      + (f" · {edited} {'clip nevăzut' if edited == 1 else 'clipuri nevăzute'} de artist" if edited else "")),
         ChecklistItem(key="manifest", label="Manifest semnat (ML-DSA)", done=bool(signature),
                       detail="semnat" if signature else "după aprobare"),
     ]
@@ -346,6 +348,13 @@ def build_release(ctx: Ctx, track: Track) -> Release:
         status=stored.status if stored and stored.status == ReleaseStatus.sent else (ReleaseStatus.ready if ready else ReleaseStatus.draft),
         manifest_signature=signature, package_key=stored.package_key if stored else None,
     )
+
+
+def clips_waiting(ctx: Ctx, track: Track, items: list[ReleaseItem]) -> list[Clip]:
+    """Clipurile variantelor aprobate pe care artistul nu le-a văzut: editate sau făcute după aprobare, poate încă în randare."""
+    approved = {i.variant_id for i in items if i.approval == ApprovalDecision.approved}
+    return [c for c in ctx.store.list("clip", Clip, track_id=track.id)
+            if c.variant_id in approved and c.approval != ApprovalDecision.approved and c.status != ProcessStatus.failed]
 
 
 def export_release(ctx: Ctx, track: Track) -> Job:
@@ -363,6 +372,11 @@ def export_release(ctx: Ctx, track: Track) -> Job:
         one = len(pending) == 1
         raise ApiProblem(409, "not_approved", f"{len(pending)} {'variantă așteaptă' if one else 'variante așteaptă'} răspunsul artistului. "
                                               "Retrimite linkul de aprobare.")
+    # un clip editat după aprobare nu pleacă până nu-l vede artistul; cererea nouă de aprobare îl acoperă
+    if edited := clips_waiting(ctx, track, release.items):
+        one = len(edited) == 1
+        raise ApiProblem(409, "not_approved", f"{len(edited)} {'clip făcut sau editat' if one else 'clipuri făcute sau editate'} după aprobare "
+                                              f"{'n-a fost văzut' if one else 'n-au fost văzute'} de artist. Retrimite linkul de aprobare.")
     signature, _ = signing.sign(manifest_bytes(release))
     release = release.model_copy(update={"manifest_signature": signature,
                                          "package_key": f"tracks/{track.id}/release/{release.id}.zip"})

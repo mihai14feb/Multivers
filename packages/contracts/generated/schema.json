@@ -977,7 +977,7 @@
           "$ref": "#/$defs/VariantType"
         },
         "match_pct": {
-          "description": "Cât de sigur e că video-ul e o variantă a piesei, după titlu, durată și descriere.",
+          "description": "Cât de sigur e că video-ul e o variantă a piesei, după titlu, durată, descriere și, când e confirmat, după sunet (amprenta audio).",
           "maximum": 100,
           "minimum": 0,
           "title": "Match Pct",
