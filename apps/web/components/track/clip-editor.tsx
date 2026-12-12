@@ -1,9 +1,9 @@
 "use client";
 
-import { Download, Save, Sparkles } from "lucide-react";
+import { Download, RotateCw, Save, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { SelectField, TextArea } from "@/components/ui/field";
+import { FieldError, SelectField, TextArea } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
 import { api, fileUrl, USES_MOCKS } from "@/lib/api";
@@ -29,11 +29,14 @@ interface ClipEditorProps {
 }
 
 export function ClipEditor({ clip, lang, draft, dirty, variantName, onDraft }: ClipEditorProps) {
-  const { clips, setClips, refresh } = useTrack();
+  const { clips, jobs, setClips, refresh } = useTrack();
   const [busy, setBusy] = useState<"save" | "hook" | null>(null);
   const toast = useToast();
   const hook = draft.hooks.find((h) => h.lang === lang)?.text ?? "";
   const rendering = stageOf(clip) === "rendering";
+  const failed = stageOf(clip) === "failed";
+  // Job-urile vin cele mai noi întâi.
+  const reason = jobs.find((j) => j.target_id === clip.id && j.status === "failed")?.error;
   // O limbă golită înseamnă că nu o mai vrei; cel puțin un hook trebuie să rămână.
   const hooks = draft.hooks.map((h) => ({ ...h, text: h.text.trim() })).filter((h) => h.text);
 
@@ -62,6 +65,7 @@ export function ClipEditor({ clip, lang, draft, dirty, variantName, onDraft }: C
         <h2 className="mv-h2">Clipul selectat</h2>
         <p className="mv-sub">{variantName} · {clip.duration_sec} secunde</p>
       </div>
+      {failed && <FieldError>Randarea a eșuat. {reason ?? "Worker-ul video nu a terminat clipul."}</FieldError>}
       <TextArea
         label={`Hook · ${LANG_LABEL[lang].toLowerCase()}`} aside={`${hook.length} / ${HOOK_MAX}`} maxLength={HOOK_MAX} value={hook} disabled={rendering}
         placeholder="Textul care apare în primele secunde" error={hooks.length === 0 ? "Clipul are nevoie de cel puțin un hook." : null}
@@ -97,14 +101,14 @@ export function ClipEditor({ clip, lang, draft, dirty, variantName, onDraft }: C
           Scrie alt hook
         </Button>
         <Button
-          icon={Save} busy={busy === "save"} disabled={!dirty || busy !== null || rendering || hooks.length === 0}
+          icon={failed && !dirty ? RotateCw : Save} busy={busy === "save"} disabled={(!dirty && !failed) || busy !== null || rendering || hooks.length === 0}
           onClick={() => void run("save", () => api.updateClip(clip.id, { ...draft, hooks }), "Clipul nu s-a salvat")}
         >
-          Salvează clipul
+          {failed && !dirty ? "Randează clipul" : "Salvează clipul"}
         </Button>
       </div>
-      {!USES_MOCKS && clip.video_key && !rendering && (
-        <a className="mv-btn mv-btn--ghost mv-btn--block" href={fileUrl.clip(clip.id)} download={`${clip.id}.mp4`}><Icon as={Download} />Descarcă clipul</a>
+      {!USES_MOCKS && clip.video_key && !rendering && !failed && (
+        <a className="mv-btn mv-btn--ghost mv-btn--block" href={fileUrl.clip(clip.id, jobs.find((j) => j.target_id === clip.id)?.id)} download={`${clip.id}.mp4`}><Icon as={Download} />Descarcă clipul</a>
       )}
     </section>
   );

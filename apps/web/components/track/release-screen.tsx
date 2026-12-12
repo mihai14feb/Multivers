@@ -69,7 +69,7 @@ export function ReleaseScreen() {
       <TrackHeader
         actions={
           <>
-            {packaged && !USES_MOCKS && <a className="mv-btn mv-btn--secondary" href={fileUrl.release(track.id)} download><Icon as={Download} />Descarcă arhiva</a>}
+            {packaged && !USES_MOCKS && <a className="mv-btn mv-btn--secondary" href={fileUrl.release(track.id, release.manifest_signature?.slice(0, 16))} download><Icon as={Download} />Descarcă arhiva</a>}
             <Button variant="primary" icon={PackageCheck} busy={busy || running.length > 0} disabled={!exportable} onClick={() => void exportPackage()}>Exportă pachetul</Button>
           </>
         }

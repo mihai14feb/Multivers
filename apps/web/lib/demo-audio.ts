@@ -256,7 +256,8 @@ function remember(key: string, make: () => Promise<AudioSource>): Promise<AudioS
 }
 
 async function download(url: string): Promise<AudioSource | null> {
-  const res = await fetch(url).catch(() => null);
+  // Adresa rămâne aceeași după ce muți un reglaj; din cache ar veni varianta veche.
+  const res = await fetch(url, { cache: "no-store" }).catch(() => null);
   return res?.ok ? { url: URL.createObjectURL(await res.blob()), kind: "worker" } : null;
 }
 

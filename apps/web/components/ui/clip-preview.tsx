@@ -20,6 +20,8 @@ interface ClipPreviewProps {
   handle: string;
   selected?: boolean;
   showSafe?: boolean;
+  /** Are modificări nesalvate: MP4-ul e cel vechi, deci arătăm compoziția. */
+  draft?: boolean;
   /** Progresul randării, dacă e în lucru. */
   rendering?: number;
   onSelect?: () => void;
@@ -30,16 +32,16 @@ const SCENE: Record<TemplateStyle, string> = { hook_mare: "night", versuri_pe_ec
 
 /** Clipul 9:16. Cu MP4-ul de la worker, îl redă; fără el, desenează compoziția din șablon, hook și descriere. */
 export function ClipPreview(props: ClipPreviewProps) {
-  const { clip, hook, caption, template = clip.template_style, sound, handle, selected, showSafe, rendering, onSelect, audio } = props;
+  const { clip, hook, caption, template = clip.template_style, sound, handle, selected, showSafe, draft, rendering, onSelect, audio } = props;
   const [broken, setBroken] = useState(false);
   const stage = stageOf(clip);
-  const hasVideo = !USES_MOCKS && clip.video_key !== null && stage !== "rendering" && stage !== "failed" && !broken;
+  const hasVideo = !draft && !USES_MOCKS && clip.video_key !== null && stage !== "rendering" && stage !== "failed" && !broken;
   useEffect(() => setBroken(false), [clip.video_key, clip.status]);
 
   const classes = ["mv-clip", `mv-clip--${template}`, selected && "is-selected", showSafe && "show-safe"].filter(Boolean).join(" ");
   return (
     <div className={classes} style={{ "--p": `${(audio?.progress ?? 0) * 100}%` } as CSSProperties}>
-      {hasVideo ? <ClipVideo clip={clip} onBroken={() => setBroken(true)} /> : (
+      {hasVideo ? <ClipVideo key={clip.id} clip={clip} onBroken={() => setBroken(true)} /> : (
         <>
           <div className={`mv-scene mv-scene--${SCENE[template]}`}><div className="mv-scene__fig" /></div>
           {template === "inainte_dupa" && <div className="mv-clip__split" />}
@@ -83,10 +85,12 @@ export function ClipPreview(props: ClipPreviewProps) {
 function ClipVideo({ clip, onBroken }: { clip: Clip; onBroken: () => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
+  // Componenta dispare cât se randează, deci fiecare randare primește altă versiune.
+  const [version] = useState(() => Date.now().toString(36));
   return (
     <>
       <video
-        ref={video} src={fileUrl.clip(clip.id)} poster={fileUrl.clipThumb(clip.id)} playsInline loop preload="metadata"
+        ref={video} src={fileUrl.clip(clip.id, version)} poster={fileUrl.clipThumb(clip.id, version)} playsInline loop preload="metadata"
         onError={onBroken} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
       />
       <button
