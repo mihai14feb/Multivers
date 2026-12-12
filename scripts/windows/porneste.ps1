@@ -64,22 +64,45 @@ $cheieClaude = (Select-String -Path $envPath -Pattern "^ANTHROPIC_API_KEY=sk-ant
 if ($cheieClaude) { Ok "Cheia Claude e în .env." } else { Atentie "Nu găsesc cheia Claude în .env (ANTHROPIC_API_KEY=sk-ant-...). Hook-urile vor folosi textele de rezervă." }
 
 # ----------------------------------------------------------------- 3. Redis
+# RQ are nevoie de Redis 6.2+ (LMOVE). Folosim build-ul redis-windows (Redis 8, msys2).
 Pas "Redis (coada și progresul live)"
-$redisDir = Join-Path $Tools "redis"
+$redisVer = "8.12.2"
+$redisDir = Join-Path $Tools "redis8"
 $redisExe = Join-Path $redisDir "redis-server.exe"
+$redisRepornit = $false
+$vechi = Get-Process redis-server -ErrorAction SilentlyContinue | Where-Object { $_.Path -like (Join-Path $Tools "redis\*") }
+foreach ($p in $vechi) {
+    Atentie "Opresc Redis 5, pornit de scriptul vechi: e prea vechi pentru RQ."
+    Stop-Process -Id $p.Id -Force
+    $redisRepornit = $true
+}
+if ($vechi) { for ($i = 0; $i -lt 10 -and (PortOcupat 6379); $i++) { Start-Sleep -Milliseconds 500 } }
 if (PortOcupat 6379) {
     Ok "Redis rulează deja pe portul 6379."
 } else {
     if (-not (Test-Path $redisExe)) {
-        Ok "Descarc Redis pentru Windows..."
-        $zip = Join-Path $Tools "redis.zip"
-        Invoke-WebRequest "https://github.com/tporadowski/redis/releases/download/v5.0.14.1/Redis-x64-5.0.14.1.zip" -OutFile $zip
-        Expand-Archive $zip -DestinationPath $redisDir -Force
+        Ok "Descarc Redis $redisVer pentru Windows (~16 MB)..."
+        $nume = "Redis-$redisVer-Windows-x64-msys2"
+        $zip = Join-Path $Tools "redis8.zip"
+        Invoke-WebRequest "https://github.com/redis-windows/redis-windows/releases/download/$redisVer/$nume.zip" -OutFile $zip
+        Expand-Archive $zip -DestinationPath $Tools -Force
+        if (Test-Path $redisDir) { Remove-Item $redisDir -Recurse -Force }
+        Rename-Item (Join-Path $Tools $nume) $redisDir
         Remove-Item $zip
     }
-    Start-Process -FilePath $redisExe -ArgumentList "--port 6379 --bind 127.0.0.1 --save """"" -WorkingDirectory $redisDir -WindowStyle Minimized
-    Start-Sleep -Seconds 2
-    if (PortOcupat 6379) { Ok "Redis pornit." } else { throw "Redis nu a pornit. Uită-te în fereastra lui minimizată." }
+    Start-Process -FilePath $redisExe -ArgumentList "--port 6379 --bind 127.0.0.1 --save """" --appendonly no" -WorkingDirectory $redisDir -WindowStyle Minimized
+    for ($i = 0; $i -lt 10 -and -not (PortOcupat 6379); $i++) { Start-Sleep -Milliseconds 500 }
+    if (PortOcupat 6379) { Ok "Redis $redisVer pornit." } else { throw "Redis nu a pornit. Uită-te în fereastra lui minimizată." }
+}
+$cli = Join-Path $redisDir "redis-cli.exe"
+if (Test-Path $cli) {
+    $info = Extern { & $cli -p 6379 INFO server }
+    $linie = $info.Linii | Where-Object { $_ -like "redis_version:*" } | Select-Object -First 1
+    if ($linie) {
+        $v = [version](($linie -split ":")[1].Trim())
+        if ($v -lt [version]"6.2") { Atentie "Pe portul 6379 rulează Redis $v. RQ cere 6.2+: oprește-l și rulează din nou scriptul." }
+        else { Ok "Versiunea Redis: $v" }
+    }
 }
 
 # ----------------------------------------------------------------- 4. Stocarea
@@ -106,20 +129,30 @@ Pop-Location
 
 # ----------------------------------------------------------------- 6. API-ul
 Pas "Pornesc API-ul pe http://localhost:8000"
+if ($redisRepornit -and (PortOcupat 8000)) {
+    Atentie "Repornesc API-ul, ca să se lege de noul Redis."
+    # fereastra „Multivers API” cu tot ce a pornit ea (uvicorn și procesul lui de server)
+    $pids = @(Get-Process powershell -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq "Multivers API" } | Select-Object -ExpandProperty Id)
+    $pids += @(Get-CimInstance Win32_Process -Filter "Name='python.exe'" | Where-Object { $_.CommandLine -like "*uvicorn app.main:app*" } | Select-Object -ExpandProperty ProcessId)
+    $pids += @(Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess)
+    foreach ($id in ($pids | Where-Object { $_ } | Sort-Object -Unique)) { Extern { taskkill /PID $id /T /F } | Out-Null }
+    for ($i = 0; $i -lt 20 -and (PortOcupat 8000); $i++) { Start-Sleep -Milliseconds 500 }
+}
 if (PortOcupat 8000) {
     Ok "Ceva rulează deja pe portul 8000 (probabil API-ul)."
 } else {
     $cmd = "Set-Location '$Root\apps\api'; `$host.UI.RawUI.WindowTitle = 'Multivers API'; & '$py' -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000"
     Start-Process powershell -ArgumentList "-NoExit", "-ExecutionPolicy", "Bypass", "-Command", $cmd
 }
+# 127.0.0.1, nu localhost: pe Windows, localhost încearcă întâi ::1 și pierde câte 2 secunde
 $health = $null
 for ($i = 0; $i -lt 40 -and -not $health; $i++) {
     Start-Sleep -Seconds 1
-    try { $health = Invoke-RestMethod http://localhost:8000/health -TimeoutSec 2 } catch { }
+    try { $health = Invoke-RestMethod http://127.0.0.1:8000/health -TimeoutSec 5 } catch { }
 }
 if ($health) {
     Ok ("Redis: {0} · Claude: {1} · semnături ML-DSA: {2}" -f $health.redis, $health.claude, $health.semnaturi_ml_dsa)
-    $piese = Invoke-RestMethod http://localhost:8000/tracks
+    $piese = Invoke-RestMethod http://127.0.0.1:8000/tracks
     Ok ("Piese în catalog: {0}" -f $piese.Count)
     Start-Process "http://localhost:8000/docs"
     Write-Host ""

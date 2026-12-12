@@ -46,6 +46,7 @@ Toate worker-ele sunt Python, consumă cozile RQ și folosesc contractul:
 uv pip install -e packages/contracts
 rq worker audio --url $REDIS_URL        # sau gpu, video, radar
 ```
+Pe Windows, RQ nu are `fork`: pornești worker-ul cu `rq worker -w rq.worker.SimpleWorker audio --url redis://127.0.0.1:6379/0`. Redis trebuie să fie 6.2 sau mai nou (`scripts/windows/porneste.cmd` pune Redis 8).
 
 **Funcțiile** (`JOB_FUNCTIONS` din `multivers_contracts/jobs.py`) au toate semnătura `def nume(job_id: str, payload: dict) -> None`:
 
