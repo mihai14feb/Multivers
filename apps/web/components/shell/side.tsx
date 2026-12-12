@@ -1,6 +1,6 @@
 "use client";
 
-import { Disc, House, Plus, Radar, Send, Settings2, Shuffle, TrendingUp, type LucideIcon } from "lucide-react";
+import { Disc, House, Plus, Radar, Send, Settings2, ShieldCheck, Shuffle, TrendingUp, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Cover } from "@/components/ui/cover";
@@ -19,6 +19,7 @@ const GENERAL: Entry[] = [
   { href: "/piese", label: "Piese", icon: Disc },
   { href: "/mina-de-aur", label: "Mina de aur", icon: TrendingUp },
   { href: "/radar", label: "Radar", icon: Radar },
+  { href: "/protectie", label: "Protecție", icon: ShieldCheck },
   { href: "/lansari", label: "Lansări", icon: Send },
 ];
 const MORE: Entry[] = [
