@@ -1,0 +1,180 @@
+"use client";
+
+import { Check, ChevronDown, Download, PackageCheck } from "lucide-react";
+import { useRef, useState, type FocusEvent } from "react";
+import { StageBadge } from "@/components/ui/badge";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { TextField } from "@/components/ui/field";
+import { Icon, VARIANT_ICON } from "@/components/ui/icon";
+import { JobProgress } from "@/components/ui/job-progress";
+import { EmptyState, ErrorState, Skeleton } from "@/components/ui/state";
+import { useToast } from "@/components/ui/toast";
+import { api, fileUrl, USES_MOCKS } from "@/lib/api";
+import { plural } from "@/lib/format";
+import { useQuery } from "@/lib/hooks";
+import type { Clip, Release } from "@/lib/types";
+import { VARIANT_LABEL } from "@/lib/variants";
+import { useTrack } from "./track-context";
+import { TrackHeader } from "./track-header";
+
+/** Ce se poate modifica, cu formele din Release (toate câmpurile lor sunt în ReleaseUpdate). */
+type ReleasePatch = Partial<Pick<Release, "items" | "release_date" | "release_time" | "distributor">>;
+
+export function ReleaseScreen() {
+  const { track, jobs, clips, refresh } = useTrack();
+  const running = jobs.filter((j) => j.kind === "release_export" && (j.status === "queued" || j.status === "running"));
+  const { data: release, error, reload, set } = useQuery(`release:${track.id}`, () => api.release(track.id), running.length > 0 ? 1500 : 6000);
+  const [busy, setBusy] = useState(false);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const pending = useRef(0);
+  const toast = useToast();
+
+  if (!release) return <><TrackHeader />{error ? <ErrorState message={error} onRetry={() => void reload()} /> : <Skeleton rows={4} />}</>;
+
+  const update = async (patch: ReleasePatch) => {
+    // Arătăm schimbarea imediat: două comutări rapide pleacă amândouă de la starea nouă.
+    set({ ...release, ...patch });
+    pending.current++;
+    // Una după alta: pornite odată, s-ar putea aplica pe dos. Ecranul ia starea serverului după ultima.
+    const saved = queue.current.then(() => api.updateRelease(track.id, patch));
+    queue.current = saved.catch(() => undefined);
+    try {
+      const next = await saved;
+      if (--pending.current === 0) set(next);
+    } catch (e) {
+      pending.current--;
+      toast({ tone: "error", title: "Pachetul nu s-a salvat", text: (e as Error).message });
+      void reload();
+    }
+  };
+  const exportPackage = async () => {
+    setBusy(true);
+    try {
+      await api.exportRelease(track.id);
+      await refresh();
+    } catch (e) {
+      toast({ tone: "error", title: "Pachetul nu s-a exportat", text: (e as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const waiting = release.items.filter((i) => i.approval !== "approved").length;
+  const exportable = release.items.length > 0 && waiting === 0;
+  const packaged = release.package_key !== null && running.length === 0;
+
+  return (
+    <>
+      <TrackHeader
+        actions={
+          <>
+            {packaged && !USES_MOCKS && <a className="mv-btn mv-btn--secondary" href={fileUrl.release(track.id)} download><Icon as={Download} />Descarcă arhiva</a>}
+            <Button variant="primary" icon={PackageCheck} busy={busy || running.length > 0} disabled={!exportable} onClick={() => void exportPackage()}>Exportă pachetul</Button>
+          </>
+        }
+      />
+      {release.items.length === 0 && !track.isrc ? (
+        <EmptyState icon={PackageCheck} title="Piesa nu are ISRC" action={<ButtonLink href="/piese/noua">Încarcă piesa</ButtonLink>}>
+          Fără el, variantele nu pot primi coduri, deci pachetul nu se poate face. Încarcă din nou piesa, cu ISRC-ul de la casa de discuri.
+        </EmptyState>
+      ) : release.items.length === 0 ? (
+        <EmptyState icon={PackageCheck} title="Nimic de lansat deocamdată" action={<ButtonLink href={`/piese/${track.id}/variante`}>Deschide variantele</ButtonLink>}>
+          Pachetul se completează singur cu variantele gata, care au ISRC.
+        </EmptyState>
+      ) : (
+        <div className="mv-split">
+          <div className="mv-stack">
+            <div className="mv-tablewrap">
+              <table className="mv-table">
+                <thead>
+                  <tr><th scope="col">Titlu la distribuitor</th><th scope="col">ISRC</th><th scope="col">Canvas</th><th scope="col">Content ID</th><th scope="col">Aprobare</th></tr>
+                </thead>
+                <tbody>
+                  {release.items.map((item) => (
+                    <ReleaseRow
+                      key={item.variant_id} item={item} clips={clips}
+                      onChange={(next) => void update({ items: release.items.map((i) => (i.variant_id === next.variant_id ? next : i)) })}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <JobProgress title="Pregătim pachetul" jobs={running} nameOf={() => "Arhiva pentru distribuitor"} />
+            {packaged && (
+              <div className="mv-panel">
+                <h2 className="mv-h2">Pachetul e gata</h2>
+                <p className="mv-sub">{USES_MOCKS ? "Pe datele de test, semnătura e demo și nu există arhivă de descărcat." : "Manifestul e semnat cu ML-DSA-65."}</p>
+                {release.manifest_signature && <p className="mv-code" style={{ marginTop: 12 }}>{release.manifest_signature.slice(0, 88)}…</p>}
+              </div>
+            )}
+          </div>
+          <aside className="mv-panel mv-stack">
+            <h2 className="mv-h2">De verificat</h2>
+            <ul className="mv-checklist">
+              {release.checklist.map((c) => (
+                <li key={c.key}>
+                  {c.done ? <span className="mv-ok"><Icon as={Check} /></span> : <span className="mv-todo" />}
+                  <span>{c.label}<span className="mv-hidden">{c.done ? ", gata" : ", de făcut"}</span></span>
+                  <span>{c.detail}</span>
+                </li>
+              ))}
+            </ul>
+            <ReleaseDetails release={release} onSave={(patch) => void update(patch)} />
+            {waiting > 0 && (
+              <p className="mv-sub">Exportul se deschide după ce artistul aprobă {waiting === 1 ? "varianta rămasă" : `încă ${plural(waiting, "variantă", "variante")}`}.</p>
+            )}
+          </aside>
+        </div>
+      )}
+    </>
+  );
+}
+
+type Item = Release["items"][number];
+
+function ReleaseRow({ item, clips, onChange }: { item: Item; clips: Clip[]; onChange: (item: Item) => void }) {
+  const own = clips.filter((c) => c.variant_id === item.variant_id && (c.status === "ready" || c.id === item.canvas_clip_id));
+  const name = VARIANT_LABEL[item.variant_type];
+  return (
+    <tr>
+      <td>
+        <div className="mv-celltrack">
+          <span className="mv-thumb"><Icon as={VARIANT_ICON[item.variant_type]} /></span>
+          <span className="mv-cell-title mv-cell-title--wrap"><b>{item.title_at_distributor}</b><span>{name}</span></span>
+        </div>
+      </td>
+      <td className="mv-mono mv-nowrap">{item.isrc}</td>
+      <td>
+        <span className="mv-select mv-select--sm" style={{ display: "block", minWidth: 148 }}>
+          <select aria-label={`Spotify Canvas pentru ${name}`} value={item.canvas_clip_id ?? ""} onChange={(e) => onChange({ ...item, canvas_clip_id: e.target.value || null })}>
+            <option value="">Fără Canvas</option>
+            {own.map((c, i) => <option key={c.id} value={c.id}>{own.length > 1 ? `Clipul ${i + 1}` : "Clipul variantei"}</option>)}
+          </select>
+          <Icon as={ChevronDown} />
+        </span>
+      </td>
+      <td>
+        <input
+          type="checkbox" role="switch" className="mv-switch" aria-label={`Content ID pentru ${name}`} checked={item.content_id}
+          onChange={(e) => onChange({ ...item, content_id: e.target.checked })}
+        />
+      </td>
+      <td><StageBadge stage={item.approval} feminine /></td>
+    </tr>
+  );
+}
+
+/** Câmpurile se salvează când ieși din ele. */
+function ReleaseDetails({ release, onSave }: { release: Release; onSave: (patch: ReleasePatch) => void }) {
+  const save = (key: "release_date" | "release_time" | "distributor") => (e: FocusEvent<HTMLInputElement>) => {
+    const value = e.target.value.trim() || null;
+    if (value !== release[key]) onSave({ [key]: value });
+  };
+  return (
+    <div className="mv-stack">
+      <TextField label="Data lansării" key={`d${release.release_date}`} type="date" defaultValue={release.release_date ?? ""} onBlur={save("release_date")} />
+      <TextField label="Ora" key={`o${release.release_time}`} type="time" defaultValue={release.release_time?.slice(0, 5) ?? ""} onBlur={save("release_time")} />
+      <TextField label="Distribuitor" key={`n${release.distributor}`} defaultValue={release.distributor ?? ""} placeholder="Numele distribuitorului" onBlur={save("distributor")} />
+    </div>
+  );
+}
