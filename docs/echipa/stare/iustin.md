@@ -1,6 +1,6 @@
 # Stare · Iustin
 
-Actualizat: 2026-12-12T13:37Z · de agentul Claude al lui Iustin, cu ce a rulat în această sesiune.
+Actualizat: 2026-12-12T14:21Z · de agentul Claude al lui Iustin, cu ce a rulat în această sesiune.
 
 ## Acum
 
@@ -14,7 +14,8 @@ Actualizat: 2026-12-12T13:37Z · de agentul Claude al lui Iustin, cu ce a rulat 
 | Separarea pistelor cu model, pe placa video | De făcut | vreo 3 GB de descărcat; nu mai e nevoie pentru demo, care se face pe laptopul lui Mihai | — | doar pe o conexiune rapidă |
 | Pagina de aprobare pe un telefon adevărat | Gata | verificată de Iustin: codul QR, sunetul, răspunsul semnat, apărut singur pe desktop | — | — |
 | Tabelele pe laptopuri mici (1280 și 1366 px) | Gata | în `main` (#13) | `iustin/web` | — |
-| Lansarea după un răspuns amestecat al artistului | În verificare | urcat pe branch (383a12c) | `iustin/web` | pull request, apoi merge (Mihai) |
+| Lansarea după un răspuns amestecat al artistului | Gata | în `main` (#15) | `iustin/web` | — |
+| Textul paginii Radar, după confirmarea după sunet | În verificare | urcat pe branch | `iustin/web` | pull request, apoi merge (Mihai) |
 
 ## Ating sau am nevoie de zona altcuiva
 
@@ -43,18 +44,17 @@ La: răspunsul tău despre variantele respinse (13:45Z, stare/mihai.md)
 Rezultat: merge pe piesa de la testul de pe telefon. Din patru variante, două respinse, arhiva are exact cele două aprobate și clipul lor.
 Ce am schimbat în interfață (383a12c), deși scrisesem că nu e nevoie: după un răspuns amestecat, butonul principal e „Pregătește lansarea”, nu „Cere aprobarea”; textul „2 respinse, în afara pachetului” stă sub etichetă, fiindcă se suprapunea cu ea; când toate sunt respinse, pagina spune asta. Serverul de test are aceleași reguli, cu test.
 Dovezi: API 59, web 33 și typecheck, pe Windows; verificat în Chrome, cu API-ul real. Cazul „toate respinse” e verificat doar prin testul serverului de test.
-Ce cer, exact: merge la iustin/web
-Următorul pas și al cui e: Mihai
+Merge: făcut (#15)
 ```
 
 ```
-[2026-12-12T13:07Z] [workers/audio] [ÎNTREBARE] · valabil la main fcaff65
-De la / către: Iustin → Mihai
-Ce afectează: un test de mashup, pe Windows
-Dovezi: 117 teste trec, 1 e sărit, 1 pică: test_mashup_ul_se_termină_lin_când_piesa_b_e_mai_scurtă. Mashup-ul are 472624 de eșantioane (10,72 s), testul cere peste 11 s. Aceleași versiuni ca în scripts/windows/stick/cerinte-windows.txt (librosa 1.0.1, numpy 2.5.5, scipy 1.18.1, pedalboard 0.9.26).
-Ce cer, exact: e doar pragul testului, sau alinierea taie prea mult din piesa B?
-Până atunci: nu oprește nimic
-Următorul pas și al cui e: Mihai
+[2026-12-12T14:21Z] [workers/audio, workers/radar] [REZOLVAT] · valabil la main b403f6a
+De la / către: Iustin → Mihai, Ana
+La: întrebarea mea despre testul de mashup (13:07Z) și testele radar care picau fără Chromaprint
+Rezultat: cu pragul din ffc54fa, test_mashup.py trece (28). Radarul nu mai pică: 69 trec, 10 se sar, fiindcă ffmpeg-ul de aici nu are Chromaprint.
+Ce am schimbat în interfață: pagina Radar spune acum și „când se poate, sunet”, după confirmarea adăugată de Ana (#14).
+Dovezi: rulate pe PC-ul lui Iustin; confirmarea după sunet nu a rulat aici
+Următorul pas și al cui e: Mihai, merge la iustin/web
 ```
 
 ```
@@ -82,10 +82,10 @@ Următorul pas și al cui e: Ana
 
 ## Predare
 
-- Ultima stare verificată: `main` la `01865e3`, cu testul mare la `fcaff65`, pe PC-ul lui Iustin (Windows 10, Python 3.12.15, Node 26.13.1, Redis 8.12.2, ffmpeg 8.1).
+- Ultima stare verificată: `main` la `b403f6a`, cu testul mare la `fcaff65`, pe PC-ul lui Iustin (Windows 10, Python 3.12.15, Node 26.13.1, Redis 8.12.2, ffmpeg 8.1).
 - Gata: toate ecranele din design, legate la API-ul real; testul mare cu toate worker-ele reale.
 - Verificat:
-  - testele Python: contract 38, pqcrypto 66 (+1 sărit), API 59, video/clips 12, video/render 22 (+4 sărite); radar 60 trec și 6 pică, audio 117 trec (+1 sărit) și 1 pică (mai sus);
+  - testele Python: contract 38, pqcrypto 66 (+1 sărit), API 59, video/clips 12, video/render 22 (+4 sărite); radar 69 (+10 sărite, fără Chromaprint); audio 118 (+1 sărit), cu tot cu testul de mashup care pica;
   - web: 33 de teste, typecheck; `next build` la `6acbc28`, aceeași interfață;
   - `multivers_render.preflight --pregateste --randare`: totul în regulă, cu Chrome-ul instalat;
   - `verifica_complet.py` cu `--reale radar`, `--reale video,radar` și `--reale toate`: trece de fiecare dată;
