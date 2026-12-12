@@ -31,6 +31,16 @@ rq worker -w rq.worker.SimpleWorker video --url redis://127.0.0.1:6379/0
 
 Are nevoie de `node` (22), `ffmpeg` și `ffprobe` în PATH. Pornește worker-ul din repo, ca stocarea locală să găsească `data/obiecte`.
 
+## Înainte de demo, pe laptopul de demo
+
+```bash
+python -m multivers_render.preflight                 # programele, Redis, coada video, stocarea
+python -m multivers_render.preflight --pregateste    # o dată, cu internet: pachetul web și browserul Remotion
+python -m multivers_render.preflight --randare       # un clip de probă de 2 secunde, cap-coadă
+```
+
+Fiecare rând spune `OK`, `ATENȚIE` sau `LIPSEȘTE`, cu ce ai de făcut. Prinde și două greșeli ușor de făcut: două worker-e pe coada `video` (cel real și `worker_demo.py`) și fișiere criptate în stocare fără `packages/pqcrypto` instalat.
+
 ## Ce face `render_clip`
 
 | Progres | Pas | Ce se întâmplă |
@@ -44,7 +54,10 @@ Are nevoie de `node` (22), `ffmpeg` și `ffprobe` în PATH. Pornește worker-ul 
 
 - **Stocarea:** doar prin `multivers_contracts.storage` (`make_client()`, `bucket_name()`, `get_bytes`, `put_bytes`). Fișierele de lucru stau într-un folder temporar și se șterg la final.
 - **Clipul artistului:** cheia se ia din `job.track.footage_keys`, cea care se termină în `/{clip.source_file}` (nu se construiește). Dacă nu e acolo sau fișierul lipsește, clipul se randează pe fundalul de rezervă.
-- **Hook-ul:** primul din `clip.hooks`; limba lui ajunge în `lang`.
+- **Hook-ul:** cel în română, dacă există; altfel primul din `clip.hooks`. Limba lui ajunge în `lang`.
+- **Varianta mai scurtă decât clipul:** clipul se oprește odată cu ea. Sub 3 secunde, jobul e refuzat cu un mesaj clar.
+- **Programe lipsă:** fără Node sau ffmpeg, eroarea spune ce să instalezi.
+- **Randare blocată:** e oprită după `MULTIVERS_RENDER_TIMEOUT` secunde (implicit 600).
 - **Șabloanele:** deocamdată doar „Hook mare”; celelalte stiluri îl folosesc pe el până sunt gata.
 - **Rezultatul:** schimbă doar `status`, `start_sec`, `video_key` și `thumb_key`. API-ul ia doar aceste câmpuri; hook-urile, caption-ul și șablonul rămân cum le-a editat omul.
 - **Miniatura:** cadrul de la 1 s, cu hook-ul așezat.
@@ -68,7 +81,15 @@ clipuri/          clipurile care au fișier în stocare
 | `REDIS_URL` | implicit `redis://127.0.0.1:6379/0` |
 | `MULTIVERS_STORAGE`, `MULTIVERS_STORAGE_DIR` | stocarea, citite de `make_client()` |
 | `MULTIVERS_REMOTION_DIR` | opțional: alt folder pentru proiectul Remotion |
+| `MULTIVERS_RENDER_TIMEOUT` | opțional: după câte secunde e oprită o randare blocată (implicit 600) |
+| `MULTIVERS_RENDER_CONCURRENCY` | opțional: câte fire de randare (implicit toate nucleele) |
 | `REMOTION_BROWSER_EXECUTABLE` | opțional: un Chrome deja instalat, dacă Remotion nu-și poate descărca browserul |
+
+## Viteza
+
+Măsurat pe 2 nuclee, un clip de 15 secunde (450 de cadre): cam 35 s fără filmare și 80–95 s cu filmare. Mai mult de jumătate din timp e aducerea cadrelor din filmare în browser. Randarea folosește toate nucleele, deci pe un laptop cu mai multe nuclee e mai rapidă; pe laptopul de demo nu a fost măsurată. `preflight --randare` arată timpul real de acolo.
+
+Ce am încercat și nu a ajutat: filmare cu fiecare cadru independent, filmare MJPEG, mai multe fire decât nuclee.
 
 ## Teste
 

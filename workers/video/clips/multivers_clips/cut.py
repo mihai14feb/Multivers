@@ -36,6 +36,13 @@ def probe_size(path: str | Path) -> tuple[int, int]:
     return w, h
 
 
+def probe_duration(path: str | Path) -> float:
+    """Durata unui fișier audio sau video, în secunde."""
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
+                         capture_output=True, text=True, check=True).stdout
+    return float(out.strip())
+
+
 def cut_audio(src: str | Path, dst: str | Path, start_sec: float, duration_sec: float) -> None:
     """Secvența aleasă, ca WAV stereo. Fără fade la început (primul beat rămâne întreg), fade scurt la final."""
     fade_at = max(0.0, duration_sec - 0.4)

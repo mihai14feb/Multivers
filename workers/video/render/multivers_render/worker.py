@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from multivers_clips import best_start, cut_audio, cut_video, thumbnail
+from multivers_clips.cut import probe_duration
 from multivers_contracts import ClipJob, JobResult, ReleaseExportJob, manifest_bytes, report
 from multivers_contracts.enums import ProcessStatus
 from multivers_contracts.storage import bucket_name, get_bytes, make_client, put_bytes
@@ -23,6 +24,8 @@ from multivers_contracts.storage import bucket_name, get_bytes, make_client, put
 from . import remotion
 
 THUMB_AT_SEC = 1.0  # hook-ul e așezat, caption-ul e pe ecran
+MIN_CLIP_SEC = 3.0
+HOOK_LANG = "ro"  # hook-ul de pe video: româna dacă există, altfel primul din listă
 
 
 @lru_cache(maxsize=1)
@@ -52,6 +55,11 @@ def _read_optional(store: Any, bucket: str, key: str) -> bytes | None:
         raise
 
 
+def pick_hook(hooks: list):
+    """Hook-ul pus pe video: cel în română, dacă există; altfel primul."""
+    return next((h for h in hooks if str(h.lang) == HOOK_LANG), hooks[0])
+
+
 def footage_key(footage_keys: list[str], source_file: str | None) -> str | None:
     """Cheia filmării artistului: cea din track.footage_keys care se termină în /{source_file}."""
     if not source_file:
@@ -64,7 +72,7 @@ def render_clip(job_id: str, payload: dict) -> None:
     redis = _redis()
     try:
         clip = _render_clip(redis, job_id, payload)
-    except JobError as err:
+    except (JobError, remotion.ToolMissing) as err:
         report(redis, job_id, status="failed", progress=0, error=str(err))
         raise
     except Exception as err:
@@ -83,6 +91,7 @@ def _render_clip(redis: Any, job_id: str, payload: dict):
     thumb_key = clip.thumb_key or f"tracks/{clip.track_id}/clips/{clip.id}.jpg"
 
     report(redis, job_id, status="running", progress=3, step="Pregătesc materialul")
+    remotion.require_tools()
     if not variant.audio_key:
         raise JobError("Varianta nu are încă fișier audio. Generează varianta, apoi clipul.")
     audio = _read_optional(store, bucket, variant.audio_key)
@@ -94,8 +103,12 @@ def _render_clip(redis: Any, job_id: str, payload: dict):
         (work / "varianta.wav").write_bytes(audio)
 
         report(redis, job_id, status="running", progress=8, step="Aleg cele mai bune secunde")
-        start = best_start(work / "varianta.wav", window_sec=clip.duration_sec)
-        cut_audio(work / "varianta.wav", work / "audio.wav", start, clip.duration_sec)
+        # o variantă mai scurtă decât clipul: clipul se oprește odată cu ea, fără liniște la final
+        duration = min(clip.duration_sec, probe_duration(work / "varianta.wav"))
+        if duration < MIN_CLIP_SEC:
+            raise JobError(f"Varianta are sub {MIN_CLIP_SEC:.0f} secunde, prea puțin pentru un clip. Verifică fișierul variantei.")
+        start = best_start(work / "varianta.wav", window_sec=duration)
+        cut_audio(work / "varianta.wav", work / "audio.wav", start, duration)
 
         video_name = ""
         key = footage_key(job.track.footage_keys, clip.source_file)
@@ -104,12 +117,12 @@ def _render_clip(redis: Any, job_id: str, payload: dict):
             report(redis, job_id, status="running", progress=14, step="Tai clipul la 9:16")
             source = work / f"sursa{Path(key).suffix or '.mp4'}"
             source.write_bytes(footage)
-            cut_video(source, work / "video.mp4", clip.duration_sec)
+            cut_video(source, work / "video.mp4", duration)
             video_name = "video.mp4"
 
-        hook = clip.hooks[0]
+        hook = pick_hook(clip.hooks)
         props = {"audioUrl": "audio.wav", "videoUrl": video_name, "hookText": hook.text,
-                 "caption": clip.caption_cta, "durationSec": clip.duration_sec, "lang": str(hook.lang)}
+                 "caption": clip.caption_cta, "durationSec": duration, "lang": str(hook.lang)}
 
         def on_progress(pct: int) -> None:
             report(redis, job_id, status="running", progress=20 + round(pct * 0.7), step=f"Randez clipul · {pct} %")
@@ -119,7 +132,7 @@ def _render_clip(redis: Any, job_id: str, payload: dict):
         remotion.render(remotion.composition_for(clip.template_style), props, work, output, on_progress)
 
         report(redis, job_id, status="running", progress=93, step="Salvez clipul și miniatura")
-        thumbnail(output, work / "thumb.jpg", at_sec=min(THUMB_AT_SEC, clip.duration_sec / 2))
+        thumbnail(output, work / "thumb.jpg", at_sec=min(THUMB_AT_SEC, duration / 2))
         put_bytes(store, bucket, video_key, output.read_bytes(), "video/mp4")
         put_bytes(store, bucket, thumb_key, (work / "thumb.jpg").read_bytes(), "image/jpeg")
 

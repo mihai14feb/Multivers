@@ -91,6 +91,23 @@ def test_eroarea_de_randare_ajunge_in_interfata(redis, media, payload, monkeypat
     assert s["status"] == "failed" and "Chrome nu a pornit" in s["error"]
 
 
+def test_fara_node_eroarea_spune_ce_sa_instalezi(redis, media, payload, monkeypatch):
+    monkeypatch.setattr(remotion.shutil, "which", lambda tool: None if tool == "node" else "/usr/bin/" + tool)
+    with pytest.raises(remotion.ToolMissing):
+        worker.render_clip(JOB, payload)
+    assert "Instalează Node 22" in state(redis)["error"]
+
+
+def test_varianta_scurta_scurteaza_clipul(redis, store, payload, fake_render, tmp_path):
+    wav = tmp_path / "scurt.wav"
+    ffmpeg("-f", "lavfi", "-i", "sine=f=220:d=8", str(wav))
+    put_bytes(store, "multivers", payload["variant"]["audio_key"], wav.read_bytes(), "audio/wav")
+    worker.render_clip(JOB, payload)
+    assert state(redis)["status"] == "done"
+    assert abs(fake_render["props"]["durationSec"] - 8) < 0.1
+    assert abs(fake_render["audio.wav"] - 8) < 0.1
+
+
 def test_cheia_filmarii_vine_din_footage_keys():
     keys = ["tracks/trk_1/footage/a.mp4", "tracks/trk_1/footage/clip b.mov"]
     assert worker.footage_key(keys, "clip b.mov") == "tracks/trk_1/footage/clip b.mov"
