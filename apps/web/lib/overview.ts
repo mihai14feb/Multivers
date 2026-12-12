@@ -1,7 +1,7 @@
-import type { GoldmineItem, TrackListItem, Variant } from "./types";
+import type { RadarVideo, TrackListItem, Variant } from "./types";
 import { stageOf } from "./variants";
 
-/** Cifrele de pe Acasă și din capul catalogului, toate din aceleași două liste. */
+/** Cifrele de pe Acasă și din capul catalogului. */
 export interface Overview {
   official: number;
   approved: number;
@@ -9,11 +9,11 @@ export interface Overview {
   clips: number;
   /** Videouri neoficiale găsite de radar și nerevendicate. */
   unofficial: number;
-  /** Vizualizările variantelor neoficiale, la piesele fără Content ID. */
+  /** Vizualizările acelorași videouri. `content_id_claimed` din Mina de aur e pe toată piesa: un singur video revendicat ar duce cifra la 0. */
   lostViews: number | undefined;
 }
 
-export function overviewOf(tracks: TrackListItem[], goldmine: GoldmineItem[] | undefined): Overview {
+export function overviewOf(tracks: TrackListItem[], radar: RadarVideo[] | undefined): Overview {
   const variants = tracks.flatMap((t) => t.variants).filter((v) => v.type !== "original");
   return {
     official: variants.length,
@@ -21,7 +21,7 @@ export function overviewOf(tracks: TrackListItem[], goldmine: GoldmineItem[] | u
     pending: variants.filter((v) => stageOf(v) === "pending").length,
     clips: tracks.reduce((sum, t) => sum + t.clips_count, 0),
     unofficial: tracks.reduce((sum, t) => sum + t.unofficial_count, 0),
-    lostViews: goldmine?.filter((g) => !g.content_id_claimed).reduce((sum, g) => sum + g.unofficial_views, 0),
+    lostViews: radar?.filter((v) => v.status === "new").reduce((sum, v) => sum + v.views, 0),
   };
 }
 

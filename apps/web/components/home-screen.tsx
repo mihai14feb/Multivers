@@ -19,17 +19,19 @@ import { useQuery } from "@/lib/hooks";
 import { beatLevel } from "@/lib/motion";
 import { daysFrom, heatStep, latestPlayable, overviewOf, variantToHear, type Overview } from "@/lib/overview";
 import { loadReleases, type TrackRelease } from "@/lib/releases";
-import type { GoldmineItem, TrackListItem } from "@/lib/types";
+import type { GoldmineItem, RadarVideo, TrackListItem } from "@/lib/types";
 import { usePreview } from "@/lib/use-preview";
 import { GENERATED_TYPES, STAGE_TEXT, stageOf, VARIANT_LABEL } from "@/lib/variants";
 
 export function HomeScreen() {
   const { data: tracks, error, reload } = useQuery("tracks", api.tracks, 6000);
   const goldmine = useQuery("goldmine", api.goldmine);
+  // aceeași cheie ca pe ecranul Radar, la „Toate piesele”
+  const radar = useQuery("radar:null", () => api.radar(), 15_000);
   const releases = useQuery("releases", loadReleases, 30_000);
   const artist = tracks?.[0]?.track.artist;
 
-  const facts = tracks && overviewOf(tracks, goldmine.data);
+  const facts = tracks && overviewOf(tracks, radar.data);
   const head = (
     <header className="mv-head">
       <div>
@@ -57,18 +59,18 @@ export function HomeScreen() {
           </Hero>
         )}
         <Agenda tracks={tracks} releases={releases.data} />
-        <Lost facts={facts} goldmine={goldmine.data} />
+        <Lost facts={facts} radar={radar.data} />
         <Demand items={goldmine.data} />
       </div>
     </>
   );
 }
 
-/** Cât se ascultă fără noi. Duce la piesele cele mai cerute. */
-function Lost({ facts, goldmine }: { facts: Overview; goldmine: GoldmineItem[] | undefined }) {
+/** Cât se ascultă fără noi. Duce la videourile de rezolvat. */
+function Lost({ facts, radar }: { facts: Overview; radar: RadarVideo[] | undefined }) {
   return (
     <Stat
-      icon={Eye} title="Neoficiale" value={facts.lostViews} format={formatCompact} span={4} amber href="/mina-de-aur" bars={goldmine?.map((g) => g.unofficial_views)}
+      icon={Eye} title="Neoficiale" value={facts.lostViews} format={formatCompact} span={4} amber href="/radar" bars={radar?.filter((v) => v.status === "new").map((v) => v.views).sort((a, b) => b - a).slice(0, 8)}
       text={`vizualizări nerevendicate. ${facts.unofficial ? `Radarul are ${plural(facts.unofficial, "video", "videouri")} de verificat.` : "Nimic nou în radar."}`}
     />
   );
