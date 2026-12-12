@@ -51,7 +51,7 @@ Fiecare folder are un `README.md` cu responsabilul, ce intră acolo și ce prime
 4. Întâi drumul demo, cap-coadă: încarci piesa → 3 variante → un clip → aprobare pe telefon → radar. Restul vine după.
 5. Fără chei în cod: totul în `.env` (vezi `.env.example`).
 
-Regulile pentru agenți (Claude, GPT, Gemini) sunt în [`AGENTS.md`](AGENTS.md).
+Regulile pentru agenți (Claude, GPT, Gemini) sunt în [`AGENTS.md`](AGENTS.md). Contextul fiecărui om, cu prompturile de început pentru agenții lui, e în [`docs/echipa/`](docs/echipa/README.md).
 
 ## Pornire
 
