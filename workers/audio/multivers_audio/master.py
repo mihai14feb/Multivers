@@ -10,7 +10,7 @@ from . import SR
 TARGET_LUFS = -14.0
 CEILING_DB = -1.0
 SILENCE_LUFS = -70.0
-MAX_BOOST_DB = 24.0  # peste atât am ridica doar zgomotul de fond
+MAX_BOOST_DB = 40.0  # peste atât am ridica doar zgomotul de fond
 
 
 def lufs(audio: np.ndarray) -> float:

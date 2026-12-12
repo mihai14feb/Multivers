@@ -32,9 +32,14 @@ def to_stereo(audio: np.ndarray) -> np.ndarray:
 
 
 def encode_wav(audio: np.ndarray, subtype: str = "PCM_16") -> bytes:
-    """Stereo float32 (2, n) → octeții unui WAV la 44,1 kHz. PCM_16 pentru variante, PCM_24 pentru piste."""
+    """Stereo float32 (2, n) → octeții unui WAV la 44,1 kHz.
+
+    PCM_16 pentru variante (se ascultă în browser). FLOAT pentru pistele separate: o pistă poate trece de 0 dBFS
+    chiar dacă piesa nu trece, iar un format întreg ar tăia vârfurile și vocea + instrumentalul n-ar mai da piesa.
+    """
     buf = io.BytesIO()
-    sf.write(buf, np.clip(audio, -1.0, 1.0).T, SR, format="WAV", subtype=subtype)
+    frames = audio.T if subtype == "FLOAT" else np.clip(audio, -1.0, 1.0).T
+    sf.write(buf, frames, SR, format="WAV", subtype=subtype)
     return buf.getvalue()
 
 
