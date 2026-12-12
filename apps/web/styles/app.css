@@ -317,3 +317,8 @@ b { font-weight: 600; }
 .mv-ident .bt-rule > div { flex: 1; }
 .mv-ident__who > .bt-avatar, .mv-ident__who > :last-child, .mv-profile__photo > .bt-avatar { flex: none; }
 .bt-card.mv-profile > .mv-btn { justify-self: start; width: auto; }
+.mv-why { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.mv-why li { display: flex; align-items: center; gap: 8px; color: var(--ink-muted); font: 400 13px/18px var(--font-sans); }
+.mv-why li svg { flex: none; width: 16px; height: 16px; padding: 2px; border-radius: 50%; background: var(--veil-strong); }
+.mv-why li.is-ok { color: var(--ink); }
+.mv-why li.is-ok svg { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 10px var(--accent-glow); }
