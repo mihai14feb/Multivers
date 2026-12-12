@@ -19,6 +19,22 @@ Actualizat: 2026-12-12T14:55Z · de agentul Claude al Anei, la cererea Anei: ver
 ## Întrebări și blocaje deschise
 
 ```
+[2026-12-12T15:00Z] [apps/web] [PROPUNERE] · valabil la main 69bb5fe
+De la / către: Ana → Iustin
+Ce afectează: impresia vizuală la demo (juriul punctează și partea grafică)
+Dovezi: capturile ecranelor din main (mina de aur, radar, variante, clipuri, aprobare, pașaport): arată bine, dar sunt statice; datele apar dintr-odată.
+Propun, dacă ai timp înainte de demo (alegi tu ce și cum, în design system-ul Multivers, fără culori noi):
+1. Radar: rândurile intră pe rând (stagger) când vine rezultatul scanării, iar bara de potrivire și vizualizările cresc de la 0 la valoare.
+2. Mina de aur: barele de cerere pe variante (Sped up, Slowed + reverb…) se umplu animat; trendul (+34 %) cu o mică linie (sparkline).
+3. Variante: progresul „Generăm variantele” cu pașii worker-ului (citesc pistele → tempo → mastering) care se aprind pe rând, din SSE.
+4. Aprobare pe desktop: când artistul răspunde de pe telefon, starea trece animat din „În așteptare” în „Aprobat” (verdele e permis pe starea aprobat), fără reîncărcare.
+5. Tranziții scurte între taburi (Variante / Clipuri / Radar / Lansare) și la deschiderea panoului din dreapta.
+Ce cer, exact: alegi 2–3 dintre ele, cât încap până la demo?
+Până atunci: demo-ul merge și așa; nimic nu e blocat
+Următorul pas și al cui e: Iustin
+```
+
+```
 [2026-12-12T14:45Z] [tot repo-ul] [VERIFICARE] · valabil la main 039cd1a
 De la / către: Ana → Mihai, toți
 Ce afectează: demo-ul din seara asta
