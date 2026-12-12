@@ -284,18 +284,80 @@ def confirm(
     return {**out, **new}
 
 
-def load_scores(folder: Path) -> dict[str, float]:
-    try:
-        return json.loads((folder / SCORES_FILE).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
+class ScoresUnreadable(OSError):
+    """scoruri.json există, dar nu se poate citi acum (scris în același timp de alt proces)."""
+
+
+def load_scores(folder: Path, strict: bool = False) -> dict[str, float]:
+    """Scorurile ținute minte. Lipsa fișierului înseamnă „nimic ascultat”; un fișier care nu se poate citi nu.
+
+    Pe Windows, citirea în timp ce alt proces înlocuiește fișierul dă PermissionError: se reîncearcă. Dacă tot nu
+    merge, `strict` ridică ScoresUnreadable (cine scrie nu are voie să pornească de la gol și să șteargă tot).
+    """
+    path = folder / SCORES_FILE
+    for attempt in range(40):
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return {}
+        except (OSError, ValueError):
+            time.sleep(0.05 * (attempt + 1) if attempt < 10 else 0.5)
+    if strict:
+        raise ScoresUnreadable(f"{path} nu se poate citi acum")
+    return {}
 
 
 def save_scores(folder: Path, scores: dict[str, float]) -> None:
     folder.mkdir(parents=True, exist_ok=True)
-    tmp = folder / f"{SCORES_FILE}.tmp"
+    # nume unic: scanarea, ascultătorul și recuperarea scriu din procese diferite
+    tmp = folder / f"{SCORES_FILE}.{os.getpid()}.{threading.get_ident()}.tmp"
     tmp.write_text(json.dumps(scores), encoding="utf-8")
-    tmp.replace(folder / SCORES_FILE)
+    for attempt in range(40):
+        try:
+            tmp.replace(folder / SCORES_FILE)
+            return
+        except PermissionError:  # Windows: fișierul e deschis chiar acum de un cititor
+            time.sleep(0.05 * (attempt + 1) if attempt < 10 else 0.5)
+    tmp.unlink(missing_ok=True)
+    raise ScoresUnreadable(f"{folder / SCORES_FILE} nu se poate înlocui acum")
+
+
+LOCK_STALE_SEC = 30.0
+
+
+class scores_lock:
+    """Blocare între procese pentru citește-modifică-scrie pe scoruri.json (fișier .lock creat exclusiv)."""
+
+    def __init__(self, folder: Path, wait_sec: float = 30.0):
+        self.path, self.wait_sec, self.owned = folder / f"{SCORES_FILE}.lock", wait_sec, False
+
+    def __enter__(self) -> "scores_lock":
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        deadline = time.monotonic() + self.wait_sec
+        while True:
+            try:
+                os.close(os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+                self.owned = True
+                return self
+            except FileExistsError:
+                try:
+                    if time.time() - self.path.stat().st_mtime > LOCK_STALE_SEC:  # rămas de la un proces oprit
+                        self.path.unlink(missing_ok=True)
+                        continue
+                except OSError:
+                    pass
+            except OSError:
+                pass
+            if time.monotonic() > deadline:
+                raise ScoresUnreadable(f"{self.path} e ținut de alt proces de peste {self.wait_sec:g} s")
+            time.sleep(0.05)
+
+    def __exit__(self, *exc) -> None:
+        if self.owned:
+            try:
+                self.path.unlink()
+            except OSError:
+                pass
 
 
 _scores_lock = threading.Lock()
@@ -304,8 +366,13 @@ _busy_lock = threading.Lock()
 
 
 def remember_score(folder: Path, key: str, pct: float, proof: dict | None = None) -> None:
-    with _scores_lock:  # bucățile se ascultă în paralel
-        save_scores(folder, {**load_scores(folder), key: pct, **({f"{key}:dovada": proof} if proof else {})})
+    """Adaugă un scor fără să piardă ce au scris alții. Dacă fișierul nu se poate citi, scorul nu se scrie."""
+    try:
+        with _scores_lock, scores_lock(folder):  # bucățile se ascultă în paralel, în mai multe procese
+            current = load_scores(folder, strict=True)
+            save_scores(folder, {**current, key: pct, **({f"{key}:dovada": proof} if proof else {})})
+    except ScoresUnreadable as e:
+        print(f"Scorul {key} nu a fost ținut minte: {e}", file=sys.stderr, flush=True)
 
 
 def combine(meta_pct: float, audio_pct: float | None) -> float:

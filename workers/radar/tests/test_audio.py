@@ -1,3 +1,4 @@
+from pathlib import Path
 import shutil
 import subprocess
 import time
@@ -253,3 +254,43 @@ def test_descarcarea_inceputa_se_termina_dupa_limita_si_scorul_ramane(piese, tmp
     heard = confirm(targets, "", budget_sec=5, fetch=fetch, reference=reference, folder=tmp_path)
     assert heard["sped"] >= 85 and len(asked) == 1
 
+
+
+def test_scorul_nu_sterge_fisierul_cand_nu_se_poate_citi(tmp_path, monkeypatch):
+    from multivers_radar import audio as a
+
+    a.save_scores(tmp_path, {"vechi:v2:x": 80.0})
+    real = Path.read_text
+
+    def busy(self, *args, **kwargs):
+        if self.name == a.SCORES_FILE:
+            raise PermissionError("folosit de alt proces")
+        return real(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", busy)
+    monkeypatch.setattr(a.time, "sleep", lambda s: None)
+    a.remember_score(tmp_path, "nou:v2:x", 50.0)
+    monkeypatch.setattr(Path, "read_text", real)
+    assert a.load_scores(tmp_path) == {"vechi:v2:x": 80.0}  # n-a pornit de la gol
+
+
+def test_doua_procese_nu_pierd_scoruri(tmp_path):
+    import multiprocessing as mp
+
+    procs = [mp.get_context("spawn").Process(target=_scrie_scoruri, args=(str(tmp_path), n)) for n in range(4)]
+    for p in procs:
+        p.start()
+    for p in procs:
+        p.join(60)
+    from multivers_radar import audio as a
+
+    scores = a.load_scores(tmp_path)
+    assert len(scores) == 4 * 25
+    assert not (tmp_path / f"{a.SCORES_FILE}.lock").exists()
+
+
+def _scrie_scoruri(folder: str, n: int) -> None:
+    from multivers_radar import audio as a
+
+    for i in range(25):
+        a.remember_score(Path(folder), f"v{n}_{i}:v2:x", float(i))
