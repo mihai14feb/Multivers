@@ -1,5 +1,5 @@
 import { formatCompact, plural } from "./format";
-import { confirmedVariants, demandOf, summaryOf, uniqueVideos, type RadarSummary } from "./radar";
+import { confirmedVariants, demandOf, isConfirmed, summaryOf, uniqueVideos, type RadarSummary } from "./radar";
 import type { RadarVideo, Track, TrackListItem, Variant, VariantType } from "./types";
 import { GENERATED_TYPES, stageOf } from "./variants";
 
@@ -13,6 +13,10 @@ export interface Overview {
   confirmed: number | undefined;
   /** Vizualizările acelorași videouri. */
   lostViews: number | undefined;
+  /** Reîncărcări ale originalului confirmate după sunet și nerevendicate, numărate separat de variante. */
+  reuploads: number | undefined;
+  /** Vizualizările acelorași reîncărcări. */
+  reuploadViews: number | undefined;
   /** Videouri găsite, dar neascultate încă: candidați, nu intră în cifre. */
   unheard: number | undefined;
 }
@@ -20,10 +24,18 @@ export interface Overview {
 /** Variantele confirmate după sunet pentru care n-ai hotărât încă nimic: nici revendicate, nici parteneri, nici cerute spre ștergere. */
 export const openVariants = (videos: RadarVideo[]): RadarVideo[] => confirmedVariants(videos).filter((v) => v.status === "new");
 
+/** Reîncărcările originalului confirmate după sunet și nerevendicate, separat de variante. */
+export const openReuploads = (videos: RadarVideo[]): RadarVideo[] =>
+  videos.filter((v) => v.status === "new" && v.variant_type === "original" && isConfirmed(v));
+
+/** Totalul pe tot catalogul din Radar, fără să numere de două ori un video găsit la mai multe piese. */
+export const catalogSummary = (videos: RadarVideo[]): RadarSummary => summaryOf(uniqueVideos(videos));
+
 export function overviewOf(tracks: TrackListItem[], found: RadarVideo[] | undefined): Overview {
   const radar = found && uniqueVideos(found); // ca în Radar, la „Toate piesele”
   const variants = tracks.flatMap((t) => t.variants).filter((v) => v.type !== "original");
   const open = radar && openVariants(radar);
+  const copies = radar && openReuploads(radar);
   return {
     official: variants.length,
     approved: variants.filter((v) => stageOf(v) === "approved").length,
@@ -31,6 +43,8 @@ export function overviewOf(tracks: TrackListItem[], found: RadarVideo[] | undefi
     clips: tracks.reduce((sum, t) => sum + t.clips_count, 0),
     confirmed: open?.length,
     lostViews: open?.reduce((sum, v) => sum + v.views, 0),
+    reuploads: copies?.length,
+    reuploadViews: copies?.reduce((sum, v) => sum + v.views, 0),
     unheard: radar && summaryOf(radar).unheard,
   };
 }

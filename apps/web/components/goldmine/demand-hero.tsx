@@ -98,6 +98,12 @@ export function NothingYet({ item: { track, summary, videos } }: { item: TrackDe
             : unheard === videos.length ? `${found}, dar încă nu ${videos.length === 1 ? "l-a" : "le-a"} ascultat. Cererea apare aici după ce confirmă sunetul.`
               : `${found} și mai are ${unheard} de ascultat. Cererea apare aici după ce confirmă sunetul.`}
         </p>
+        {summary.reuploads.videos > 0 && (
+          <dl className="gm-copies">
+            <dt>Separat, {plural(summary.reuploads.videos, "reîncărcare a originalului", "reîncărcări ale originalului")}</dt>
+            <dd>{compactPlural(summary.reuploads.views, "vizualizare", "vizualizări")}</dd>
+          </dl>
+        )}
         <div className="gm-actions"><ButtonLink variant="primary" icon={Radar} href={`/radar?piesa=${track.id}`}>{unheard > 0 ? "Vezi candidații" : "Vezi videourile"}</ButtonLink></div>
       </div>
     </Hero>

@@ -4,7 +4,8 @@ import { ArrowUpRight, CalendarDays, Disc, Eye, Flame, LoaderCircle, Pause, Play
 import Link from "next/link";
 import { useCallback, useEffect, useRef, type CSSProperties } from "react";
 import { ButtonLink } from "@/components/ui/button";
-import { Card, Stat } from "@/components/ui/card";
+import { Card, place } from "@/components/ui/card";
+import { Count } from "@/components/ui/count";
 import { Cover } from "@/components/ui/cover";
 import { Hero } from "@/components/ui/hero";
 import { Icon } from "@/components/ui/icon";
@@ -65,14 +66,50 @@ export function HomeScreen() {
   );
 }
 
-/** Cât se ascultă fără noi: doar variante confirmate după sunet. Candidații sunt spuși separat, în cuvinte. */
+/** Cât se ascultă fără noi: doar variante confirmate după sunet. Reîncărcările originalului și candidații stau separat. */
 function Lost({ facts, radar }: { facts: Overview; radar: RadarVideo[] | undefined }) {
-  const { lostViews, confirmed, unheard } = facts;
-  const waiting = unheard ? ` ${unheard === 1 ? "Un video așteaptă" : `${plural(unheard, "video", "videouri")} așteaptă`} să fie ${unheard === 1 ? "ascultat" : "ascultate"}.` : "";
+  const { lostViews, confirmed, reuploads, reuploadViews, unheard } = facts;
+  const bars = radar ? openVariants(radar).map((v) => v.views).sort((a, b) => b - a).slice(0, 8) : undefined;
+  const top = Math.max(1, ...(bars ?? []));
   const text = lostViews === undefined ? "Numărăm variantele neoficiale." : confirmed
-    ? `${viewsWord(lostViews)} pe ${plural(confirmed, "variantă confirmată", "variante confirmate")} după sunet, ${confirmed === 1 ? "nerevendicată" : "nerevendicate"}.${waiting}`
-    : `Nicio variantă confirmată după sunet și nerevendicată.${waiting}`;
-  return <Stat icon={Eye} title="Neoficiale" value={lostViews} format={formatCompact} span={4} amber href="/radar" bars={radar && openVariants(radar).map((v) => v.views).sort((a, b) => b - a).slice(0, 8)} text={text} />;
+    ? `${viewsWord(lostViews)} pe ${plural(confirmed, "variantă confirmată", "variante confirmate")} după sunet, ${confirmed === 1 ? "nerevendicată" : "nerevendicate"}.`
+    : "Nicio variantă confirmată după sunet și nerevendicată.";
+  return (
+    <Link href="/radar" className="bt-card bt-card--amber gm-lost" style={place(4)}>
+      <div className="bt-card__head">
+        <span className="bt-chipicon"><Icon as={Eye} /></span>
+        <h2>Neoficiale</h2>
+        <span className="bt-go"><Icon as={ArrowUpRight} /></span>
+      </div>
+      <div className="bt-stat">
+        <div>
+          <p className="bt-big">{lostViews === undefined ? "…" : <Count value={lostViews} format={formatCompact} />}</p>
+          <p className="bt-sub">{text}</p>
+        </div>
+        {bars && bars.length > 1 && (
+          <span className="bt-spark" aria-hidden="true">
+            {bars.map((v, i) => <i key={i} className={v === top ? "is-top" : undefined} style={{ height: `${Math.max(7, (v / top) * 100)}%`, "--i": i } as CSSProperties} />)}
+          </span>
+        )}
+      </div>
+      {((reuploads ?? 0) > 0 || (unheard ?? 0) > 0) && (
+        <dl className="gm-lost__extra">
+          {(reuploads ?? 0) > 0 && (
+            <div>
+              <dt>Reîncărcări ale originalului</dt>
+              <dd>{plural(reuploads!, "video", "videouri")} · {formatCompact(reuploadViews ?? 0)}</dd>
+            </div>
+          )}
+          {(unheard ?? 0) > 0 && (
+            <div>
+              <dt>Candidați de ascultat</dt>
+              <dd>{plural(unheard!, "video", "videouri")}</dd>
+            </div>
+          )}
+        </dl>
+      )}
+    </Link>
+  );
 }
 
 /** Cardul erou: ultima piesă cu ceva gata. Sculptura pulsează pe tempo-ul variantei cât sună. */

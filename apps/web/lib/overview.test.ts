@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatCompact } from "./format";
-import { compactPlural, daysFrom, demandByTrack, heatStep, latestPlayable, missingTypes, overviewOf, variantToHear, viewsWord } from "./overview";
+import { catalogSummary, compactPlural, daysFrom, demandByTrack, heatStep, latestPlayable, missingTypes, openReuploads, overviewOf, variantToHear, viewsWord } from "./overview";
 import type { RadarVideo, TrackListItem, Variant } from "./types";
 
 const item = (id: string, updated_at: string, variants: TrackListItem["variants"], more: Partial<TrackListItem> = {}) =>
@@ -21,15 +21,31 @@ describe("overviewOf", () => {
       video("a", 9000, 90, { variant_type: "original" }), video("a", 50, 90, { status: "claimed" }), video("a", 7, 90, { status: "ignored" }), // nu intră
       video("a", 400, 39.9), video("a", 5000, null), video("b", 800, null), // candidați; la „b” radarul n-a ascultat nimic
     ];
-    expect(overviewOf(tracks, radar)).toEqual({ official: 3, approved: 1, pending: 1, clips: 2, confirmed: 3, lostViews: 140, unheard: 2 });
+    expect(overviewOf(tracks, radar)).toEqual({ official: 3, approved: 1, pending: 1, clips: 2, confirmed: 3, lostViews: 140, reuploads: 1, reuploadViews: 9000, unheard: 2 });
+  });
+  it("numără separat reîncărcările originalului confirmate și deduplică pe tot catalogul", () => {
+    const radar = [
+      video("a", 500, 92, { variant_type: "original", youtube_id: "copy1" }),
+      video("b", 500, 92, { variant_type: "original", youtube_id: "copy1" }),
+      video("b", 200, 88, { variant_type: "original", status: "claimed", youtube_id: "copy2" }),
+      video("c", 300, 75, { variant_type: "sped_up", youtube_id: "var1" }),
+      video("c", 900, null, { variant_type: "slowed_reverb", youtube_id: "cand1" }),
+    ];
+    expect(openReuploads(radar)).toHaveLength(2);
+    expect(overviewOf(tracks, radar)).toMatchObject({ confirmed: 1, lostViews: 300, reuploads: 1, reuploadViews: 500, unheard: 1 });
+    expect(catalogSummary(radar)).toMatchObject({
+      variants: { videos: 1, views: 300, channels: 1 },
+      reuploads: { videos: 2, views: 700 },
+      unheard: 1,
+    });
   });
   it("același video, găsit la două piese, se numără o dată", () => {
     const twice = [video("a", 100, 83, { youtube_id: "x" }), video("b", 100, null, { youtube_id: "x" })];
     expect(overviewOf(tracks, twice)).toMatchObject({ confirmed: 1, lostViews: 100, unheard: 0 });
   });
   it("cât se încarcă radarul, cifrele lipsesc, nu sunt zero", () => {
-    expect(overviewOf(tracks, undefined)).toMatchObject({ confirmed: undefined, lostViews: undefined, unheard: undefined });
-    expect(overviewOf(tracks, [])).toMatchObject({ confirmed: 0, lostViews: 0, unheard: 0 });
+    expect(overviewOf(tracks, undefined)).toMatchObject({ confirmed: undefined, lostViews: undefined, reuploads: undefined, reuploadViews: undefined, unheard: undefined });
+    expect(overviewOf(tracks, [])).toMatchObject({ confirmed: 0, lostViews: 0, reuploads: 0, reuploadViews: 0, unheard: 0 });
   });
   it("datele mai vechi, fără dovadă, sunt candidați", () => {
     const { audio_pct: _, ...old } = video("a", 100, null);
