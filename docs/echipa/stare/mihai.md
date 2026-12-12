@@ -1,6 +1,6 @@
 # Stare · Mihai
 
-Actualizat: 2026-12-12T17:50Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
+Actualizat: 2026-12-12T17:55Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
 
 ## Acum
 
@@ -364,6 +364,13 @@ Următorul pas și al cui e: Ana (confirmă și deschide pull requesturile)
 
 ## Predare
 
+- **La zi, 2026-12-12T17:55Z, `main` la 3c17eec, pe laptopul de demo (Dell, Windows 10, fără placă video, toate worker-ele reale):**
+  - „Rampampam” (Minelli) e în catalog, cu masterul criptat, 5 variante oficiale și 5 clipuri randate de Remotion; separarea a durat 7 min 20 s.
+  - Radarul, după 10 scanări la rând: 37 de variante neoficiale în listă, 36 ascultate, 30 confirmate după sunet (înainte de `speed.py`: 4); 22 scoase ca altă înregistrare. Cifrele se mișcă cu ±1-2 între scanări, fiindcă clasificarea titlurilor (Claude Haiku) nu dă mereu același răspuns la titlurile de la limită.
+  - Timpii radarului pe Dell: cam 16 bucăți deja descărcate ascultate într-o scanare (60 s); 4-7 descărcări noi pe scanare (YouTube dă bucata cam la viteza de redare).
+  - `/health`: semnături ML-DSA active după `reporneste-api.cmd`; `cripteaza-stocarea.cmd` a criptat cele 7 fișiere rămase în clar.
+  - Interfața bento (#22) pornită din `.tools\interfata.cmd` (build standalone făcut în cloud): ecranul Acasă se încarcă, cu „Rampampam” în față. Neverificat de mine: restul ecranelor noi, mișcarea, pagina de aprobare pe telefon cu sigiliul.
+  - Nemerge-uit: #21 (Andrei, `workers/video/render`), nu mi s-a cerut.
 - Ultima stare verificată: `main` după merge-urile #9–#12.
 - Gata: contractul; API-ul; worker-ul simulat; `verifica_complet.py`, cu `--reale`; pornirea pe Windows; worker-ul audio real (analiză, separare, variante, mashup, mastering), cu comenzile lui (`python -m multivers_audio verifica | modele | worker | separa`).
 - Verificat, în cloud (Linux, Python 3.12, Redis 7 real, stocare pe disc, 2 nuclee, fără placă video):
