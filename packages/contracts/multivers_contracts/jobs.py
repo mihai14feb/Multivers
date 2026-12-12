@@ -16,7 +16,7 @@ from typing import Any, Literal, Protocol
 from pydantic import Field
 
 from .enums import JobKind, JobStatus, Queue
-from .models import Clip, JobEvent, MashupRequest, Model, RadarVideo, Release, Track, Variant
+from .models import Clip, JobEvent, MashupRequest, Model, Release, Track, Variant
 
 # coada și funcția fiecărui tip de job (modul.funcție, importată de worker-ul RQ)
 JOB_FUNCTIONS: dict[JobKind, tuple[Queue, str]] = {

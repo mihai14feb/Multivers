@@ -119,6 +119,16 @@ def separate_dependency(ctx: Ctx, track: Track) -> list[str]:
     return [] if sep.status == JobStatus.done else [sep.id]
 
 
+def active_variant_job(ctx: Ctx, variant: Variant) -> list[str]:
+    """Job-ul care încă lucrează la această variantă; clipurile ei îl așteaptă."""
+    if variant.status == ProcessStatus.ready:
+        return []
+    jobs = [j for j in ctx.store.list("job", Job, track_id=variant.track_id)
+            if j.target_id == variant.id and j.kind in (JobKind.variant, JobKind.mashup)]
+    jobs = [j for j in (ctx.jobs.sync(j.id) or j for j in jobs) if j.status in (JobStatus.queued, JobStatus.running)]
+    return [max(jobs, key=lambda j: j.created_at).id] if jobs else []
+
+
 def footage_for(track: Track, index: int) -> tuple[VideoSource, str | None, ClipLicense]:
     if track.footage_keys:
         key = track.footage_keys[index % len(track.footage_keys)]
@@ -130,6 +140,9 @@ def start_variants(ctx: Ctx, track: Track, req: VariantsRequest) -> tuple[list[J
     """Creează variantele și job-urile lor. Clipurile se întorc separat: textele lor le scrie Claude după răspuns."""
     deps = separate_dependency(ctx, track)
     existing = {v.type: v for v in variants_of(ctx, track.id)}
+    clips_by_variant: dict[str, list[Clip]] = defaultdict(list)
+    for c in ctx.store.list("clip", Clip, track_id=track.id):
+        clips_by_variant[c.variant_id].append(c)
     jobs: list[Job] = []
     pending_clips: list[tuple[Clip, Variant, Job, str]] = []
     langs = req.hook_langs or ["ro"]
@@ -146,7 +159,13 @@ def start_variants(ctx: Ctx, track: Track, req: VariantsRequest) -> tuple[list[J
         vjob = ctx.jobs.create(JobKind.variant, track_id=track.id, target_id=variant.id,
                                payload=VariantJob(track=track, variant=variant, stems=stem_keys(track.id)), depends_on=deps)
         jobs.append(vjob)
-        if req.generate_clips:
+        old_clips = [c for c in clips_by_variant.get(variant.id, [])] if old else []
+        for clip in old_clips:  # păstrează textele editate; doar se randează din nou pe noua variantă
+            clip = clip.model_copy(update={"status": ProcessStatus.queued, "approval": ApprovalDecision.pending})
+            ctx.store.put("clip", clip)
+            jobs.append(ctx.jobs.create(JobKind.clip, track_id=track.id, target_id=clip.id,
+                                        payload=ClipJob(track=track, variant=variant, clip=clip), depends_on=[vjob.id]))
+        if req.generate_clips and not old_clips:
             from .services.claude import fallback_copy
 
             copy = fallback_copy(vtype, langs)
@@ -182,12 +201,8 @@ def rerender_clip(ctx: Ctx, clip: Clip) -> Clip:
     variant = get_variant(ctx, clip.variant_id)
     clip = clip.model_copy(update={"status": ProcessStatus.queued, "approval": ApprovalDecision.pending})
     ctx.store.put("clip", clip)
-    deps = []
-    if variant.status != ProcessStatus.ready:
-        vjob = ctx.jobs.latest(track.id, JobKind.variant)
-        deps = [vjob.id] if vjob else []
     ctx.jobs.create(JobKind.clip, track_id=track.id, target_id=clip.id,
-                    payload=ClipJob(track=track, variant=variant, clip=clip), depends_on=deps)
+                    payload=ClipJob(track=track, variant=variant, clip=clip), depends_on=active_variant_job(ctx, variant))
     return clip
 
 

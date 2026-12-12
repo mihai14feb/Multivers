@@ -2,6 +2,7 @@
 
 import json
 import secrets
+import threading
 from collections.abc import Callable
 from datetime import datetime, timezone
 
@@ -60,9 +61,15 @@ def rq_enqueue(redis_sync) -> Enqueue:
     return enqueue
 
 
+LOST = "Job-ul s-a pierdut: Redis a fost repornit înainte să se termine. Pornește-l din nou."
+FINISHED = (JobStatus.done, JobStatus.failed)
+
+
 class Jobs:
     def __init__(self, store: Store, redis, enqueue: Enqueue):
         self.store, self.redis, self._enqueue = store, redis, enqueue
+        # sync citește, schimbă și scrie; ascultătorul și cererile HTTP îl cheamă în paralel
+        self._lock = threading.RLock()
 
     def create(self, kind: JobKind, *, track_id: str | None, target_id: str | None, payload: BaseModel | None,
                depends_on: list[str] | None = None, step: str = "În coadă", defer: bool = False) -> Job:
@@ -89,22 +96,42 @@ class Jobs:
 
     def sync(self, job_id: str) -> Job | None:
         """Citește starea din Redis, o salvează și aplică rezultatul, o singură dată."""
-        job = self.store.get("job", job_id, Job)
-        if job is None:
-            return None
-        state = parse_state(self.redis.hgetall(job_key(job_id)))
-        if not state:
+        with self._lock:
+            job = self.store.get("job", job_id, Job)
+            if job is None:
+                return None
+            state = parse_state(self.redis.hgetall(job_key(job_id)))
+            if not state:
+                if job.status in FINISHED:
+                    return job
+                # starea se scrie la crearea job-ului; dacă lipsește, Redis a pierdut-o
+                job = job.model_copy(update={"status": JobStatus.failed, "error": LOST, "updated_at": now()})
+                self._update_target(job)
+                self.store.put("job", job)
+                self._fail_dependents(job)
+                return job
+            new = {"status": state.get("status", job.status), "progress": state.get("progress", job.progress),
+                   "step": state.get("step"), "error": state.get("error")}
+            changed = any(getattr(job, k) != v for k, v in new.items())
+            just_failed = job.status != JobStatus.failed and new["status"] == JobStatus.failed
+            if changed:
+                job = job.model_copy(update={**new, "updated_at": now()})
+            self._update_target(job)
+            if just_failed:
+                self._fail_dependents(job)
+            if state.get("result") and state.get("applied") != "1":
+                self._apply(JobResult.model_validate(state["result"]))
+                self.redis.hset(job_key(job_id), "applied", "1")
+            if changed:
+                self.store.put("job", job)
             return job
-        job = job.model_copy(update={
-            "status": state.get("status", job.status), "progress": state.get("progress", job.progress),
-            "step": state.get("step"), "error": state.get("error"), "updated_at": now(),
-        })
-        self._update_target(job)
-        if state.get("result") and state.get("applied") != "1":
-            self._apply(JobResult.model_validate(state["result"]))
-            self.redis.hset(job_key(job_id), "applied", "1")
-        self.store.put("job", job)
-        return job
+
+    def sync_unfinished(self) -> int:
+        """Aduce la zi job-urile neterminate: rezultatele trimise cât API-ul era oprit nu se pierd."""
+        pending = [j for j in self.store.list("job", Job) if j.status not in FINISHED]
+        for j in pending:
+            self.sync(j.id)
+        return len(pending)
 
     # ----------------------------------------------------------------------- interne
 
@@ -122,9 +149,8 @@ class Jobs:
             obj = model.model_validate(item)
             existing = self.store.get(result.kind, obj.id, model)
             if existing is not None:
-                if fields is not None:
-                    sent = obj.model_dump(include=fields, exclude_none=result.kind == "track")
-                    obj = existing.model_copy(update=sent)
+                if fields is not None:  # un câmp lăsat gol de worker nu șterge valoarea existentă
+                    obj = existing.model_copy(update=obj.model_dump(include=fields, exclude_none=True))
                 elif result.kind == "radar":  # ce a decis omul (revendicat, partener) rămâne
                     obj = obj.model_copy(update={"status": existing.status})
             self.store.put(result.kind, obj)
@@ -142,6 +168,26 @@ class Jobs:
             self.store.put(kind, obj.model_copy(update={"status": ProcessStatus.processing}))
         elif job.status == JobStatus.failed and obj.status != ProcessStatus.failed:
             self.store.put(kind, obj.model_copy(update={"status": ProcessStatus.failed}))
+
+
+    def _fail_dependents(self, job: Job) -> None:
+        """RQ nu mai pornește job-urile care așteptau un job eșuat. Le marcăm eșuate, ca interfața să nu aștepte la nesfârșit.
+
+        Separarea eșuată oprește variantele piesei care stau în coadă; o variantă eșuată oprește clipurile ei.
+        """
+        if job.track_id is None or job.kind not in (JobKind.separate, JobKind.variant, JobKind.mashup):
+            return
+        waiting = [j for j in self.store.list("job", Job, track_id=job.track_id) if j.status == JobStatus.queued and j.id != job.id]
+        if job.kind == JobKind.separate:
+            blocked = [j for j in waiting if j.kind in (JobKind.variant, JobKind.mashup)]
+            why = "Separarea pistelor a eșuat, deci varianta nu s-a mai randat. Pornește din nou variantele."
+        else:
+            clip_ids = {c.id for c in self.store.list("clip", Clip, track_id=job.track_id) if c.variant_id == job.target_id}
+            blocked = [j for j in waiting if j.kind == JobKind.clip and j.target_id in clip_ids]
+            why = "Varianta a eșuat, deci clipul nu s-a mai randat. Pornește din nou varianta."
+        for j in blocked:
+            report(self.redis, j.id, status=JobStatus.failed, progress=0, error=why)
+            self.sync(j.id)
 
 
 def event_json(job: Job) -> str:

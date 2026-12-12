@@ -23,6 +23,7 @@ Folosire:
 import io
 import json
 import os
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -161,7 +162,15 @@ class LocalClient:
 def _atomic_write(path: Path, data: bytes) -> None:
     tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
     tmp.write_bytes(data)
-    os.replace(tmp, path)
+    for attempt in range(20):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:  # Windows: alt proces tocmai citește fișierul vechi
+            if attempt == 19:
+                tmp.unlink(missing_ok=True)
+                raise
+            time.sleep(0.1)
 
 
 # --------------------------------------------------------------------------- alegerea stocării
@@ -170,7 +179,9 @@ def _atomic_write(path: Path, data: bytes) -> None:
 def repo_root(start: str | os.PathLike | None = None) -> Path:
     """Folderul cu AGENTS.md, căutat în sus de la `start` (implicit folderul curent)."""
     here = Path(start or os.getcwd()).resolve()
-    for folder in (here, *here.parents):
+    # întâi de la folderul curent; apoi de la acest fișier, pentru procesele pornite din afara repo-ului
+    package = Path(__file__).resolve().parent
+    for folder in (here, *here.parents, *(() if start else package.parents)):
         if (folder / "AGENTS.md").is_file():
             return folder
     return here

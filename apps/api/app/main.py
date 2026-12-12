@@ -15,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from . import errors
 from .context import Ctx, build_ctx, get_ctx
 from .routers import insights, items, tracks
-from .seed import seed_if_empty
+from .seed import restore_demo_job, seed_if_empty
 from .services import signing
 from .settings import get_settings
 
@@ -28,6 +28,8 @@ async def listen_for_jobs(ctx: Ctx) -> None:
         try:
             pubsub = ctx.aredis.pubsub()
             await pubsub.psubscribe("jobs:*")
+            # ce s-a terminat cât nu ascultam (API oprit sau repornit de --reload)
+            await asyncio.to_thread(ctx.jobs.sync_unfinished)
             while True:
                 msg = await pubsub.get_message(ignore_subscribe_messages=True, timeout=1.0)
                 if msg is None:
@@ -54,6 +56,10 @@ def create_app(ctx: Ctx | None = None) -> FastAPI:
                 log.info("Am încărcat datele demo („Noapte pe A2”).")
         except Exception as exc:
             log.warning("Datele demo nu s-au încărcat: %s", exc)
+        try:
+            await asyncio.to_thread(restore_demo_job, c)
+        except Exception as exc:
+            log.warning("Starea job-ului demo nu s-a refăcut: %s", exc)
         task = asyncio.create_task(listen_for_jobs(c)) if c.listen else None
         yield
         bucket.cancel()
@@ -63,7 +69,9 @@ def create_app(ctx: Ctx | None = None) -> FastAPI:
     app = FastAPI(title="Multivers API", version="0.1.0", lifespan=lifespan,
                   description="Variante oficiale, clipuri UGC și radarul pentru variantele neoficiale.")
     settings = ctx.settings if ctx else get_settings()
-    app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=True,
+    # demo local: interfața poate fi deschisă și de pe alt calculator sau telefon din aceeași rețea
+    app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_origin_regex=settings.cors_origin_regex,
+                       allow_credentials=True,
                        allow_methods=["*"], allow_headers=["*"])
     errors.install(app)
     app.include_router(tracks.router)

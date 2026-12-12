@@ -5,6 +5,7 @@ from datetime import date
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, UploadFile
 from fastapi.concurrency import run_in_threadpool
+from pydantic import ValidationError
 from multivers_contracts import (
     AnalyzeJob,
     Approval,
@@ -71,7 +72,14 @@ async def upload_track(
     released_on: date | None = Form(None),
     ctx: Ctx = Depends(get_ctx),
 ):
-    meta = TrackCreate(title=title, artist=artist, isrc=isrc or None, released_on=released_on)
+    isrc = (isrc or "").strip().upper() or None
+    try:
+        meta = TrackCreate(title=title.strip(), artist=artist.strip(), isrc=isrc, released_on=released_on)
+    except ValidationError as exc:
+        field = str(exc.errors()[0]["loc"][0])
+        hint = {"isrc": "ISRC-ul nu e valid. Scrie-l ca pe eticheta piesei, de exemplu RO-A12-26-00900.",
+                "title": "Scrie titlul piesei.", "artist": "Scrie numele artistului."}
+        raise ApiProblem(422, "invalid", hint.get(field, f"Câmpul „{field}” nu e valid. Corectează-l și trimite din nou.")) from None
     ext = _ext(master.filename, AUDIO_TYPES, "Masterul")
     data = await _read_limited(ctx, master)
     tid, t = new_id("trk"), now()
