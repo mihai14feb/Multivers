@@ -400,7 +400,8 @@ def goldmine(ctx: Ctx) -> list[GoldmineItem]:
         return sorted(stored, key=lambda g: g.unofficial_views, reverse=True)
     by_track: dict[str, list[RadarVideo]] = defaultdict(list)
     for r in ctx.store.list("radar", RadarVideo):
-        if r.status != RadarStatus.ignored:
+        # o reîncărcare a piesei originale nu e o variantă cerută de fani: rămâne în Radar, nu intră în Mina de aur
+        if r.status != RadarStatus.ignored and r.variant_type != "original":
             by_track[r.track_id].append(r)
     out = []
     for track_id, videos in by_track.items():
