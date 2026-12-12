@@ -168,4 +168,33 @@ if ($health) {
 } else {
     Atentie "API-ul nu răspunde încă. Uită-te în fereastra „Multivers API” după eroare."
 }
+# ----------------------------------------------------------------- 7. ffmpeg (opțional)
+# Pentru clipurile worker-ului simulat (hook pe ecran și sunet) și pentru randarea video.
+# Vine la final, ca API-ul să meargă deja cât se descarcă (~120 MB).
+Pas "ffmpeg (clipuri cu sunet)"
+$ffmpegDir = Join-Path $Tools "ffmpeg"
+$ffmpegExe = Join-Path $ffmpegDir "bin\ffmpeg.exe"
+if (Get-Command ffmpeg -ErrorAction SilentlyContinue) {
+    Ok "ffmpeg e deja instalat."
+} elseif (Test-Path $ffmpegExe) {
+    Ok "ffmpeg e în .tools\ffmpeg."
+} else {
+    try {
+        Ok "Descarc ffmpeg (~120 MB). API-ul merge deja; poți folosi interfața între timp."
+        $zip = Join-Path $Tools "ffmpeg.zip"
+        Invoke-WebRequest "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile $zip
+        $tmp = Join-Path $Tools "ffmpeg-tmp"
+        if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+        Expand-Archive $zip -DestinationPath $tmp -Force
+        $inner = Get-ChildItem $tmp -Directory | Select-Object -First 1
+        if (Test-Path $ffmpegDir) { Remove-Item $ffmpegDir -Recurse -Force }
+        Move-Item $inner.FullName $ffmpegDir
+        Remove-Item $tmp -Recurse -Force
+        Remove-Item $zip
+        Ok "ffmpeg instalat în .tools\ffmpeg. worker-demo.cmd îl folosește de acolo."
+    } catch {
+        Atentie "ffmpeg nu s-a putut instala ($_). Clipurile simulate ies fără sunet; rulează scriptul din nou mai târziu."
+    }
+}
+
 Stop-Transcript | Out-Null
