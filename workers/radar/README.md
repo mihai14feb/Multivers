@@ -45,16 +45,35 @@ cd workers/radar && uv run --with pytest --with-editable ../../packages/contract
 - `fingerprint_key(cheie)`: amprenta unui fișier din stocare (de exemplu masterul), citit doar prin `multivers_contracts.storage` (`make_client`, `bucket_name`, `get_bytes`), de pe disc din `data/obiecte`.
 - Cere `ffmpeg` cu Chromaprint (`ffmpeg -muxers` arată `chromaprint`). ffmpeg „essentials” de pe Windows nu-l are: vine ffmpeg „full” prin stick. Fără el, scanarea rămâne pe metadate, iar testele care cer amprenta se sar.
 
+## speed.py
+
+Găsește exact cu cât a fost schimbată o variantă, ca amprenta să o recunoască. Chromaprint cere viteza nimerită la ~0,25 %: la 0,5 % greșeală scorul scade de la ~90 % la ~40 %, deci grila din 5 în 5 % din `RATES` rata aproape orice nightcore sau slowed real.
+
+- `pitch_candidates(spectrul_masterului, spectrul_bucății)`: raportul de înălțime, din corelația spectrelor medii pe o axă logaritmică de frecvențe (5 cenți pe pas; o schimbare de înălțime e o deplasare pe axă). Precizie ~0,2 %.
+- `best_match(referință, fișier, viteza_din_durată)`: scorul Chromaprint cel mai bun și perechea (înălțime, tempo) la care a ieșit. Pași: (1) reeșantionare, tempo = înălțime, ±0,6 % din 0,2 în 0,2 %; (2) sub 70 %: tempo separat de înălțime, ±9 % în jurul vitezei din durată, apoi o șlefuire; (3) sub 35 %: celelalte înălțimi posibile și orice tempo între 0,55 și 1,65.
+- `match.fingerprints(fișier, start, durată, perechi)`: amprentele tuturor perechilor cu o singură pornire de ffmpeg (`asplit`); `match.best_alignment` e acum în numpy. Pe laptopul de demo, pornirea lui ffmpeg costa mai mult decât amprenta.
+- Măsurat pe 27 de bucăți reale ale „Rampampam” (Minelli), descărcate de radar pe laptopul de demo:
+
+  | | Înainte (grila) | Acum |
+  | --- | --- | --- |
+  | Variante ale aceleiași înregistrări, confirmate | 4 din 17 | 15 din 17 (43–89 %) |
+  | Alte înregistrări cu același titlu (remixurile KEAN DYSSO și ERS, versiunea VIZE), 9 bucăți | 0–32 % | 0–32 % |
+
+  Înălțimea estimată a fost cea bună la toate. Șase dintre cele 15 aveau tempo-ul schimbat separat de înălțime (de pildă înălțime +8 %, tempo −8 %), cum fac cei care vor să scape de Content ID. Neconfirmate au rămas două: un slowed cu efecte grele peste (31 %) și un nightcore (22 %).
+
 ## audio.py
 
 Decizia lui Mihai (stare/mihai.md, 14:45Z): radarul confirmă variantele după sunet. Mihai știe că descărcarea încalcă termenii YouTube și își asumă riscul pentru concurs.
 - Doar videourile rămase după potrivirea pe titlu, durată și descriere, cel mult 10, în ordinea scorului.
 - Din fiecare, doar 30 s (`yt-dlp --download-sections`), după primele 30 s când videoul e destul de lung, în `data/radar/audio/` (ignorat de git; un clip descărcat se refolosește).
 - 4 descărcări deodată și 60 s pentru toată confirmarea; ce nu e gata până atunci rămâne pe metadate.
-- Viteza estimată din durată alege primele 4 viteze încercate la amprentă.
-- `match_pct = 70 % amprentă + 30 % metadate` pentru videourile ascultate; videourile care ajung sub 30 % se scot.
-- Sunetul doar confirmă: un video cu amprenta de cel puțin 50 % (`AUDIO_MIN_PCT`) primește scorul combinat și se numără „confirmat după sunet”. Sub 50 % rămâne pe metadate, fiindcă amprenta pică și la variantele adevărate când viteza nu e nimerită la ~0,25 % (măsurat pe Dell cu „Rampampam”: nightcore și slowed reale între 0 și 40 %).
-- Scorurile după sunet se păstrează în `data/radar/audio/scoruri.json` (pe master și pe `SCORE_VERSION`), ca o scanare nouă să nu le calculeze din nou; pe Windows, o bucată durează 5-10 s.
+- Scorul după sunet vine din `speed.best_match` (înălțimea din spectru, apoi Chromaprint); viteza din durată e doar un indiciu de tempo.
+- Ce face scorul după sunet (`final_pct`, `other_recording`):
+  - de la 40 % în sus (`AUDIO_MIN_PCT`): „confirmat după sunet”, `match_pct` între 90 și 100 % (niciodată sub estimarea din metadate);
+  - între 10 și 40 %: rămâne în listă, cu scor scăzut, `70 % sunet + 30 % metadate`;
+  - sub 10 % (`AUDIO_OTHER_PCT`), după ce s-a încercat orice înălțime și orice tempo: altă înregistrare cu același titlu, iese din listă;
+  - neascultat: rămâne estimarea din metadate. Sub 30 % (`MIN_PCT`) se scot, ca înainte.
+- Scorurile după sunet se păstrează în `data/radar/audio/scoruri.json` (pe master și pe `SCORE_VERSION`) și se scriu pe loc, pe măsură ce se calculează: o scanare nouă nu le mai calculează, iar una oprită de limita de timp nu le pierde.
 - Dacă lipsește yt-dlp sau Chromaprint, masterul nu se poate citi sau descărcarea pică, scanarea se termină normal, pe metadate.
 - Testele nu ating rețeaua: descărcarea e simulată (`tests/conftest.py` o blochează în toate testele, în afară de cele marcate `descarcari`).
 
@@ -88,7 +107,7 @@ Reurcările: același tip, durată la ±2 s și titlu normalizat aproape identic
 ## worker.py
 
 - `multivers_radar.worker.scan(job_id, payload)` pentru coada `radar`: caută, clasifică, apoi trimite `JobResult(kind="radar", data=[RadarVideo...])`. Progresul (5, 40, 60, 85, 100) merge în Redis prin `report`.
-- `match_pct` vine din metadate (`metadata.py`), apoi, pentru cel mult 10 videouri, din amprenta audio (`audio.py`). Videourile sub 30 % se scot. Reurcările se grupează și rămâne cea cu cele mai multe vizualizări.
+- `match_pct` vine din metadate (`metadata.py`), apoi din sunet (`audio.py`): tot ce e deja descărcat și cel mult 10 videouri noi la fiecare scanare. Videourile sub 30 % și cele care sunt altă înregistrare se scot; pasul final spune câte sunt confirmate și câte scoase. Reurcările se grupează și rămâne cea cu cele mai multe vizualizări.
 - **Rezultatele salvate** (`fixtures/{track_id}.json`, liste de `RadarVideo`): worker-ul le întoarce când `YOUTUBE_API_KEY` lipsește, iar dacă YouTube cade sau cota e terminată, trece pe ele. Pentru demo: lași `YOUTUBE_API_KEY` gol și radarul întoarce videourile salvate pentru „Noapte pe A2” (`trk_noapte`), fără niciun apel YouTube. Dacă piesa e încărcată din nou și are alt id, rezultatele se caută după titlul normalizat (fără diacritice, litere mici) și primesc id-ul piesei noi.
 - **Id-ul** unui `RadarVideo` e `rdr_` + 16 caractere hex din `sha256(track_id:youtube_id)`: același video găsit de două piese dă două rânduri, iar o scanare nouă a aceleiași piese îl regăsește.
 
@@ -96,5 +115,6 @@ Reurcările: același tip, durată la ±2 s și titlu normalizat aproape identic
 
 - `yt-dlp`: descarcă doar 30 s din videourile de confirmat; e singurul instrument întreținut care mai merge cu YouTube. YouTube cere un motor JavaScript: dacă nu e Deno, radarul îi dă lui yt-dlp Node (`--js-runtimes node`), iar scripturile EJS le ia din `yt-dlp-ejs` sau, fără el, de pe GitHub (`--remote-components ejs:github`). Fără ele, YouTube răspunde 403.
 
+- `numpy`: spectrul mediu al masterului și al bucăților (FFT) pentru estimarea înălțimii și compararea rapidă a amprentelor. E deja instalat de worker-ul audio.
 - `anthropic`: clasificarea cu Claude Haiku (SDK-ul oficial).
 - `redis`, `rq`: coada `radar` și progresul, ca la celelalte worker-e.

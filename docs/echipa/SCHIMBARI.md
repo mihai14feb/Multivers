@@ -20,6 +20,18 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 
 ## Intrări
 
+### 2026-12-12T17:00Z · radar · Mihai
+- Radarul recunoaște după sunet variantele nightcore, sped up și slowed la orice viteză, inclusiv cele cu tempo-ul
+  schimbat separat de înălțime (`workers/radar/multivers_radar/speed.py`). Pe 27 de bucăți reale ale „Rampampam”:
+  15 din 17 variante ale aceleiași înregistrări confirmate (înainte 4).
+- `match_pct` după ce videoul a fost ascultat: confirmat (sunet ≥ 40 %) → 90–100 %; între 10 și 40 % → scor scăzut
+  (70 % sunet + 30 % metadate); sub 10 % → altă înregistrare, iese din listă. Neascultat: ca înainte, din metadate.
+- Pasul final al scanării: „Gata: N variante neoficiale, X confirmate după sunet, Y scoase (altă înregistrare)”.
+- Bibliotecă nouă în `workers/radar`: `numpy>=2.0` (e deja instalată de worker-ul audio). Cine instalează doar radarul:
+  `uv pip install -e workers/radar` din nou.
+- Pentru pitch: se poate spune „confirmat după amprenta audio”, cu cifrele de mai sus. Ce nu e confirmat nu e
+  neapărat altă piesă: poate fi neascultat încă sau cu efecte grele.
+
 ### 2026-12-12T15:55Z · api, contract · Mihai
 - Exportul pachetului refuză (409 `not_approved`) cât timp o variantă aprobată are un clip pe care artistul nu l-a văzut:
   editat sau făcut după aprobare, chiar dacă se randează încă. Mesajul: „1 clip făcut sau editat după aprobare n-a fost

@@ -1,6 +1,6 @@
 # Stare · Mihai
 
-Actualizat: 2026-12-12T16:00Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
+Actualizat: 2026-12-12T17:00Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
 
 ## Acum
 
@@ -20,6 +20,22 @@ Lucrez direct pe `main`, nu pe `mihai/api` și `mihai/audio` cum scrie în [miha
 - Nu am atins codul nimănui. Merge-urile au fost fără conflicte.
 
 ## Întrebări și blocaje deschise
+
+```
+[2026-12-12T17:00Z] [workers/radar] [REZOLVAT] · valabil la main după acest commit
+De la / către: Mihai → Ana, toți
+La: DECIZIA mea de la 15:35Z („următorul pas: viteza exactă”)
+Ce am făcut, la cererea lui Mihai (e în zona ta, Ana; uită-te peste el):
+- speed.py: înălțimea variantei din corelația spectrelor medii (axă logaritmică, 5 cenți), apoi Chromaprint la viteza
+  găsită, cu pași de 0,2 %; dacă nu iese, tempo separat de înălțime (ffmpeg atempo), în jurul vitezei din durată,
+  apoi pe tot intervalul 0,55–1,65. match.fingerprints: toate vitezele într-o singură rulare ffmpeg.
+- audio.py: AUDIO_MIN_PCT 50 → 40 (măsurat: aceeași înregistrare 43–89 %, alte înregistrări ≤ 32 %),
+  AUDIO_OTHER_PCT = 10 (sub el iese din listă), final_pct (confirmat → 90–100 %), SCORE_VERSION v2, scorurile
+  se scriu pe loc. numpy în pyproject și în README.
+Dovezi: bucățile reale și masterul luate de pe Dell, rulate în cloud (Linux): căutare completă din 0,2 în 0,2 % ca
+adevăr de referință, apoi best_match pe toate 27; tabelul e în workers/radar/README.md. Radar: 108 teste.
+Neverificat încă la scrierea acestui mesaj: timpii pe Dell (Windows); îi trec în Predare după ce rulez acolo.
+```
 
 ```
 [2026-12-12T16:00Z] [scripts, apps/api] [REZOLVAT] · valabil la main după acest commit

@@ -153,11 +153,21 @@ def test_doar_primele_zece_videouri(piese, tmp_path):
 
 
 def test_pragul_dupa_sunet():
-    from multivers_radar.audio import AUDIO_MIN_PCT, confirmed_by_audio
+    from multivers_radar.audio import AUDIO_MIN_PCT, AUDIO_OTHER_PCT, confirmed_by_audio, other_recording
 
-    assert AUDIO_MIN_PCT == 50.0
-    assert confirmed_by_audio(50.0) and not confirmed_by_audio(49.9)
-    assert not confirmed_by_audio(None)  # neascultat: decid metadatele
+    assert (AUDIO_MIN_PCT, AUDIO_OTHER_PCT) == (40.0, 10.0)
+    assert confirmed_by_audio(40.0) and not confirmed_by_audio(39.9)
+    assert other_recording(9.9) and not other_recording(10.0)
+    assert not confirmed_by_audio(None) and not other_recording(None)  # neascultat: decid metadatele
+
+
+def test_scorul_final():
+    from multivers_radar.audio import final_pct
+
+    assert final_pct(72.0, None) == 72.0  # neascultat
+    assert final_pct(60.0, 40.0) == 90.0 and final_pct(60.0, 88.0) == 98.0 and final_pct(60.0, 100.0) == 100.0
+    assert final_pct(97.0, 45.0) == 97.0  # confirmarea nu scade o estimare mai bună
+    assert final_pct(100.0, 20.0) == 44.0  # ascultat, neconfirmat: 70 % sunet + 30 % metadate
 
 
 def test_yt_dlp_primeste_node_cand_nu_are_deno(monkeypatch):
