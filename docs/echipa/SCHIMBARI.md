@@ -38,6 +38,16 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
   deci câteva scanări la rând ajung să le audă pe toate.
 - Ce înseamnă pentru interfață: după o scanare, lista poate avea mai puține videouri decât înainte.
 
+### 2026-12-12 · Interfața în Docker: adresa laptopului pentru codul QR (`NEXT_PUBLIC_WEB_URL`)
+
+- **Ce s-a schimbat:** serviciul `web` din `infra/docker-compose.yml` primește `NEXT_PUBLIC_WEB_URL` din mediul în care pornești compose (gol dacă lipsește).
+- **De ce:** cererea lui Iustin din [stare/iustin.md](stare/iustin.md) (11:35Z): în container, interfața punea în codul QR adresa containerului (172.x), iar telefonul nu ajungea la ea.
+- **Pe cine afectează:** cine pornește interfața cu `--profile web`. Pornirea pe Windows fără Docker (`scripts/windows/`) nu se schimbă.
+- **Ce ai de făcut:** `NEXT_PUBLIC_WEB_URL=http://<IP-ul laptopului>:3000 docker compose -f infra/docker-compose.yml --profile web up` (pașii și varianta PowerShell sunt în [infra/README.md](../../infra/README.md)).
+- **Cum a fost verificat:** `docker compose … --profile web config` arată valoarea în serviciul `web`, cu și fără variabilă; `python scripts/teste.py` trece. Imaginea nu a fost construită și codul QR nu a fost scanat din container.
+- **Unde e:** `infra/docker-compose.yml`, `infra/README.md`; branch `ana/securitate`, cu pull request.
+- **Cum se întoarce:** ștergi rândul `NEXT_PUBLIC_WEB_URL` din compose.
+
 ### 2026-12-12 · Radarul confirmă variantele după sunet (yt-dlp + Chromaprint)
 
 - **Ce s-a schimbat:** worker-ul radar descarcă 30 s din cel mult 10 videouri rămase după potrivirea pe metadate și le confirmă cu amprenta Chromaprint. `match_pct` devine 70 % amprentă + 30 % metadate la cele confirmate. Dependență nouă: `yt-dlp` (în `workers/radar/pyproject.toml`). Clipurile stau în `data/radar/audio/`.

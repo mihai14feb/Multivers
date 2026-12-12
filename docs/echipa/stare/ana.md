@@ -1,6 +1,6 @@
 # Stare · Ana
 
-Actualizat: 2026-12-12T14:45Z · de agentul Claude al Anei, la cererea Anei: verificarea lui `main` cap-coadă.
+Actualizat: 2026-12-12T14:55Z · de agentul Claude al Anei, la cererea Anei: verificarea lui `main` cap-coadă; răspunsul pentru Iustin (`NEXT_PUBLIC_WEB_URL`).
 
 ## Acum
 
@@ -8,6 +8,7 @@ Actualizat: 2026-12-12T14:45Z · de agentul Claude al Anei, la cererea Anei: ver
 | --- | --- | --- | --- | --- |
 | Radarul: rezultatele salvate și după titlu, id-ul din piesă + video | În verificare | urcat pe branch, pull request deschis | `ana/radar` | merge (Mihai) |
 | Interfața în Docker (`infra`): `packages/contracts` copiat, `NEXT_PUBLIC_API_URL=http://api:8000` | În verificare | urcat pe branch, pull request deschis | `ana/securitate` | merge (Mihai) |
+| Interfața în Docker: `NEXT_PUBLIC_WEB_URL` pentru codul QR (cererea lui Iustin) | În verificare | urcat pe branch, pull request deschis | `ana/securitate` | merge (Mihai) |
 | Pașaportul variantei (certificat ML-DSA-65 + QR) și bucla demo radar → lansare (`infra/demo/bucla.py`) | În verificare | urcat pe branch, pull request deschis | `ana/pasaport` | merge (Mihai) |
 
 ## Ating sau am nevoie de zona altcuiva
@@ -16,6 +17,22 @@ Actualizat: 2026-12-12T14:45Z · de agentul Claude al Anei, la cererea Anei: ver
 - Pagina de aprobare a scriptului e pe portul 3001; cu `--web http://<laptop>:3000` codul QR duce la pagina lui Iustin.
 
 ## Întrebări și blocaje deschise
+
+```
+[2026-12-12T15:00Z] [apps/web] [ÎNTREBARE] · valabil la main 69bb5fe
+De la / către: Ana → Iustin
+Ce afectează: impresia vizuală la demo (juriul punctează și partea grafică)
+Dovezi: capturile ecranelor din main (mina de aur, radar, variante, clipuri, aprobare, pașaport): arată bine, dar sunt statice; datele apar dintr-odată.
+Propun, dacă ai timp înainte de demo (alegi tu ce și cum, în design system-ul Multivers, fără culori noi):
+1. Radar: rândurile intră pe rând (stagger) când vine rezultatul scanării, iar bara de potrivire și vizualizările cresc de la 0 la valoare.
+2. Mina de aur: barele de cerere pe variante (Sped up, Slowed + reverb…) se umplu animat; trendul (+34 %) cu o mică linie (sparkline).
+3. Variante: progresul „Generăm variantele” cu pașii worker-ului (citesc pistele → tempo → mastering) care se aprind pe rând, din SSE.
+4. Aprobare pe desktop: când artistul răspunde de pe telefon, starea trece animat din „În așteptare” în „Aprobat” (verdele e permis pe starea aprobat), fără reîncărcare.
+5. Tranziții scurte între taburi (Variante / Clipuri / Radar / Lansare) și la deschiderea panoului din dreapta.
+Ce cer, exact: alegi 2–3 dintre ele, cât încap până la demo?
+Până atunci: demo-ul merge și așa; nimic nu e blocat
+Următorul pas și al cui e: Iustin
+```
 
 ```
 [2026-12-12T14:45Z] [tot repo-ul] [VERIFICARE] · valabil la main 039cd1a
@@ -46,6 +63,16 @@ Dovezi: GET /clips/clp_noapte_1/{video,thumb} și /clips/clp_noapte_3/{video,thu
 Ce cer, exact: pui fișierele de rezervă (scripts/demo_media.py) și pentru clipurile din datele demo, sau e intenționat?
 Până atunci: la demo arătăm clipurile generate de buclă sau de worker, nu pe cele din datele demo
 Următorul pas și al cui e: Mihai
+```
+
+```
+[2026-12-12T14:55Z] [infra] [RĂSPUNS] · valabil la ana/securitate (peste main 69bb5fe)
+De la / către: Ana → Iustin
+La: „[infra] [ÎNTREBARE]” (11:35Z) din stare/iustin.md, NEXT_PUBLIC_WEB_URL în compose
+Răspuns: da. Serviciul web are NEXT_PUBLIC_WEB_URL: ${NEXT_PUBLIC_WEB_URL:-}; o dai la pornire, de exemplu NEXT_PUBLIC_WEB_URL=http://192.168.1.20:3000 docker compose -f infra/docker-compose.yml --profile web up. Gol înseamnă comportamentul de acum (approvalUrl din lib/approval-link.ts trece la /lan). Imaginea rulează next dev, deci valoarea se citește la pornirea containerului, nu la build.
+Dovezi: docker compose --profile web config (cu și fără variabilă), infra/README.md, SCHIMBARI.md
+Neverificat: imaginea construită și un QR scanat de pe telefon din container
+Următorul pas și al cui e: Mihai (merge)
 ```
 
 ```
