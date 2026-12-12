@@ -30,7 +30,9 @@ export const HookMare: React.FC<ClipProps> = ({ audioUrl, videoUrl, hookText, ca
       ) : null}
       <Audio src={audioSrc} />
       {beatFrame !== null ? <HookText text={hookText} beatFrame={beatFrame} /> : null}
-      <Caption text={caption} />
+      {beatFrame !== null ? (
+        <Caption text={caption} audio={audio} startFrame={beatFrame + 9 + theme.caption.delayAfterHook} />
+      ) : null}
     </AbsoluteFill>
   );
 };

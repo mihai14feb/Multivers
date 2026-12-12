@@ -1,18 +1,27 @@
 // Tokenii vizuali ai clipurilor. Toate culorile și fonturile din șabloane vin de aici.
 // Când design system-ul Multivers din apps/web/styles e gata, valorile se aliniază cu el.
 
+import '@fontsource/tiktok-sans/600.css';
 import '@fontsource/tiktok-sans/800.css';
 
 export const theme = {
   font: {
     family: 'TikTok Sans',
     weight: 800,
+    /** Greutatea pentru rândul secundar al caption-ului. */
+    weightLight: 600,
   },
   color: {
     /** Alb-cald pentru textul hook-ului. */
     text: '#FFF6E9',
     /** Caseta închisă de sub text, ca în stilul nativ TikTok. */
     box: 'rgba(14, 11, 9, 0.84)',
+    /** Caseta caption-ului: sticlă închisă, lasă clipul să se vadă prin ea. */
+    glass: 'rgba(20, 15, 11, 0.58)',
+    glassEdge: 'rgba(255, 246, 233, 0.16)',
+    glassShadow: 'rgba(0, 0, 0, 0.38)',
+    /** Barele care se mișcă după muzică: chihlimbar cald, singurul accent din clip. */
+    accent: '#FFB65C',
     /** Fundalul de rezervă când lipsește clipul. */
     backdrop: '#0E0B09',
     /** Previzualizarea zonelor interzise (doar în compozițiile „-Zone”). */
@@ -32,8 +41,13 @@ export const theme = {
   },
   caption: {
     fontSize: 46,
-    lineHeight: 1.2,
-    /** Cu câte secunde înainte de final apare caption-ul. */
-    showLastSec: 4,
+    secondarySize: 34,
+    secondaryOpacity: 0.74,
+    lineHeight: 1.16,
+    radius: 26,
+    padding: [22, 32, 24, 26] as const,
+    /** Câte cadre după pop-ul hook-ului intră caption-ul. */
+    delayAfterHook: 10,
+    bars: { count: 4, width: 7, gap: 6, maxHeight: 44, minHeight: 8 },
   },
 } as const;

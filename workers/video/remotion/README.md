@@ -42,7 +42,7 @@ npx remotion render src/index.ts HookMare out/clip.mp4 --props='{"audioUrl":"htt
 - **Audio:** varianta, primită deja tăiată pe secvența aleasă (`audioUrl` pornește la `clip.start_sec`).
 - **Hook:** text alb-cald pe casete închise, câte una pe rând, în TikTok Sans. Mărimea se alege automat (112 → 60 px), pe cel mult 4 rânduri, ca orice hook de până la 60 de caractere să încapă în zona sigură.
 - **Pop pe beat:** textul apare pe primul beat găsit în audio (căutat în prima secundă): 70 % → 110 % în 0,1 s, apoi 100 % la 0,3 s.
-- **Caption:** `clip.caption_cta`, mic, jos în stânga, în ultimele 4 secunde.
+- **Caption:** `clip.caption_cta`, jos în stânga, pe tot clipul, intră imediat după pop-ul hook-ului. Se împarte la „·”: mesajul gras, îndemnul mai mic. În stânga, patru bare chihlimbarii urmăresc muzica reală (bas, corp, voce, strălucire).
 - **Hook-ul vine din contract** ca `clip.hooks: [{lang, text}]`; worker-ul alege textul după `lang` și îl trimite în `hookText`.
 
 ## Biblioteci

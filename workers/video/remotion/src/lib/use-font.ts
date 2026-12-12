@@ -11,8 +11,11 @@ export const useFontReady = (): boolean => {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    document.fonts
-      .load(`${theme.font.weight} 100px "${theme.font.family}"`, SAMPLE)
+    const { family, weight, weightLight } = theme.font;
+    Promise.all([
+      document.fonts.load(`${weight} 100px "${family}"`, SAMPLE),
+      document.fonts.load(`${weightLight} 100px "${family}"`, SAMPLE),
+    ])
       .then(() => {
         setReady(true);
         continueRender(handle);
