@@ -102,5 +102,16 @@ services:
     restart: unless-stopped
     profiles: ["web"]
 
+  caddy:
+    image: caddy:2.10-alpine
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    ports: ["443:443", "8443:8443"]
+    depends_on: [api]
+    restart: unless-stopped
+    profiles: ["https"]
+
 volumes:
   postgres:
+  caddy:

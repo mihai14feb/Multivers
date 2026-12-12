@@ -34,6 +34,7 @@ Pornește `postgres`, `redis` (7.4; RQ are nevoie de LMOVE), `chei`, `api` și w
 - Profiluri în plus, cu `--profile`:
   - `web`: interfața, la `http://localhost:3000` (după ce `apps/web` are `package.json`);
   - `gpu`: un worker separat pe coada `gpu`, cu placa NVIDIA;
+  - `https`: Caddy, cu HTTPS și schimb de chei X25519MLKEM768 (post-cuantic): interfața la `https://localhost`, API-ul la `https://localhost:8443`. Certificatul e local, deci browserul cere o dată să-l accepți;
   - `demo`: worker-ul simulat (`scripts/worker_demo.py`). Nu-l porni peste worker-ele reale pe aceleași cozi.
 
 Worker-ele își iau bibliotecile din `pyproject.toml`-ul folderului lor, când există.
