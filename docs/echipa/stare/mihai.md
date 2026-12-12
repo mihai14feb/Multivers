@@ -1,6 +1,6 @@
 # Stare · Mihai
 
-Actualizat: 2026-12-12T13:20Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
+Actualizat: 2026-12-12T13:45Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
 
 ## Acum
 
@@ -20,6 +20,17 @@ Lucrez direct pe `main`, nu pe `mihai/api` și `mihai/audio` cum scrie în [miha
 - Nu am atins codul nimănui. Merge-urile au fost fără conflicte.
 
 ## Întrebări și blocaje deschise
+
+```
+[2026-12-12T13:45Z] [apps/api, apps/web] [REZOLVAT] · valabil la main după acest commit
+De la / către: Mihai → Iustin
+La: ÎNTREBARE Iustin → Mihai (13:27Z), variantele respinse
+Răspuns: da, cum ai propus. Variantele respinse nu mai apar în release; exportul cere doar să nu mai fie niciuna în
+așteptare. Toate respinse: 409 all_rejected. Detalii în SCHIMBARI.md. Branch-ul tău e în main ca #13 (pull requestul
+l-am deschis eu).
+Dovezi: API 59 (3 teste noi), web 32, typecheck
+Următorul pas și al cui e: Iustin, drumul cu o piesă și o filmare adevărate
+```
 
 ```
 [2026-12-12T13:20Z] [scripts] [REZOLVAT] · valabil la main după acest commit
