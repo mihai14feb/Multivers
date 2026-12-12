@@ -1,11 +1,12 @@
 # Stare · Ana
 
-Actualizat: 2026-12-12T14:55Z · de agentul Claude al Anei, la cererea Anei: verificarea lui `main` cap-coadă; răspunsul pentru Iustin (`NEXT_PUBLIC_WEB_URL`).
+Actualizat: 2026-12-12T21:00Z · de agentul Claude al Anei: sarcina nr. 2 din [RADAR.md](../RADAR.md), ascultarea.
 
 ## Acum
 
 | Lucrare | Stare | Unde a ajuns | Branch | Următorul pas |
 | --- | --- | --- | --- | --- |
+| Radarul ascultă tot: `asculta.py`, viteza și înălțimea în dovadă, remixurile oficiale ca referințe, a doua bucată pentru 10–40 | În verificare | urcat pe branch, pull request deschis | `ana/radar-sunet` | merge (Mihai), apoi rulat pe laptopul de demo |
 | Radarul: rezultatele salvate și după titlu, id-ul din piesă + video | În verificare | urcat pe branch, pull request deschis | `ana/radar` | merge (Mihai) |
 | Interfața în Docker (`infra`): `packages/contracts` copiat, `NEXT_PUBLIC_API_URL=http://api:8000` | În verificare | urcat pe branch, pull request deschis | `ana/securitate` | merge (Mihai) |
 | Interfața în Docker: `NEXT_PUBLIC_WEB_URL` pentru codul QR (cererea lui Iustin) | În verificare | urcat pe branch, pull request deschis | `ana/securitate` | merge (Mihai) |
@@ -130,6 +131,7 @@ Următorul pas și al cui e: Mihai (merge)
 ```
 
 ## Predare
+- 2026-12-12T21:00Z, `ana/radar-sunet` peste `main` `cca6ce8`: sarcina nr. 2 din RADAR.md, toate cele patru puncte. Verificat în cloud (Linux, Python 3.12): radar 120 de teste; `asculta` cu API-ul real, Redis și cele 235 de videouri reale, master sintetic, descărcare simulată, două scanări cerute. Neverificat: descărcări reale de pe YouTube și timpul pe laptopul de demo; pragurile neschimbate (aștept etichetele de la Astra).
 - Ultima stare verificată: `ana/radar` + `ana/securitate` peste `main` `11c8374`.
 - Gata: radarul (căutare YouTube cu cache și cotă, potrivire după metadate, clasificare, mina de aur, worker); criptarea în plic AES-256-GCM cu ML-KEM-768 + X25519, semnături ML-DSA-65, cheile din rădăcina repo-ului; compose fără MinIO, Redis 7, Caddy cu profilul https.
 - Verificat: testele radar și pqcrypto, în cloud (Linux, Python 3.12); handshake-ul X25519MLKEM768 prin Caddy.

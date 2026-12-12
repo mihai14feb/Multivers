@@ -112,7 +112,9 @@ def test_radarul_confirma_un_nightcore_la_viteza_nestandard(songs, reference, tm
     assert audio.confirmed_by_audio(heard["nc"]) and heard["nc"] >= 75
     assert not audio.confirmed_by_audio(heard["alta"])
     # scorurile s-au salvat pe loc, cu eticheta masterului
-    assert set(audio.load_scores(tmp_path)) == {f"{i}:{audio.score_tag(reference)}" for i in ("nc", "alta")}
+    tags = {f"{i}:{audio.score_tag(reference)}" for i in ("nc", "alta")}
+    assert set(audio.load_scores(tmp_path)) == tags | {f"{t}:dovada" for t in tags}
+    assert abs(heard["nc"].tempo - 1.122) < 0.01 and abs(heard["nc"].pitch - 1.122) < 0.01
 
 
 def test_amprentele_in_grup_sunt_cele_luate_pe_rand(songs):

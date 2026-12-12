@@ -20,6 +20,12 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 
 ## Intrări
 
+### 2026-12-12T21:00Z · Mihai, Astra · ascultarea radarului · Ana
+- Nou: `python -m multivers_radar.asculta <track_id>` ascultă toate videourile neascultate și cere o scanare la fiecare 20. Adresa API-ului: `MULTIVERS_API_URL` (altfel `NEXT_PUBLIC_API_URL`, altfel `http://localhost:8000`).
+- `data/radar/audio/scoruri.json`: scorurile rămân numere; lângă fiecare apare cheia `<youtube_id>:<etichetă>:dovada` cu `{"pitch", "tempo", "ref", "bucata"}`. Cine citește fișierul (de exemplu `scripts/radar/evaluare.py`) sare peste cheile care se termină în `:dovada`.
+- Referințele: masterul plus fișierele din `data/radar/referinte/<track_id>/` (le pune Mihai). Numele fișierului apare în `ref`.
+- Radarul completează `audio_speed` și `audio_pitch`. A doua bucată, pentru scorurile 10–40, stă în `data/radar/audio/a-doua/`.
+
 ### 2026-12-12T20:40Z · radar, api, web · Mihai
 - Clasificarea cu Claude primește și artistul: altă piesă cu titlu asemănător (alt artist), un remix făcut de alt
   producător, coverurile, mixurile și compilațiile ies ca „altceva”. Răspunsurile ținute minte cu regulile vechi nu
