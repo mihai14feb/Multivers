@@ -1,9 +1,11 @@
 "use client";
 
-import { Download, RotateCw, WandSparkles } from "lucide-react";
+import { Clapperboard, Download, Layers, RotateCw, WandSparkles } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { StageBadge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { Card, place } from "@/components/ui/card";
 import { ClipPreview } from "@/components/ui/clip-preview";
 import { VARIANT_ICON } from "@/components/ui/icon";
 import { JobProgress } from "@/components/ui/job-progress";
@@ -15,7 +17,7 @@ import { VariantPicker, type VariantOption } from "@/components/ui/variant-picke
 import { api } from "@/lib/api";
 import { formatAgo, formatLufs, formatTime, handleOf } from "@/lib/format";
 import { currentBatch, jobName } from "@/lib/jobs";
-import type { Clip, Variant, VariantType } from "@/lib/types";
+import type { Clip, Variant, VariantParams, VariantType } from "@/lib/types";
 import { GENERATED_TYPES, stageOf, VARIANT_LABEL } from "@/lib/variants";
 import { ApprovalButton } from "./approval-button";
 import { Knobs } from "./knobs";
@@ -49,6 +51,8 @@ export function VariantsScreen() {
   const [choice, setChoice] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [busy, setBusy] = useState(false);
+  /** Reglajele mutate, dar nerandate încă: sculptura le arată imediat. */
+  const [tuned, setTuned] = useState<{ id: string; params: VariantParams } | null>(null);
   const toast = useToast();
 
   const selected = options.find((o) => o.key === choice) ?? options.find((o) => o.key === firstChoice(options))!;
@@ -113,9 +117,8 @@ export function VariantsScreen() {
       );
       default: return (
         <>
-          <Player track={track} variant={variant} band={band} onPlayingChange={setPlaying} />
-          {variant && <Knobs key={variant.id + JSON.stringify(variant.params)} variant={variant} />}
-          {variant && <ApprovalRow variant={variant} />}
+          <Player track={track} variant={variant} tuned={tuned?.id === variant?.id ? tuned?.params : undefined} band={band} onPlayingChange={setPlaying} />
+          {variant && <Knobs key={variant.id + JSON.stringify(variant.params)} variant={variant} onTune={(params) => setTuned(params && { id: variant.id, params })} />}
         </>
       );
     }
@@ -124,16 +127,18 @@ export function VariantsScreen() {
   return (
     <>
       <TrackHeader actions={<><ButtonLink icon={Download} href={`/piese/${track.id}/lansare`}>Exportă pachetul</ButtonLink><ApprovalButton /></>} />
-      <div className="mv-work">
-        <div className="mv-stack" style={{ gap: "var(--space-5)" }}>
-          <div>
-            <p className="mv-section-title">Variantă</p>
-            <VariantPicker options={options} value={selected.key} playing={playing} onChange={setChoice} />
-          </div>
+      <div className="bt-grid bt-grid--variants">
+        <div className="bt-col" style={place(8)}>
           {body()}
           {selected.stage !== "rendering" && progress}
         </div>
-        <ClipColumn variant={variant} clip={clip} progress={jobs.find((j) => j.target_id === clip?.id)?.progress} />
+        <div className="bt-col" style={place(4)}>
+          <Card icon={Layers} title="Variante" aside={<span className="bt-pill">{variants.length} / 6</span>}>
+            <VariantPicker options={options} value={selected.key} playing={playing} onChange={setChoice} />
+            {variant && !["rendering", "failed"].includes(selected.stage) && <ApprovalRow variant={variant} />}
+          </Card>
+          <ClipCard variant={variant} clip={clip} progress={jobs.find((j) => j.target_id === clip?.id)?.progress} />
+        </div>
       </div>
     </>
   );
@@ -152,40 +157,32 @@ function ApprovalRow({ variant }: { variant: Variant }) {
         ? `Linkul de aprobare a plecat la artist ${formatAgo(approval.requested_at)}.`
         : "Varianta e gata. Cere aprobarea, ca artistul s-o asculte pe telefon.";
   return (
-    <div className="mv-stack">
+    <div className={`bt-note${stage === "pending" ? " bt-note--amber" : ""}`}>
+      <StageBadge stage={stage} feminine />
+      <p>{text}</p>
       <div className="mv-teles">
         {variant.isrc && <Readout label="ISRC" small>{variant.isrc}</Readout>}
         {variant.bpm && <Readout small>{Math.round(variant.bpm)} BPM</Readout>}
         {variant.lufs !== null && <Readout small>{formatLufs(variant.lufs)}</Readout>}
       </div>
-      <div className="mv-approval">
-        <StageBadge stage={stage} feminine />
-        <p>{text}</p>
-        {open && <ButtonLink variant="ghost" size="sm" href={`/aprobare/${approval.token}`} target="_blank">Vezi ce primește artistul</ButtonLink>}
-      </div>
+      {open && <ButtonLink size="sm" href={`/aprobare/${approval.token}`} target="_blank">Vezi ce primește artistul</ButtonLink>}
     </div>
   );
 }
 
-function ClipColumn({ variant, clip, progress }: { variant: Variant | null; clip: Clip | undefined; progress: number | undefined }) {
+function ClipCard({ variant, clip, progress }: { variant: Variant | null; clip: Clip | undefined; progress: number | undefined }) {
   const { track, clips } = useTrack();
   if (clips.length === 0) return null;
   return (
-    <aside className="mv-stack" style={{ gap: "var(--space-3)" }}>
-      {clip && (
-        <>
-          <p className="mv-section-title" style={{ margin: 0, display: "flex", justifyContent: "space-between", gap: 8 }}>
-            Clip UGC · 9:16{clip.source_file && <span className="mv-file-tag">{clip.source_file}</span>}
-          </p>
-          <div style={{ width: "100%", maxWidth: 248 }}>
-            <ClipPreview
-              clip={clip} hook={clip.hooks[0]?.text ?? ""} caption={clip.caption_cta} handle={handleOf(track.artist)}
-              sound={variant?.title_at_distributor ?? track.title} rendering={progress}
-            />
-          </div>
-        </>
-      )}
-      <ButtonLink block href={`/piese/${track.id}/clipuri`}>Vezi clipurile</ButtonLink>
-    </aside>
+    <Card icon={Clapperboard} title="Clip 9:16" aside={<Link className="bt-pill" href={`/piese/${track.id}/clipuri`}>Vezi clipurile</Link>}>
+      {clip ? (
+        <div className="bt-phonewrap">
+          <ClipPreview
+            clip={clip} hook={clip.hooks[0]?.text ?? ""} caption={clip.caption_cta} handle={handleOf(track.artist)}
+            sound={variant?.title_at_distributor ?? track.title} rendering={progress}
+          />
+        </div>
+      ) : <p className="bt-sub">{variant ? "Varianta asta nu are clip." : "Alege o variantă ca să-i vezi clipul."}</p>}
+    </Card>
   );
 }

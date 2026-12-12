@@ -8,7 +8,7 @@ export function JobProgress({ jobs, title, nameOf }: { jobs: Job[]; title: strin
   if (jobs.length === 0) return null;
   const total = Math.round(jobs.reduce((sum, j) => sum + (j.status === "done" ? 100 : j.progress), 0) / jobs.length);
   return (
-    <section className="mv-panel mv-jobs" aria-label={title}>
+    <section className="bt-card mv-jobs" aria-label={title}>
       <div className="mv-jobs__head">
         <h2 className="mv-h2">{title}</h2>
         <span className="mv-jobs__pct">{total} %</span>

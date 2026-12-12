@@ -4,8 +4,10 @@ import { Clapperboard, Download } from "lucide-react";
 import { useState } from "react";
 import { StageBadge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
+import { CardHead, place } from "@/components/ui/card";
 import { ClipPreview } from "@/components/ui/clip-preview";
 import { Switch } from "@/components/ui/field";
+import { Hero } from "@/components/ui/hero";
 import { EmptyState } from "@/components/ui/state";
 import { ChipGroup } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
@@ -63,13 +65,10 @@ export function ClipsScreen() {
   return (
     <>
       <TrackHeader actions={<><ButtonLink icon={Download} href={`/piese/${track.id}/lansare`}>Exportă pachetul</ButtonLink><ApprovalButton /></>} />
-      <div className="mv-split mv-split--clips">
-        <div className="mv-stack">
-          <div className="mv-toolbar">
-            <ChipGroup label="Limba hook-ului" value={lang} onChange={setLang} options={LANGS.map((value) => ({ value, label: LANG_LABEL[value] }))} />
-            <span className="mv-spacer" />
-            <Switch compact label="Zone sigure" checked={safe} onChange={setSafe} />
-          </div>
+      <div className="bt-grid bt-grid--clips">
+        <Hero trackId={track.id} span={8} className="bt-hero--clips" label="Clipurile piesei">
+          <CardHead icon={Clapperboard} title="Clipuri 9:16" aside={<Switch compact label="Zone sigure" checked={safe} onChange={setSafe} />} />
+          <ChipGroup label="Limba hook-ului" value={lang} onChange={setLang} options={LANGS.map((value) => ({ value, label: LANG_LABEL[value] }))} />
           <div className="mv-cliprow">
             {clips.map((clip) => {
               const variant = variantOf(clip);
@@ -100,11 +99,13 @@ export function ClipsScreen() {
               );
             })}
           </div>
-        </div>
+        </Hero>
+        <div className="bt-col" style={place(4)}>
         <ClipEditor
           key={selected.id} clip={selected} lang={lang} draft={drafts[selected.id] ?? draftOf(selected)} dirty={selected.id in drafts}
           variantName={VARIANT_LABEL[variantOf(selected)?.type ?? "original"]} onDraft={(draft) => setDraft(selected.id, draft)}
         />
+        </div>
       </div>
     </>
   );

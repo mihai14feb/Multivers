@@ -1,9 +1,10 @@
 "use client";
 
-import { Check, ChevronDown, Download, PackageCheck, Save } from "lucide-react";
+import { Check, ChevronDown, Download, ListChecks, PackageCheck, Save, ShieldCheck } from "lucide-react";
 import { useRef, useState, type FocusEvent, type FormEvent } from "react";
 import { StageBadge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { CardHead } from "@/components/ui/card";
 import { TextField } from "@/components/ui/field";
 import { Icon, VARIANT_ICON } from "@/components/ui/icon";
 import { JobProgress } from "@/components/ui/job-progress";
@@ -91,7 +92,9 @@ export function ReleaseScreen() {
         </EmptyState>
       ) : (
         <div className="mv-split mv-split--release">
-          <div className="mv-stack">
+          <div className="bt-col">
+            <section className="bt-card" aria-label="Pachetul pentru distribuitor">
+            <CardHead icon={PackageCheck} title="Pachetul pentru distribuitor" aside={<span className="bt-pill">{plural(release.items.length, "variantă", "variante")}</span>} />
             <div className="mv-tablewrap">
               <table className="mv-table">
                 <thead>
@@ -107,18 +110,19 @@ export function ReleaseScreen() {
                 </tbody>
               </table>
             </div>
+            </section>
             <JobProgress title="Pregătim pachetul" jobs={running} nameOf={() => "Arhiva pentru distribuitor"} />
             {failed && <ErrorState title="Pachetul nu s-a făcut" message={lastExport.error ?? "Exportă-l din nou."} />}
             {packaged && (
-              <div className="mv-panel">
-                <h2 className="mv-h2">Pachetul e gata</h2>
+              <section className="bt-card bt-card--accent" aria-label="Pachetul e gata">
+                <CardHead icon={ShieldCheck} title="Pachetul e gata" />
                 <p className="mv-sub">{USES_MOCKS ? "Pe datele de test, semnătura e demo și nu există arhivă de descărcat." : "Manifestul e semnat cu ML-DSA-65."}</p>
-                {release.manifest_signature && <p className="mv-code" style={{ marginTop: 12 }}>{release.manifest_signature.slice(0, 88)}…</p>}
-              </div>
+                {release.manifest_signature && <p className="mv-code">{release.manifest_signature.slice(0, 88)}…</p>}
+              </section>
             )}
           </div>
-          <aside className="mv-panel mv-stack">
-            <h2 className="mv-h2">De verificat</h2>
+          <aside className="bt-card">
+            <CardHead icon={ListChecks} title="De verificat" aside={<span className="bt-pill">{release.checklist.filter((c) => c.done).length} / {release.checklist.length}</span>} />
             <ul className="mv-checklist">
               {release.checklist.map((c) => (
                 <li key={c.key}>
@@ -159,7 +163,7 @@ function IsrcForm({ trackId, onSaved }: { trackId: string; onSaved: () => Promis
     }
   };
   return (
-    <form className="mv-panel mv-stack" style={{ maxWidth: 480 }} onSubmit={(e) => void save(e)}>
+    <form className="bt-card" style={{ maxWidth: 480 }} onSubmit={(e) => void save(e)}>
       <div>
         <h2 className="mv-h2">Piesa nu are ISRC</h2>
         <p className="mv-sub">Adaugă codul de la casa de discuri. Variantele primesc coduri în continuarea lui, apoi poți face pachetul.</p>

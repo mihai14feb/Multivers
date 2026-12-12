@@ -1,8 +1,9 @@
 "use client";
 
-import { Download, RotateCw, Save, Sparkles } from "lucide-react";
+import { Download, PenLine, RotateCw, Save, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { CardHead } from "@/components/ui/card";
 import { FieldError, SelectField, TextArea } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
@@ -60,11 +61,8 @@ export function ClipEditor({ clip, lang, draft, dirty, variantName, onDraft }: C
   };
 
   return (
-    <section className="mv-panel mv-stack mv-sticky" aria-label="Clipul selectat">
-      <div>
-        <h2 className="mv-h2">Clipul selectat</h2>
-        <p className="mv-sub">{variantName} · {clip.duration_sec} secunde</p>
-      </div>
+    <section className="bt-card" aria-label="Clipul selectat">
+      <CardHead icon={PenLine} title="Clipul selectat" aside={<span className="bt-pill">{variantName} · {clip.duration_sec} s</span>} />
       {failed && <FieldError>Randarea a eșuat. {reason ?? "Worker-ul video nu a terminat clipul."}</FieldError>}
       <TextArea
         label={`Hook · ${LANG_LABEL[lang].toLowerCase()}`} aside={`${hook.length} / ${HOOK_MAX}`} maxLength={HOOK_MAX} value={hook} disabled={rendering}
