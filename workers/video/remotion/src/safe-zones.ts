@@ -52,6 +52,14 @@ export const CAPTION_ZONE: Rect = {
   height: BLOCKED.bottom.y - BLOCKED.buttons.y - 64,
 };
 
+/** Autorul filmării de stoc: un rând mic sub caption, deasupra benzii de jos. */
+export const CREDIT_ZONE: Rect = {
+  x: SIDE_MARGIN,
+  y: CAPTION_ZONE.y + CAPTION_ZONE.height + 4,
+  width: CAPTION_ZONE.width,
+  height: 26,
+};
+
 /** „Reacție”: cadrul filmării, portret 4:5, sub banda de sus. */
 export const REACTION_VIDEO: Rect = { x: 195, y: BLOCKED.top.height + 48, width: 560, height: 700 };
 

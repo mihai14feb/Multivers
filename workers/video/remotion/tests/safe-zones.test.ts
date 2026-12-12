@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BLOCKED,
   CAPTION_ZONE,
+  CREDIT_ZONE,
   HEIGHT,
   HOOK_ZONE,
   REACTION_HOOK,
@@ -21,6 +22,11 @@ describe('zonele sigure', () => {
   it('zona hook-ului și zona caption-ului nu ating nimic interzis', () => {
     expect(isSafe(HOOK_ZONE)).toBe(true);
     expect(isSafe(CAPTION_ZONE)).toBe(true);
+  });
+
+  it('rândul cu autorul filmării e sigur și nu calcă peste caption', () => {
+    expect(isSafe(CREDIT_ZONE)).toBe(true);
+    expect(intersects(CREDIT_ZONE, CAPTION_ZONE)).toBe(false);
   });
 
   it('zonele șablonului „Reacție” sunt sigure și nu se calcă între ele', () => {

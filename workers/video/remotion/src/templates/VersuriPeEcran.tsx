@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { AbsoluteFill, Audio, useVideoConfig } from 'remotion';
 import { Caption } from '../components/Caption';
+import { Credit } from '../components/Credit';
 import { Footage } from '../components/Footage';
 import { WordsText } from '../components/WordsText';
 import { useClipAudio } from '../lib/use-clip-audio';
@@ -9,7 +10,7 @@ import { resolveSrc, type ClipProps } from '../props';
 import { theme } from '../theme';
 
 /** „Versuri pe ecran”: hook-ul apare cuvânt cu cuvânt, pe beat-uri, ca versurile de karaoke. */
-export const VersuriPeEcran: React.FC<ClipProps> = ({ audioUrl, videoUrl, hookText, caption, durationSec, beats }) => {
+export const VersuriPeEcran: React.FC<ClipProps> = ({ audioUrl, videoUrl, hookText, caption, durationSec, beats, credit }) => {
   const { fps } = useVideoConfig();
   const audioSrc = resolveSrc(audioUrl);
   const { audio, beatFrame } = useClipAudio(audioSrc);
@@ -30,6 +31,7 @@ export const VersuriPeEcran: React.FC<ClipProps> = ({ audioUrl, videoUrl, hookTe
       <Audio src={audioSrc} />
       {times ? <WordsText text={hookText} times={times} /> : null}
       {times ? <Caption text={caption} audio={audio} startFrame={captionStart} /> : null}
+      <Credit text={credit} />
     </AbsoluteFill>
   );
 };

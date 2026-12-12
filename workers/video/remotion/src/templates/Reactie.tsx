@@ -1,6 +1,7 @@
 import React from 'react';
 import { AbsoluteFill, Audio, Easing, interpolate, useCurrentFrame } from 'remotion';
 import { Caption } from '../components/Caption';
+import { Credit } from '../components/Credit';
 import { Footage } from '../components/Footage';
 import { HookText } from '../components/HookText';
 import { useClipAudio } from '../lib/use-clip-audio';
@@ -11,7 +12,7 @@ import { theme } from '../theme';
 const { reaction, color } = theme;
 
 /** „Reacție”: filmarea într-un cadru mic, sus, iar hook-ul dedesubt, ca replica cuiva care ascultă. */
-export const Reactie: React.FC<ClipProps> = ({ audioUrl, videoUrl, hookText, caption }) => {
+export const Reactie: React.FC<ClipProps> = ({ audioUrl, videoUrl, hookText, caption, credit }) => {
   const frame = useCurrentFrame();
   const audioSrc = resolveSrc(audioUrl);
   const { audio, beatFrame } = useClipAudio(audioSrc);
@@ -50,6 +51,7 @@ export const Reactie: React.FC<ClipProps> = ({ audioUrl, videoUrl, hookText, cap
         />
       ) : null}
       {beatFrame !== null ? <Caption text={caption} audio={audio} startFrame={beatFrame + 19} /> : null}
+      <Credit text={credit} />
     </AbsoluteFill>
   );
 };

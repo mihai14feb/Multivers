@@ -15,6 +15,8 @@ export type ClipProps = {
   caption: string;
   durationSec: number;
   lang: Lang;
+  /** Autorul filmării de stoc („video: Nume / Pixabay”). Gol pentru filmarea artistului. */
+  credit?: string;
   /** Beat-urile din audio, în secunde de la începutul clipului. Fără ele, șabloanele le estimează. */
   beats?: number[];
   /** „Înainte / după”: audio-ul original, redat până la `splitSec`. După, pornește `audioUrl`. */

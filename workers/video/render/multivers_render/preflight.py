@@ -161,6 +161,20 @@ def check_storage() -> str:
     return f"Stocare pe disc în {root}, criptată"
 
 
+def check_prefetch() -> str:
+    """Cu --pregateste: descarcă dinainte rezerva Pixabay, dacă există cheia."""
+    from .worker import make_stock
+
+    stock = make_stock()
+    if not stock.key:
+        raise Warn("Fără PIXABAY_API_KEY nu descarc rezerva de filmări.")
+    ready = stock.prefetch()
+    missing = [v for v, n in ready.items() if n == 0]
+    if missing:
+        raise Warn(f"Rezerva nu are filmări pentru: {', '.join(missing)}.")
+    return f"Rezerva de filmări e pe disc: {len(stock.cached())} filmări în {stock.dir}"
+
+
 def check_prepare() -> str:
     start = time.monotonic()
     done = remotion.prepare()
@@ -217,6 +231,8 @@ def main(argv: list[str] | None = None) -> int:
     checks = list(BASE)
     if args.pregateste or args.randare:
         checks.append(("Pregătirea Remotion", check_prepare))
+    if args.pregateste:
+        checks.append(("Rezerva descărcată dinainte", check_prefetch))
     if args.randare:
         checks.append(("Randarea de probă", check_render))
 

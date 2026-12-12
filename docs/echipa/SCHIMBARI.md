@@ -34,6 +34,29 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
   (o reîncărcare „Lyrics” are singură 22,4 mil.). În Radar videoul rămâne, de verificat ca înainte.
 - Web: `overview.ts` și `home-screen.tsx` (zona lui Iustin), la cererea lui Mihai, pentru demo.
 
+### 2026-12-12 · Video: cadrul vertical se pune pe artist, nu la mijloc
+
+- **Ce s-a schimbat:** o filmare lată tăiată la 9:16 păstrează acum treimea în care e artistul (piele și mișcare, cu o preferință ușoară pentru mijloc), nu treimea din mijloc. Cadrul e fix pe tot clipul. Când nimic nu iese în evidență, rămâne mijlocul. Fără biblioteci noi.
+- **De ce:** la tăierea la mijloc, un artist filmat într-o parte a cadrului ieșea din clip.
+- **Pe cine afectează:** clipurile cu filmarea artistului și cele cu filmare de stoc. Nimic în contract, API sau interfață.
+- **Ce ai de făcut:** nimic. Dacă pe o filmare reală cadrul arată prost: `MULTIVERS_INCADRARE=mijloc` în `.env`, worker-ele repornite.
+- **Cum a fost verificat:** `workers/video/clips/tests/test_framing.py` (10 teste pe filmări sintetice: artist în dreapta, mișcare fără piele, doi oameni, fundal în culoarea pielii, filmare verticală); o randare reală cu Remotion. Neverificat pe filmări reale și pe Windows.
+- **Unde e:** `workers/video/clips/multivers_clips/framing.py`, `cut.py`; urcat pe branch (`andrei/render`, pull requestul nr. 25).
+- **Cum se întoarce:** `MULTIVERS_INCADRARE=mijloc`, sau `git revert`.
+
+### 2026-12-12 · Video: rezerva Pixabay descărcată dinainte, autorul pe clip, filmarea aleasă de om
+
+- **Ce s-a schimbat:**
+  - `python -m multivers_render.rezerva` (și `preflight --pregateste`) descarcă dinainte câte 3 filmări pentru fiecare variantă, în `data/stoc`. La demo, clipul ia o filmare de pe disc dacă una dintre cele propuse e acolo, fără să aștepte după Wi-Fi.
+  - La filmarea de stoc, clipul are un rând mic sub caption: „video: Autor / Pixabay”.
+  - Dacă `clip.source_file` e `pixabay_<id>_….mp4`, worker-ul folosește filmarea aceea. `multivers_clips.Stock.candidates()` dă filmările propuse, pentru un ecran de alegere (cererea către Mihai și Iustin e în [stare/andrei.md](stare/andrei.md)).
+- **De ce:** Wi-Fi-ul de la eveniment e slab; Pixabay cere arătată sursa; Andrei vrea ca artistul să poată alege filmarea.
+- **Pe cine afectează:** cine pregătește laptopul de demo (o comandă în plus); nimic schimbat în contract sau API.
+- **Ce ai de făcut:** pe Dell, după ce pui `PIXABAY_API_KEY` în `.env`: `python -m multivers_render.rezerva`.
+- **Cum a fost verificat:** `workers/video/clips` 28 de teste, `workers/video/render` 34 (+4 sărite), Remotion 21, cu Pixabay simulat după documentație. Cadre randate cu rândul de autor. Neverificat pe Pixabay real și pe Windows.
+- **Unde e:** `workers/video`; urcat pe branch (`andrei/render`).
+- **Cum se întoarce:** fără cheie și cu `data/stoc` gol, comportamentul e cel dinainte; `credit` gol nu desenează nimic.
+
 ### 2026-12-12T18:05Z · api, contract, web · Mihai
 - La cererea lui Andrei (stare/andrei.md, Pixabay): API-ul păstrează din rezultatul clipului și `source_file` și
   `license` (`WORKER_FIELDS["clip"]`). Worker-ul le trimite doar la filmarea de rezervă, deci autorul filmării ajunge
