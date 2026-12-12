@@ -27,6 +27,8 @@ Pe Windows (RQ nu are `fork`, iar Redis trebuie să fie 6.2 sau mai nou; `script
 rq worker -w rq.worker.SimpleWorker video --url redis://127.0.0.1:6379/0
 ```
 
+**Criptarea fișierelor:** când `packages/pqcrypto` e instalat în mediul API-ului, fișierele din stocare sunt criptate. Instalează-l atunci și în mediul worker-ului (`uv pip install -e packages/pqcrypto`), altfel citirea variantei dă „e criptat, dar multivers_pqcrypto nu e instalat”. API-ul și worker-ul trebuie să pornească din același repo, ca să găsească aceeași cheie principală.
+
 Are nevoie de `node` (22), `ffmpeg` și `ffprobe` în PATH. Pornește worker-ul din repo, ca stocarea locală să găsească `data/obiecte`.
 
 ## Ce face `render_clip`
