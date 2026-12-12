@@ -51,6 +51,7 @@ npx remotion render src/index.ts HookMare out/clip.mp4 --props='{"audioUrl":"htt
 | Bibliotecă | De ce |
 | --- | --- |
 | `remotion`, `@remotion/cli` | randarea compozițiilor React în MP4 |
+| `@remotion/bundler`, `@remotion/renderer` | le folosește worker-ul din `render/` (node/render.mjs), ca să raporteze progresul exact |
 | `@remotion/media-utils` | citește audio-ul, ca hook-ul să pornească pe primul beat |
 | `@remotion/layout-utils` | măsoară textul în browser, ca hook-ul să încapă în zona sigură |
 | `@fontsource/tiktok-sans` | fontul oficial TikTok (licență OFL), cu ș și ț corecte; aspect nativ |
