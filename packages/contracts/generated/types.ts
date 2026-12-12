@@ -384,7 +384,7 @@ export interface RadarVideo {
   channel_subscribers: number | null;
   variant_type: VariantType;
   /**
-   * Potrivirea amprentei Chromaprint.
+   * Cât de sigur e că video-ul e o variantă a piesei, după titlu, durată și descriere.
    */
   match_pct: number;
   views: number;

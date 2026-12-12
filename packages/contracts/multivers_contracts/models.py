@@ -251,7 +251,7 @@ class RadarVideo(Model):
     channel: str
     channel_subscribers: int | None = None
     variant_type: VariantType
-    match_pct: float = Field(ge=0, le=100, description="Potrivirea amprentei Chromaprint.")
+    match_pct: float = Field(ge=0, le=100, description="Cât de sigur e că video-ul e o variantă a piesei, după titlu, durată și descriere.")
     views: int = Field(ge=0)
     found_at: datetime
     status: RadarStatus = RadarStatus.new

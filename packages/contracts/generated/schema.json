@@ -977,7 +977,7 @@
           "$ref": "#/$defs/VariantType"
         },
         "match_pct": {
-          "description": "Potrivirea amprentei Chromaprint.",
+          "description": "Cât de sigur e că video-ul e o variantă a piesei, după titlu, durată și descriere.",
           "maximum": 100,
           "minimum": 0,
           "title": "Match Pct",

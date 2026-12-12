@@ -17,7 +17,7 @@ multivers/
 │   │   ├── remotion/   șabloanele 9:16 (Claude 200$)
 │   │   ├── render/     worker-ul de randare, Spotify Canvas, pachetul ZIP (Claude 20$)
 │   │   └── clips/      tăiere pe ritm, rezerva Pexels (GPT)
-│   └── radar/          Ana (contul 1) · YouTube, Chromaprint, mina de aur
+│   └── radar/          Ana (contul 1) · YouTube, potrivire după metadate, mina de aur
 ├── packages/
 │   ├── contracts/      Mihai · schemele comune și datele de test
 │   └── pqcrypto/       Ana (contul 2) · ML-KEM-768 + X25519, ML-DSA-65
