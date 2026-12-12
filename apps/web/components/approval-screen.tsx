@@ -10,7 +10,7 @@ import { ProgressBar } from "@/components/ui/readout";
 import { ErrorState, Skeleton } from "@/components/ui/state";
 import { useToast } from "@/components/ui/toast";
 import { api, USES_MOCKS } from "@/lib/api";
-import { variantAudio } from "@/lib/demo-audio";
+import { variantStream } from "@/lib/demo-audio";
 import { formatAgo, formatDay, formatTime, plural } from "@/lib/format";
 import { useQuery } from "@/lib/hooks";
 import type { Approval, ApprovalDecision, ApprovalDecisionIn } from "@/lib/types";
@@ -50,12 +50,13 @@ function Review({ approval, onSent }: { approval: Approval; onSent: (approval: A
   const isReady = (variantId: string) => variants.data?.find((v) => v.id === variantId)?.status === "ready";
   const open = approval.items.filter((i) => isReady(i.variant_id) && decisionOf(i.variant_id) === "pending").length;
 
-  const rendering = variants.data ? approval.items.filter((i) => ["queued", "processing"].includes(variants.data!.find((v) => v.id === i.variant_id)?.status ?? "")).length : 0;
+  const rendering = approval.items.filter((i) => ["queued", "processing"].includes(variants.data?.find((v) => v.id === i.variant_id)?.status ?? "")).length;
   const failure = (!track.data && track.error) || (!variants.data && variants.error);
   const hint = () => {
     if (expired) return "Linkul a expirat. Cere unul nou de la label.";
     const until = ` Răspunde până ${formatDay(approval.expires_at).replace(/\.$/, "")}.`;
     if (open > 0) return `Mai ai ${plural(open, "variantă", "variante")} de ascultat.${until}`;
+    if (!answered && variants.data && rendering === 0) return "Variantele nu s-au randat. Cere un link nou de la label.";
     if (!answered) return `Variantele se randează încă. Revino puțin mai târziu.${until}`;
     // Răspunsul se trimite o singură dată, deci spunem ce rămâne pe dinafară.
     if (rendering > 0) return `${plural(rendering, "variantă se randează", "variante se randează")} încă și ${rendering === 1 ? "rămâne" : "rămân"} fără răspuns dacă trimiți acum.${until}`;
@@ -68,7 +69,13 @@ function Review({ approval, onSent }: { approval: Approval; onSent: (approval: A
       .filter((d) => d.decision !== "pending");
     setBusy(true);
     try {
-      onSent(await api.submitApproval(approval.token, { decisions: decisions as [ApprovalDecisionIn, ...ApprovalDecisionIn[]] }));
+      const sent = await api.submitApproval(approval.token, { decisions: decisions as [ApprovalDecisionIn, ...ApprovalDecisionIn[]] }).catch(async (e: unknown) => {
+        // Pe o rețea slabă, răspunsul poate ajunge la server, iar confirmarea să se piardă: întrebăm serverul înainte să spunem că n-a plecat.
+        const now = await api.approval(approval.token).catch(() => null);
+        if (now?.submitted_at) return now;
+        throw e;
+      });
+      onSent(sent);
       preview.stop();
       window.scrollTo({ top: 0 });
     } catch (e) {
@@ -108,14 +115,14 @@ function Review({ approval, onSent }: { approval: Approval; onSent: (approval: A
             <article key={variant_id} className="mv-mrow">
               <button
                 type="button" className="mv-play" aria-label={heard && preview.playing ? `Oprește ${name}` : `Ascultă ${name}`} aria-busy={heard && preview.loading}
-                disabled={!track.data || !isReady(variant_id)} onClick={() => preview.toggle(variant_id, () => variantAudio(track.data!, variant!))}
+                disabled={!track.data || !isReady(variant_id)} onClick={() => preview.toggle(variant_id, () => variantStream(track.data!, variant!))}
               >
                 {heard && preview.loading ? <Icon as={LoaderCircle} spin /> : <Icon as={heard && preview.playing ? Pause : Play} fill />}
               </button>
               <div>
                 <b>{name}</b>
                 <div className="mv-meta">
-                  {!variant ? <span>…</span> : !isReady(variant_id) ? <span>se randează încă</span> : (
+                  {!variant ? <span>…</span> : !isReady(variant_id) ? <span>{variant.status === "failed" ? "randarea a eșuat" : "se randează încă"}</span> : (
                     <>{variant.duration_sec && <span>{formatTime(variant.duration_sec)}</span>}{variant.bpm && <span>{Math.round(variant.bpm)} BPM</span>}</>
                   )}
                 </div>
