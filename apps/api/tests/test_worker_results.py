@@ -161,6 +161,36 @@ def test_exportul_cu_toate_respinse_spune_ce_e_de_facut(empty):
     assert "Regenerează" in r.json()["message"]
 
 
+def test_clipul_editat_dupa_aprobare_nu_pleaca_fara_artist(empty):
+    """Întrebarea lui Iustin (14:35Z): după aprobare, un hook editat face clipul nou; artistul trebuie să-l vadă."""
+    client, ctx, _ = empty
+    tid, v = _ready_variants(client, ctx, ["sped_up"])
+    import json
+    from pathlib import Path
+
+    row = json.loads((Path(__file__).resolve().parents[3] / "packages/contracts/mocks/clips_noapte.json").read_text())[1]
+    clip = Clip.model_validate({**row, "id": "clp_test_1", "track_id": tid, "variant_id": v["sped_up"].id,
+                                "status": "ready", "approval": "approved"})
+    ctx.store.put("clip", clip)
+    _decide(ctx, v["sped_up"], "approved")
+    assert client.post(f"/tracks/{tid}/release/export").status_code == 202
+
+    r = client.patch(f"/clips/{clip.id}", json={"caption_cta": "Text nou, după aprobare"})
+    assert r.status_code == 200, r.text
+    r = client.post(f"/tracks/{tid}/release/export")
+    assert r.status_code == 409 and r.json()["error"] == "not_approved"
+    assert r.json()["message"].startswith("1 clip făcut sau editat după aprobare n-a fost văzut de artist")
+    check = next(c for c in client.get(f"/tracks/{tid}/release").json()["checklist"] if c["key"] == "approval")
+    assert not check["done"] and check["detail"] == "1 / 1 · 1 clip nevăzut de artist"
+
+    # cererea nouă de aprobare: decizia artistului trece și pe clip
+    token = client.post(f"/tracks/{tid}/approval").json()["token"]
+    ctx.store.put("clip", ctx.store.get("clip", clip.id, Clip).model_copy(update={"status": "ready"}))
+    r = client.post(f"/approvals/{token}", json={"decisions": [{"variant_id": v["sped_up"].id, "decision": "approved"}]})
+    assert r.status_code == 200, r.text
+    assert client.post(f"/tracks/{tid}/release/export").status_code == 202
+
+
 # --------------------------------------------------------------------------- fișiere pe bucăți (Range)
 
 
@@ -304,3 +334,15 @@ def test_cors_pentru_reteaua_locala(empty):
     assert ok.headers.get("access-control-allow-origin") == "http://192.168.1.20:3000"
     no = client.get("/health", headers={"Origin": "https://exemplu.ro"})
     assert "access-control-allow-origin" not in no.headers
+
+
+def test_clipurile_demo_gata_au_video_si_miniatura(demo):
+    """Nota Anei (14:45Z): clp_noapte_1 și clp_noapte_3 dădeau 404 la video și miniatură."""
+    client, ctx, _ = demo
+    for cid in ("clp_noapte_1", "clp_noapte_2", "clp_noapte_3"):
+        assert client.get(f"/clips/{cid}/video").status_code == 200, cid
+        assert client.get(f"/clips/{cid}/thumb").status_code == 200, cid
+    from app.seed import restore_demo_media
+
+    assert restore_demo_media(ctx) == 0  # a doua oară nu mai scrie nimic
+

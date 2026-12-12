@@ -384,7 +384,7 @@ export interface RadarVideo {
   channel_subscribers: number | null;
   variant_type: VariantType;
   /**
-   * Cât de sigur e că video-ul e o variantă a piesei, după titlu, durată și descriere.
+   * Cât de sigur e că video-ul e o variantă a piesei, după titlu, durată, descriere și, când e confirmat, după sunet (amprenta audio).
    */
   match_pct: number;
   views: number;

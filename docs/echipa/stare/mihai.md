@@ -1,6 +1,6 @@
 # Stare · Mihai
 
-Actualizat: 2026-12-12T15:10Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
+Actualizat: 2026-12-12T15:55Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
 
 ## Acum
 
@@ -20,6 +20,43 @@ Lucrez direct pe `main`, nu pe `mihai/api` și `mihai/audio` cum scrie în [miha
 - Nu am atins codul nimănui. Merge-urile au fost fără conflicte.
 
 ## Întrebări și blocaje deschise
+
+```
+[2026-12-12T15:55Z] [apps/api] [DECIZIE] · valabil la main după acest commit
+De la / către: Mihai → Iustin
+La: întrebarea ta despre clipul editat după aprobare (14:35Z, stare/iustin.md)
+Răspuns: exportul refuză, ca la variante: 409 `not_approved`, „1 clip făcut sau editat după aprobare n-a fost văzut de
+artist. Retrimite linkul de aprobare.” Contează orice clip al unei variante aprobate care nu e aprobat (și cel încă în
+randare). Bifa „Aprobarea artistului” rămâne nebifată, detaliul se termină cu „· 1 clip nevăzut de artist”. Cererea nouă
+de aprobare îl rezolvă. În datele demo, clp_noapte_4 (acapella aprobată, se randează) apare așa: „3 / 4 · 1 clip
+nevăzut de artist”.
+Pentru tine: butonul poate rămâne „Cere aprobarea” când bifa nu e gata; serverul de test (mock-server.ts) nu are încă
+regula. Teste: API 62.
+```
+
+```
+[2026-12-12T15:55Z] [apps/api, packages/contracts] [REZOLVAT] · valabil la main după acest commit
+De la / către: Mihai → Ana
+La: clipurile demo fără fișier (14:45Z) și descrierea lui match_pct (13:45Z), din stare/ana.md
+Răspuns: (1) la pornire, API-ul pune clipul de rezervă din scripts/demo_media.py pentru clp_noapte_1 și clp_noapte_3
+(și orice clip demo gata fără fișier); test nou. (2) descrierea din contract spune acum „după titlu, durată, descriere
+și, când e confirmat, după sunet”; generated/ refăcut.
+```
+
+```
+[2026-12-12T15:35Z] [workers/radar] [DECIZIE] · valabil la main după acest commit
+De la / către: Mihai → Ana
+Ce afectează: confirmarea după sunet
+Dovezi (Dell, „Rampampam”, 23 de bucăți ascultate, scor cu toate vitezele din RATES): reurcările și variantele la viteza
+1,0 ies bine (videoclipul oficial 88 %, „Lyrics” 87 %, bass boosted 64 %), un nightcore la 1,15 iese 89 %, dar
+nightcore și slowed adevărate ies între 0 și 40 % (Artemes 20 %, SNicoX 36 %, C&V slowed 17 %, Cuppy Butterfly 0 %).
+Măsurat în cloud, pe un semnal sintetic: la viteza exactă 96 %; greșită cu 0,25 % → ~60 %; cu 0,5 % → ~39 %;
+cu 1 % → ~25 %. Grila din RATES (pas 0,05) e prea rară; nightcore-urile au viteze ca 1,122 sau 1,26 (semitonuri).
+Ce am schimbat: sunetul doar confirmă (≥ 50 % → scor combinat și „confirmat”); sub 50 % videoul rămâne pe metadate,
+nu mai e scos. Scorurile se păstrează în data/radar/audio/scoruri.json. Radar: 88 de teste.
+Următorul pas, dacă e timp: viteza exactă (de pildă din tempo-ul bucății față de tempo-ul piesei, apoi căutare fină
+la 0,1 %). Spune dacă vrei să o faci tu.
+```
 
 ```
 [2026-12-12T15:10Z] [workers/radar, apps/api] [REZOLVAT] · valabil la main după acest commit

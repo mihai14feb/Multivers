@@ -20,6 +20,16 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 
 ## Intrări
 
+### 2026-12-12T15:55Z · api, contract · Mihai
+- Exportul pachetului refuză (409 `not_approved`) cât timp o variantă aprobată are un clip pe care artistul nu l-a văzut:
+  editat sau făcut după aprobare, chiar dacă se randează încă. Mesajul: „1 clip făcut sau editat după aprobare n-a fost
+  văzut de artist. Retrimite linkul de aprobare.” Bifa „Aprobarea artistului” rămâne nebifată, cu „· 1 clip nevăzut de
+  artist” în detaliu. Cererea nouă de aprobare îl rezolvă (decizia variantei trece pe clipurile ei).
+- Datele demo: la pornire, API-ul pune clipul de rezervă (scripts/demo_media.py) pentru clipurile demo gata care n-au
+  fișier (clp_noapte_1 și clp_noapte_3 dădeau 404).
+- Contract: doar descrierea lui `RadarVideo.match_pct` (titlu, durată, descriere și, când e confirmat, sunetul);
+  `generated/` refăcut. Nicio formă nu s-a schimbat.
+
 ### 2026-12-12T15:10Z · radar · Mihai
 - O scanare radar nouă înlocuiește lista piesei: videourile pe care nu le mai găsește (de exemplu scoase după sunet) ies
   din `/radar`. Rămân cele la care omul a hotărât ceva (revendicat, partener, ignorat, takedown).

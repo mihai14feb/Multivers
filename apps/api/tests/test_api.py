@@ -115,7 +115,7 @@ def test_release_needs_every_approval_before_export(demo):
     client, _, rec = demo
     release = client.get("/tracks/trk_noapte/release").json()
     assert {i["variant_type"] for i in release["items"]} == {"sped_up", "slowed_reverb", "bass_boost", "acapella"}
-    assert next(c for c in release["checklist"] if c["key"] == "approval")["detail"] == "3 / 4"
+    assert next(c for c in release["checklist"] if c["key"] == "approval")["detail"] == "3 / 4 · 1 clip nevăzut de artist"  # clp_noapte_4, acapella aprobată, se randează încă
     blocked = client.post("/tracks/trk_noapte/release/export")
     assert blocked.status_code == 409
 

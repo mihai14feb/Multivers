@@ -10,7 +10,7 @@ from pathlib import Path
 
 from multivers_contracts import JobResult, RadarScanJob, RadarVideo, report
 
-from .audio import Target, combine, confirm, confirmed_by_audio, rejected_by_audio
+from .audio import Target, combine, confirm, confirmed_by_audio
 from .classify import Classifier
 from .metadata import estimate_pct, reupload_groups, speed
 from .search import QuotaExceeded, Searcher, YouTubeError
@@ -114,9 +114,10 @@ def run(
     top = sorted(kept, key=lambda ct: pct[ct[0].youtube_id], reverse=True)
     targets = [Target(c.youtube_id, c.duration_sec, speed(c.duration_sec, track.duration_sec)) for c, _ in top]
     heard = confirm(targets, track.master_key) if confirm_audio else {}
-    pct = {i: combine(p, heard.get(i)) for i, p in pct.items()}
-    # sunetul are ultimul cuvânt: un video ascultat care nu seamănă cu piesa iese, chiar cu metadate perfecte
-    kept = [(c, t) for c, t in kept if pct[c.youtube_id] >= MIN_PCT and not rejected_by_audio(heard.get(c.youtube_id))]
+    # Sunetul doar confirmă. Amprenta nu recunoaște o variantă adevărată când viteza ei nu e nimerită la ~0,25 %
+    # (la nightcore și slowed se întâmplă des), deci un scor mic nu dovedește că e altă piesă: rămân metadatele.
+    pct = {i: combine(p, heard[i]) if confirmed_by_audio(heard.get(i)) else p for i, p in pct.items()}
+    kept = [(c, t) for c, t in kept if pct[c.youtube_id] >= MIN_PCT]
 
     when = now or datetime.now(UTC)
     videos = [

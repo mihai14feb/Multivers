@@ -53,7 +53,8 @@ Decizia lui Mihai (stare/mihai.md, 14:45Z): radarul confirmă variantele după s
 - 4 descărcări deodată și 60 s pentru toată confirmarea; ce nu e gata până atunci rămâne pe metadate.
 - Viteza estimată din durată alege primele 4 viteze încercate la amprentă.
 - `match_pct = 70 % amprentă + 30 % metadate` pentru videourile ascultate; videourile care ajung sub 30 % se scot.
-- Un video ascultat cu amprenta sub 50 % (`AUDIO_MIN_PCT`) e altă piesă: iese din listă, oricât de bune ar fi metadatele. „Confirmate după sunet” numără doar videourile cu amprenta de cel puțin 50 %. Un video neascultat rămâne pe metadate.
+- Sunetul doar confirmă: un video cu amprenta de cel puțin 50 % (`AUDIO_MIN_PCT`) primește scorul combinat și se numără „confirmat după sunet”. Sub 50 % rămâne pe metadate, fiindcă amprenta pică și la variantele adevărate când viteza nu e nimerită la ~0,25 % (măsurat pe Dell cu „Rampampam”: nightcore și slowed reale între 0 și 40 %).
+- Scorurile după sunet se păstrează în `data/radar/audio/scoruri.json` (pe master și pe `SCORE_VERSION`), ca o scanare nouă să nu le calculeze din nou; pe Windows, o bucată durează 5-10 s.
 - Dacă lipsește yt-dlp sau Chromaprint, masterul nu se poate citi sau descărcarea pică, scanarea se termină normal, pe metadate.
 - Testele nu ating rețeaua: descărcarea e simulată (`tests/conftest.py` o blochează în toate testele, în afară de cele marcate `descarcari`).
 

@@ -1,5 +1,6 @@
 """Datele demo („Noapte pe A2” și restul catalogului), din packages/contracts/mocks."""
 
+import importlib.util
 import json
 from pathlib import Path
 
@@ -9,6 +10,7 @@ from multivers_contracts import (
     Clip,
     GoldmineItem,
     Job,
+    ProcessStatus,
     RadarVideo,
     Release,
     Track,
@@ -79,6 +81,31 @@ def restore_demo_job(ctx: Ctx) -> None:
         report(ctx.redis, mock.id, status=mock.status, progress=mock.progress, step=mock.step)
 
 
+def restore_demo_media(ctx: Ctx) -> int:
+    """Clipurile gata din datele demo au video și miniatură în stocare; fără ele, butonul de redare n-are ce porni.
+
+    Pune clipul de rezervă din scripts/demo_media.py („Clip simulat”) unde fișierul lipsește. Întoarce câte a scris.
+    """
+    if not ctx.settings.seed_demo or not MOCKS.exists():
+        return 0
+    path = MOCKS.parents[2] / "scripts" / "demo_media.py"
+    spec = importlib.util.spec_from_file_location("demo_media", path)
+    if spec is None or spec.loader is None:
+        return 0
+    media = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(media)
+    written = 0
+    for row in _load("clips_noapte.json"):
+        clip = ctx.store.get("clip", row["id"], Clip)
+        if clip is None or clip.status != ProcessStatus.ready:
+            continue
+        for key, data, kind in ((clip.video_key, media.CLIP_MP4, "video/mp4"), (clip.thumb_key, media.THUMB_JPG, "image/jpeg")):
+            if key and not ctx.files.exists(key):
+                ctx.files.put(key, data, kind)
+                written += 1
+    return written
+
+
 def seed_if_empty(ctx: Ctx) -> bool:
     if ctx.settings.seed_demo and ctx.store.is_empty() and MOCKS.exists():
         seed(ctx)
@@ -86,4 +113,4 @@ def seed_if_empty(ctx: Ctx) -> bool:
     return False
 
 
-__all__ = ["seed", "seed_if_empty", "Track"]
+__all__ = ["restore_demo_media", "seed", "seed_if_empty", "Track"]

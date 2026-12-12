@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import hashlib
 import importlib.util
+import json
 import shutil
 import subprocess
 import sys
@@ -23,6 +25,9 @@ WORKERS = 4
 AUDIO_WEIGHT = 0.7
 # sub acest scor după sunet, videoul e altă piesă: iese din listă oricât de bune ar fi titlul și descrierea
 AUDIO_MIN_PCT = 50.0
+SCORES_FILE = "scoruri.json"
+# se schimbă când se schimbă felul în care se calculează scorul, ca scorurile vechi să nu mai fie folosite
+SCORE_VERSION = "v1"
 AUDIO_DIR = Path("data/radar/audio")
 EXTS = (".m4a", ".webm", ".opus", ".mp3", ".ogg", ".wav")
 
@@ -144,26 +149,43 @@ def confirm(
     except Exception:
         return {}
     folder = folder or audio_dir()
-    # Ce e deja descărcat se ascultă mereu (durează o clipă); din rest se descarcă cel mult MAX_VIDEOS.
+    # Un scor calculat o dată nu se mai calculează: pe Windows, amprentele unei bucăți durează 5-10 s.
+    tag = f"{SCORE_VERSION}:{hashlib.sha1(','.join(map(str, reference)).encode()).hexdigest()[:12]}"
+    known = load_scores(folder)
+    out = {t.youtube_id: known[k] for t in targets if (k := f"{t.youtube_id}:{tag}") in known}
+    todo = [t for t in targets if t.youtube_id not in out]
+    # Din rest: ce e deja descărcat se ascultă mereu; se descarcă cel mult MAX_VIDEOS noi.
     # Așa fiecare scanare mai ascultă zece videouri noi, până le aude pe toate.
-    ready = [t for t in targets if cached_clip(folder, t.youtube_id)]
-    fresh = [t for t in targets if not cached_clip(folder, t.youtube_id)][:MAX_VIDEOS]
+    ready = [t for t in todo if cached_clip(folder, t.youtube_id)]
+    fresh = [t for t in todo if not cached_clip(folder, t.youtube_id)][:MAX_VIDEOS]
     pool = ThreadPoolExecutor(max_workers=WORKERS)
     jobs = {pool.submit(confirm_one, t, reference, folder, deadline, fetch): t.youtube_id for t in ready + fresh}
     done, _ = wait(jobs, timeout=max(0.0, deadline - time.monotonic()))
     pool.shutdown(wait=False, cancel_futures=True)
-    return {jobs[f]: r for f in done if not f.exception() and (r := f.result()) is not None}
+    new = {jobs[f]: r for f in done if not f.exception() and (r := f.result()) is not None}
+    if new:
+        save_scores(folder, {**known, **{f"{i}:{tag}": r for i, r in new.items()}})
+    return {**out, **new}
+
+
+def load_scores(folder: Path) -> dict[str, float]:
+    try:
+        return json.loads((folder / SCORES_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def save_scores(folder: Path, scores: dict[str, float]) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    tmp = folder / f"{SCORES_FILE}.tmp"
+    tmp.write_text(json.dumps(scores), encoding="utf-8")
+    tmp.replace(folder / SCORES_FILE)
 
 
 def combine(meta_pct: float, audio_pct: float | None) -> float:
     if audio_pct is None:
         return meta_pct
     return round(AUDIO_WEIGHT * audio_pct + (1 - AUDIO_WEIGHT) * meta_pct, 1)
-
-
-def rejected_by_audio(audio_pct: float | None) -> bool:
-    """Sunetul a fost ascultat și nu seamănă cu piesa."""
-    return audio_pct is not None and audio_pct < AUDIO_MIN_PCT
 
 
 def confirmed_by_audio(audio_pct: float | None) -> bool:

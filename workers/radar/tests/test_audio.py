@@ -153,12 +153,11 @@ def test_doar_primele_zece_videouri(piese, tmp_path):
 
 
 def test_pragul_dupa_sunet():
-    from multivers_radar.audio import AUDIO_MIN_PCT, confirmed_by_audio, rejected_by_audio
+    from multivers_radar.audio import AUDIO_MIN_PCT, confirmed_by_audio
 
     assert AUDIO_MIN_PCT == 50.0
-    assert rejected_by_audio(0.0) and rejected_by_audio(49.9) and not rejected_by_audio(50.0)
     assert confirmed_by_audio(50.0) and not confirmed_by_audio(49.9)
-    assert not rejected_by_audio(None) and not confirmed_by_audio(None)  # neascultat: decid metadatele
+    assert not confirmed_by_audio(None)  # neascultat: decid metadatele
 
 
 def test_yt_dlp_primeste_node_cand_nu_are_deno(monkeypatch):
@@ -200,4 +199,21 @@ def test_bucata_rupta_se_sterge_ca_sa_fie_luata_din_nou(tmp_path):
     broken.write_bytes(b"nu e sunet")
     out = audio.confirm_one(Target("rupt", 72, 1.0), [1, 2, 3], tmp_path, time.monotonic() + 30, lambda *a: None)
     assert out is None and not broken.exists()
+
+
+@needs_chromaprint
+def test_scorul_calculat_o_data_nu_se_mai_calculeaza(piese, tmp_path, monkeypatch):
+    reference = fingerprint(piese / "master.wav", 0, None)
+    fetch = fake_fetch({"sped": piese / "sped.wav"})
+    first = confirm([Target("sped", 32, 1.25)], "", fetch=fetch, reference=reference, folder=tmp_path)
+    assert first["sped"] >= 85 and (tmp_path / audio.SCORES_FILE).exists()
+
+    def boom(*a, **k):
+        raise AssertionError("nu trebuia calculat din nou")
+
+    monkeypatch.setattr(audio, "match_pct", boom)
+    again = confirm([Target("sped", 32, 1.25)], "", fetch=boom, reference=reference, folder=tmp_path)
+    assert again == first
+    other = confirm([Target("sped", 32, 1.25)], "", fetch=boom, reference=reference[:-50], folder=tmp_path, budget_sec=1)
+    assert other == {}  # alt master: scorul vechi nu se folosește
 

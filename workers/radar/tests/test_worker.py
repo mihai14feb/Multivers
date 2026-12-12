@@ -165,7 +165,7 @@ def test_normalizarea_titlului():
     assert worker.norm("Neon pe Dâmbovița!") == "neon pe dambovita"
 
 
-def test_sunetul_confirma_sau_scoate_variantele(monkeypatch):
+def test_sunetul_confirma_variantele(monkeypatch):
     track = TRACK.model_copy(update={"duration_sec": 160.0})
     cands = [cand(1, "Noapte pe A2 sped up", 1000, "a"), cand(3, "Noapte pe A2 slowed + reverb", 300, "c")]
     for c, sec in zip(cands, (128, 200)):
@@ -180,14 +180,18 @@ def test_sunetul_confirma_sau_scoate_variantele(monkeypatch):
     monkeypatch.setattr(worker, "confirm", fake_confirm)
     redis = FakeRedis()
     out = worker.run("job_7", RadarScanJob(track=track), redis, FakeSearcher(cands), Classifier(client=None))
-    assert [(v.youtube_id, v.match_pct) for v in out] == [("vid1", 89.3)]
+    # vid1 seamănă după sunet: scorul crește; vid3 nu e confirmat și rămâne pe metadate
+    assert [(v.youtube_id, v.match_pct) for v in out] == [("vid1", 89.3), ("vid3", 69.0)]
     assert seen["key"] == track.master_key
     assert seen["targets"] == [("vid1", 1.25), ("vid3", 0.8)]
     assert "1 confirmate după sunet" in parse_state(redis.hashes["job:job_7"])["step"]
 
 
-def test_sunetul_infirma_chiar_si_metadatele_perfecte(monkeypatch):
-    """100 % din metadate și 0 % după sunet dădea fix 30 %, cât pragul, și videoul rămânea în listă."""
+def test_sunetul_slab_nu_confirma_si_nu_strica_metadatele(monkeypatch):
+    """100 % din metadate și 0 % după sunet dădea fix 30 % și se număra „confirmat după sunet”.
+
+    Acum nu se mai numără, iar videoul rămâne pe metadate: amprenta pică și la nightcore adevărat
+    când viteza nu e nimerită exact, deci un scor mic nu dovedește că e altă piesă."""
     track = TRACK.model_copy(update={"duration_sec": 160.0})
     cands = [cand(1, "Noapte pe A2 sped up", 1000, "a"), cand(3, "Noapte pe A2 slowed + reverb", 300, "c")]
     for c, sec in zip(cands, (128, 200)):
@@ -196,7 +200,7 @@ def test_sunetul_infirma_chiar_si_metadatele_perfecte(monkeypatch):
     monkeypatch.setattr(worker, "confirm", lambda targets, key: {"vid1": 0.0, "vid3": 49.9})
     redis = FakeRedis()
     out = worker.run("job_8", RadarScanJob(track=track), redis, FakeSearcher(cands), Classifier(client=None))
-    assert out == []
+    assert {v.youtube_id: v.match_pct for v in out} == {"vid1": 100.0, "vid3": 100.0}
     assert "confirmate după sunet" not in parse_state(redis.hashes["job:job_8"])["step"]
 
 
