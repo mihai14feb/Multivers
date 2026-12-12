@@ -68,12 +68,14 @@ apps/web/
 │   ├── ui/             componentele comune: butoane, player, clip 9:16, câmpuri
 │   ├── shell/          cadrul: fundalul, bara de sus cu căutare, meniul, lumina de sub cursor
 │   ├── track/          Variante, Clipuri, Lansare
+│   ├── radar/          lista, revendicarea în grup și panoul „Dovada”
 │   └── *-screen.tsx    câte un fișier pentru celelalte ecrane
 ├── lib/
 │   ├── types.ts        tipurile din packages/contracts, fără nimic în plus
 │   ├── api.ts          clientul API
 │   ├── hooks.ts        cereri, reîmprospătare, progres prin SSE
 │   ├── motion.ts       volumul piesei și culorile pentru sculptura sonoră
+│   ├── radar.ts        ce e confirmat, ce e candidat, filtrele și cifrele din Radar
 │   ├── overview.ts     cifrele de pe Acasă, din listele API-ului
 │   ├── mock-server.ts  regulile serverului de test
 │   ├── demo-audio.ts   piesa demo, compusă din cod
@@ -83,7 +85,8 @@ apps/web/
     ├── multivers.css   componentele din design system, neatinse
     ├── studio.css      stratul Studio din canvas
     ├── app.css         ajustările noastre
-    ├── bento.css       cadrul, cardurile, textura și mișcarea; se încarcă ultimul
+    ├── bento.css       cadrul, cardurile, textura și mișcarea
+    ├── radar.css, evidence.css, goldmine.css   Radarul, panoul „Dovada”, Mina de aur; se încarcă ultimele
     └── fonts/          Sora, pentru titluri și cifre mari (licență OFL), servit local, fără bibliotecă nouă
 ```
 
@@ -97,6 +100,15 @@ apps/web/
 - În lista de variante, barele arată durata reală față de cea mai lungă variantă; basul le îngroașă, reverbul le lasă o coadă.
 - Lățimile se judecă după zona ecranului (`@container ecran`), nu după fereastră.
 - Cu „reducere mișcare” pornită în sistem, totul stă pe loc.
+
+## Radarul: ce intră în cifre
+
+- Regula stă într-un singur loc, `lib/radar.ts`: `isConfirmed` (amprenta audio de la 40 % în sus sau al doilea ascultător), `isCandidate` (neascultat încă). „Confirmat” scrie doar lângă cifre făcute cu `confirmedVariants`; reîncărcările originalului și candidații apar separat.
+- Ecranul: `radar-screen.tsx` (cifrele și acțiunile), `radar/video-list.tsx` (filtre și listă), `radar/claim-all.tsx` (revendicarea în grup), `radar/evidence.tsx` (panoul „Dovada”: cât seamănă sunetul, bucata din video lângă original).
+- Lista adaugă câte 50 de rânduri pe măsură ce derulezi, iar un rând neschimbat nu se redesenează la reîmprospătare (la 10 s).
+- „Revendică cele N confirmate” ia doar videourile confirmate din lista filtrată, câte 6 deodată. Unul care pică rămâne „De verificat”, celelalte merg mai departe.
+- Violetul (`--proof`) înseamnă confirmat după sunet. Verdele rămâne pentru acțiunea principală, chihlimbarul pentru neoficial.
+- Date reale fără cheie YouTube: `python scripts/radar_date_reale.py`. Bucățile audio și masterul sunt doar pe laptopul de demo.
 
 ## Biblioteci
 
