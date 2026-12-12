@@ -31,3 +31,7 @@ __pycache__/
 .idea/
 .vscode/
 *.log
+
+# unelte descărcate local (Redis, MinIO pe Windows)
+.tools/
+scripts/windows/porneste.log
