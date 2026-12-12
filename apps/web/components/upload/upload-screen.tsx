@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Clapperboard, FileAudio, Layers, LockKeyhole, Route, Trash2, Upload, WandSparkles } from "lucide-react";
+import { ChevronDown, Clapperboard, FileAudio, Layers, LockKeyhole, Radar, Route, Trash2, Upload, WandSparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { PageHead } from "@/components/shell/page-head";
@@ -60,7 +60,9 @@ export function UploadScreen() {
   const artistName = artist ?? tracks.data?.[0]?.track.artist ?? "";
   const code = normalizeIsrc(isrc);
   const isrcError = isrc.trim() && !code ? "Forma corectă: RO-A12-26-00417." : null;
-  const ready = master && title.trim() && artistName.trim() && !isrcError && types.length > 0;
+  // Fără variante bifate, piesa doar se adaugă: o vezi în Radar și în Mina de aur.
+  const ready = master && title.trim() && artistName.trim() && !isrcError;
+  const onlyTrack = types.length === 0;
 
   const choose = async (file: File) => {
     picked.current++;
@@ -103,6 +105,12 @@ export function UploadScreen() {
         setBusy("Încărcăm clipurile artistului");
         await api.uploadFootage(id, footage);
         created.current.footageSent = true;
+      }
+      if (onlyTrack) {
+        setBusy("Pornim radarul");
+        await api.scanRadar(id).catch((e: Error) => toast({ tone: "error", title: "Radarul nu a pornit", text: e.message }));
+        router.push(`/radar?piesa=${id}`);
+        return;
       }
       setBusy("Pornim generarea");
       await api.startVariants(id, {
@@ -178,11 +186,11 @@ export function UploadScreen() {
       <Hero className="bt-hero--generate" label="Generează">
         <Sculpture trackId={master?.file.name ?? "trk_noapte"} />
         <div>
-          <h2 className="bt-hero__title" role="status">{busy ?? (master ? `${plural(count, "variantă", "variante")}${clips ? ` și ${plural(count, "clip", "clipuri")}` : ""}` : "Alege masterul")}</h2>
-          <p className="bt-hero__tag">{master ? "Vezi progresul live pe pagina piesei." : "Generarea durează câteva minute, în funcție de piesă."}</p>
+          <h2 className="bt-hero__title" role="status">{busy ?? (!master ? "Alege masterul" : onlyTrack ? "Doar piesa, fără variante" : `${plural(count, "variantă", "variante")}${clips ? ` și ${plural(count, "clip", "clipuri")}` : ""}`)}</h2>
+          <p className="bt-hero__tag">{!master ? "Generarea durează câteva minute, în funcție de piesă." : onlyTrack ? "O adăugăm și pornim radarul pe YouTube. Variantele le poți genera mai târziu." : "Vezi progresul live pe pagina piesei."}</p>
         </div>
         <div className="mv-row">
-          <Button type="submit" variant="primary" icon={WandSparkles} busy={busy !== null} disabled={!ready}>Generează variantele</Button>
+          <Button type="submit" variant="primary" icon={onlyTrack ? Radar : WandSparkles} busy={busy !== null} disabled={!ready}>{onlyTrack ? "Adaugă piesa și scanează" : "Generează variantele"}</Button>
           <ButtonLink variant="ghost" href="/piese">Anulează încărcarea</ButtonLink>
         </div>
       </Hero>
