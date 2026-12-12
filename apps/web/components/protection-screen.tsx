@@ -149,9 +149,8 @@ function CloneDetail({ clone, report, onReport }: { clone: Clone; report: Protec
     <section className="bt-card mv-detail" aria-label="Clona selectată">
       <div>
         <h2 className="mv-h2 mv-h2--clone">{clone.title}</h2>
-        <p className="mv-sub">{clone.channel}</p>
+        <div className="mv-clonehead"><p className="mv-sub">{clone.channel}</p>{status !== "rezolvat" && <ChipGroup label="Cine semnează" options={SIGNERS} value={by} onChange={setBy} />}</div>
       </div>
-      {status !== "rezolvat" && <ChipGroup label="Cine semnează" options={SIGNERS} value={by} onChange={setBy} />}
       <div className="mv-stack" style={{ gap: "var(--space-2)" }}>
         {status === "trimis" && d
           ? <Button variant="primary" block icon={BadgeCheck} busy={busy === "rezolvat"} disabled={busy !== null} onClick={() => void decide("rezolvat")}>Marchează: {FINAL[d.action].toLowerCase()}</Button>

@@ -3,7 +3,7 @@
 import { Disc, House, Plus, Radar, Send, Settings2, ShieldCheck, Shuffle, TrendingUp, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
 import { Cover } from "@/components/ui/cover";
 import { Icon } from "@/components/ui/icon";
 import { USES_MOCKS } from "@/lib/api";
@@ -47,6 +47,15 @@ export function Side({ tracks }: { tracks: TrackListItem[] | undefined }) {
   const protection = useQuery("protectie", loadProtection, 30_000);
   const clones = protection.data?.clones?.filter((c) => c.verdict === "clona" && statusOf(c) === "nou").length;
   const rect = (el: HTMLElement): CSSProperties => ({ transform: `translate(${el.offsetLeft}px, ${el.offsetTop}px)`, width: el.offsetWidth, height: el.offsetHeight });
+  const flash = (e: PointerEvent<HTMLElement>) => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>(".bt-nav");
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty("--cx", `${e.clientX - r.left}px`);
+    el.classList.remove("is-flash");
+    void el.offsetWidth;
+    el.classList.add("is-flash");
+  };
   const track = (e: MouseEvent) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>(".bt-nav");
     if (!el) return setHover(null);
@@ -78,7 +87,7 @@ export function Side({ tracks }: { tracks: TrackListItem[] | undefined }) {
   );
 
   return (
-    <nav ref={nav} className={`bt-side${mark ? " has-mark" : ""}`} aria-label="Meniu principal" onMouseMove={track} onMouseLeave={() => setHover(null)}>
+    <nav ref={nav} className={`bt-side${mark ? " has-mark" : ""}`} aria-label="Meniu principal" onMouseMove={track} onMouseLeave={() => setHover(null)} onPointerDown={flash}>
       <span className={`bt-side__hover${hover ? " is-on" : ""}`} style={hover ?? undefined} aria-hidden />
       {mark && <span className="bt-side__mark" style={mark} aria-hidden><i key={pathname} /></span>}
       <p className="bt-side__label">General</p>
