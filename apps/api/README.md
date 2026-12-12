@@ -32,7 +32,7 @@ apps/api/app/
 ├── routers/        tracks.py, items.py (variante, clipuri, job-uri, fișiere), insights.py
 ├── services/
 │   ├── jobs.py     job-uri: înregistrare, cozi RQ, aplicarea rezultatelor
-│   ├── claude.py   hook-uri RO/EN/ES, descriere, șablon (JSON forțat prin tool)
+│   ├── claude.py   hook-uri RO/EN/ES, descriere, șablon (JSON pe schemă)
 │   ├── files.py    fișierele, prin helperul comun din contract
 │   ├── signing.py  ML-DSA-65 prin multivers_pqcrypto
 │   └── music.py    compatibilitatea pentru mashup (tempo, roata Camelot)
