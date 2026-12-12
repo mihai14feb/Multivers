@@ -30,6 +30,25 @@ if (Test-Path (Join-Path $Aici "remotion\.remotion")) {
     if ($cod -ge 8) { Atentie "Copierea browserului Remotion a avut erori." } else { Ok "Browserul Remotion e copiat." }
 }
 
+$ff = Join-Path $Aici "ffmpeg-full.zip"
+if (Test-Path $ff) {
+    Pas "Pun ffmpeg cu Chromaprint în .tools\ffmpeg (câteva minute)"
+    $tools = Join-Path $Repo ".tools"
+    $tmp = Join-Path $tools "ffmpeg-full-tmp"
+    if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+    Expand-Archive -Path $ff -DestinationPath $tmp -Force
+    $bin = Get-ChildItem $tmp -Directory | Select-Object -First 1
+    $vechi = Join-Path $tools "ffmpeg"
+    if (Test-Path $vechi) {
+        $arhiva = Join-Path $tools "ffmpeg-essentials"
+        if (Test-Path $arhiva) { Remove-Item $arhiva -Recurse -Force }
+        Rename-Item $vechi "ffmpeg-essentials"
+    }
+    Move-Item $bin.FullName $vechi
+    Remove-Item $tmp -Recurse -Force
+    Ok "ffmpeg cu Chromaprint e în .tools\ffmpeg (cel vechi e în .tools\ffmpeg-essentials)."
+}
+
 Pas "Copiez pachetele Python pe laptop și pornesc instalarea fără internet"
 $roti = Join-Path $Repo ".tools\roti"
 $cod = LaVedere { robocopy (Join-Path $Aici "roti") $roti /E /NFL /NDL /NJH /NP /R:2 /W:2 }

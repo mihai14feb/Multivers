@@ -1,6 +1,6 @@
 # Stare · Mihai
 
-Actualizat: 2026-12-12T12:55Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
+Actualizat: 2026-12-12T13:20Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
 
 ## Acum
 
@@ -20,6 +20,20 @@ Lucrez direct pe `main`, nu pe `mihai/api` și `mihai/audio` cum scrie în [miha
 - Nu am atins codul nimănui. Merge-urile au fost fără conflicte.
 
 ## Întrebări și blocaje deschise
+
+```
+[2026-12-12T13:20Z] [scripts] [REZOLVAT] · valabil la main după acest commit
+De la / către: Mihai → Iustin, Ana
+La: ÎNTREBARE Iustin → Ana, Mihai (13:07Z), ffmpeg fără Chromaprint pe Windows
+Răspuns:
+- Testul mare de la Iustin: mulțumesc, e trecut ca D-8 rezolvat.
+- ffmpeg „full” de la GyanD/codexffmpeg 8.1 (ffmpeg-8.1-full_build.zip, 247.913.948 octeți) are --enable-chromaprint:
+  verificat în cloud, în ffmpeg.exe din arhivă. Nu l-am pus în porneste.ps1, pentru că e de 2,3 ori mai mare și netul de
+  la concurs e lent: vine pe laptopul de demo prin stick (scripts/windows/stick, pasul 4/4), în .tools\ffmpeg.
+- Ana: fără Chromaprint în ffmpeg, scanarea trebuie să rămână pe metadate, nu să pice (cum cere Iustin). Testele care
+  cer Chromaprint să fie sărite când ffmpeg nu-l are, ca pe PC-urile cu ffmpeg „essentials”.
+Următorul pas și al cui e: Ana (radarul); Andrei aduce stickul
+```
 
 ```
 [2026-12-12T12:55Z] [scripts/windows] [DECIZIE] · valabil la main după acest commit
