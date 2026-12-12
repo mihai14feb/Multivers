@@ -24,10 +24,11 @@ python infra/demo/bucla.py repara psp_…        # pune originalele la loc
 python infra/demo/bucla.py verifica data/lansari/rel_noapte/psp_….json
 ```
 
-- Paginile pentru telefon sunt pe portul 3000 al laptopului (`--port` îl schimbă), la adresa din rețeaua locală. Telefonul trebuie să fie în același Wi-Fi.
+- Paginile pentru telefon sunt pe portul 3001 al laptopului (`--port` îl schimbă), la adresa din rețeaua locală. Telefonul trebuie să fie în același Wi-Fi. Portul 3000 rămâne al interfeței.
+- Cu `--web http://<laptop>:3000`, codul QR de aprobare duce la pagina de aprobare din interfață (`apps/web`), nu la cea din acest script.
 - Pagina de aprobare trimite răspunsul la API prin acest server, deci telefonul nu are nevoie de portul 8000.
 - Rezultatul stă în `data/lansari/{release_id}/`: `pachet.zip`, pașapoartele `.json` și copiile audio verificate.
-- `http://<laptop>:3000/` arată toate codurile QR, pentru ecranul mare.
+- `http://<laptop>:3001/` arată toate codurile QR, pentru ecranul mare.
 
 ## Biblioteci
 

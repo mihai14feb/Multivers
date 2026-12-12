@@ -107,7 +107,7 @@ def cerere(track_id: str) -> str:
     return views.most_common(1)[0][0]
 
 
-def bucla(track_id: str, base: str) -> Path:
+def bucla(track_id: str, base: str, web: str | None = None) -> Path:
     pas(1, "Radarul caută variantele neoficiale")
     asteapta([api("POST", f"/tracks/{track_id}/radar/scan")["id"]])
     vt = cerere(track_id)
@@ -121,7 +121,7 @@ def bucla(track_id: str, base: str) -> Path:
 
     pas(3, "Artistul aprobă de pe telefon (semnătură ML-DSA-65)")
     token = api("POST", f"/tracks/{track_id}/approval")["token"]
-    qr_terminal(f"{base}/aprobare/{token}")
+    qr_terminal(f"{web or base}/aprobare/{token}")
     while not (approval := api("GET", f"/approvals/{token}")).get("submitted_at"):
         time.sleep(1)
     message = mesaj_aprobare(approval)
@@ -297,7 +297,8 @@ def main() -> int:
     ap.add_argument("tinta", nargs="?", help="pentru verifica: fișierul .json; pentru strica/repara: id-ul psp_…")
     ap.add_argument("--piesa", default="trk_noapte")
     ap.add_argument("--api", default=API)
-    ap.add_argument("--port", type=int, default=3000)
+    ap.add_argument("--port", type=int, default=3001)
+    ap.add_argument("--web", help="adresa interfeței (de exemplu http://192.168.1.5:3000): aprobarea se face pe pagina ei")
     ap.add_argument("--ce", choices=["pasaport", "audio"], default="pasaport")
     a = ap.parse_args()
     API = a.api.rstrip("/")
@@ -316,7 +317,7 @@ def main() -> int:
         print(f"Paginile pentru telefon: {base}  (același Wi-Fi)")
         if a.comanda == "ruleaza":
             start = time.time()
-            bucla(a.piesa, base)
+            bucla(a.piesa, base, a.web.rstrip("/") if a.web else None)
             print(f"\nBucla completă în {time.time() - start:.0f} s. Serverul rămâne pornit pentru scanare; Ctrl+C oprește.")
         while True:
             time.sleep(3600)

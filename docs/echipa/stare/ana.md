@@ -1,6 +1,6 @@
 # Stare · Ana
 
-Actualizat: 2026-12-12T11:15Z · de agentul Claude al Anei. Ana a confirmat cele trei schimbări (11:00Z); sunt pe ana/radar și ana/securitate, cu pull request.
+Actualizat: 2026-12-12T11:45Z · de agentul Claude al Anei. Ana a confirmat cele trei schimbări (11:00Z); sunt pe ana/radar și ana/securitate, cu pull request.
 
 ## Acum
 
@@ -8,10 +8,12 @@ Actualizat: 2026-12-12T11:15Z · de agentul Claude al Anei. Ana a confirmat cele
 | --- | --- | --- | --- | --- |
 | Radarul: rezultatele salvate și după titlu, id-ul din piesă + video | În verificare | urcat pe branch, pull request deschis | `ana/radar` | merge (Mihai) |
 | Interfața în Docker (`infra`): `packages/contracts` copiat, `NEXT_PUBLIC_API_URL=http://api:8000` | În verificare | urcat pe branch, pull request deschis | `ana/securitate` | merge (Mihai) |
-| Pașaportul piesei (certificat semnat + QR) și bucla demo | În lucru | local, neurcat | `ana/pasaport` | Ana hotărăște când urcă |
+| Pașaportul variantei (certificat ML-DSA-65 + QR) și bucla demo radar → lansare (`infra/demo/bucla.py`) | În verificare | urcat pe branch, pull request deschis | `ana/pasaport` | merge (Mihai) |
 
 ## Ating sau am nevoie de zona altcuiva
-- Nimic acum.
+- `infra/demo/bucla.py` doar cheamă API-ul (radar, variante, aprobare, export, audio); nu modifică nimic din `apps/api`.
+- Verificarea aprobării refă mesajul semnat ca `approval_message` din `apps/api/app/domain.py`. Dacă Mihai îl schimbă, pașapoartele nu se mai emit: mă anunță, sau îl mută în contract.
+- Pagina de aprobare a scriptului e pe portul 3001; cu `--web http://<laptop>:3000` codul QR duce la pagina lui Iustin.
 
 ## Întrebări și blocaje deschise
 
@@ -63,4 +65,7 @@ Următorul pas și al cui e: Mihai (merge)
 - Verificat: testele radar și pqcrypto, în cloud (Linux, Python 3.12); handshake-ul X25519MLKEM768 prin Caddy.
 - Neverificat: nimic din ale Anei pe Windows după merge.
 - Decizie Ana: radarul nu descarcă audio de pe YouTube (termenii YouTube); potrivirea e doar după metadate.
-- Există doar local, neurcat: `ana/pasaport`.
+- Pașaportul și bucla demo: `ana/pasaport` (din `ana/radar` + `ana/securitate` + `main` `66a406e`), cu pull request.
+- Verificat (Linux, Python 3.12): `scripts/teste.py`: contract 38, pqcrypto 67 (26 noi pentru pașaport), api 56, radar 66 trec. Bucla cap-coadă cu API, Redis, radarul real și worker-ul simulat pe gpu, audio, video; aprobarea dată din Chromium cu profil de iPhone; pașaportul se verifică, apoi pică după `strica` (pașaport sau audio) și trece iar după `repara`.
+- Neverificat: pe Windows; pe un telefon real în Wi-Fi; cu worker-ul audio real.
+- Limită: doar variantele cu fișier audio primesc pașaport. În datele demo, doar Sped Up (refăcută de buclă) are audio.
