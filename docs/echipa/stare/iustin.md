@@ -1,6 +1,6 @@
 # Stare · Iustin
 
-Actualizat: 2026-12-12T13:07Z · de agentul Claude al lui Iustin, cu ce a rulat în această sesiune.
+Actualizat: 2026-12-12T13:27Z · de agentul Claude al lui Iustin, cu ce a rulat în această sesiune.
 
 ## Acum
 
@@ -12,7 +12,8 @@ Actualizat: 2026-12-12T13:07Z · de agentul Claude al lui Iustin, cu ce a rulat 
 | Interfața cu API-ul real, pe Windows | Gata | verificată pe PC-ul lui Iustin | — | — |
 | Testul mare (`D-8`), cu toate worker-ele reale; separarea fără model | Gata | „Totul merge.”, 3 min 48 s | — | — |
 | Separarea pistelor cu model, pe placa video | De făcut | vreo 3 GB de descărcat; nu mai e nevoie pentru demo, care se face pe laptopul lui Mihai | — | doar pe o conexiune rapidă |
-| Pagina de aprobare pe un telefon adevărat | De făcut | linkul din codul QR merge în Chrome, în fereastră de telefon | — | Iustin, cu telefonul în aceeași rețea |
+| Pagina de aprobare pe un telefon adevărat | Gata | verificată de Iustin: codul QR, sunetul, răspunsul semnat, apărut singur pe desktop | — | — |
+| Tabelele pe laptopuri mici (1280 și 1366 px); textul pentru variantele respinse | În verificare | urcat pe branch (a5cedc0) | `iustin/web` | pull request, apoi merge (Mihai) |
 
 ## Ating sau am nevoie de zona altcuiva
 
@@ -31,18 +32,17 @@ De știut pentru demo (timpii sunt de pe PC-ul lui Iustin; pe laptopul lui Mihai
 - Fără filmarea artistului, fundalul clipului e aproape negru. Cu filmare arată bine, deci la demo adăugați un MP4 la încărcare.
 - Fără YOUTUBE_API_KEY, radarul merge doar pe titlurile cu rezultate salvate. Pe o piesă cu alt titlu, scanarea automată eșuează cu „Lipsește YOUTUBE_API_KEY”.
 Dovezi: rulat pe PC-ul lui Iustin (vezi „Predare”)
-Următorul pas și al cui e: Iustin, testul pe telefon
+Următorul pas și al cui e: Iustin, o piesă și o filmare adevărate
 ```
 
 ```
-[2026-12-12T13:07Z] [workers/radar, scripts] [ÎNTREBARE] · valabil la main fcaff65
-De la / către: Iustin → Ana, Mihai
-La: decizia lui Mihai despre amprenta Chromaprint în radar ([2026-12-12T14:45Z], stare/mihai.md)
-Ce afectează: amprenta audio pe Windows, deci și pe laptopul de demo
-Dovezi: ffmpeg-ul pus de porneste.cmd (8.1 essentials, gyan.dev) nu are Chromaprint. 6 din 66 de teste pică în workers/radar/tests/test_match.py: „Nu pot calcula amprenta pentru piesa.wav: Unrecognized option 'fp_format'”.
-Ce cer, exact: porneste.ps1 și stick-ul să pună un ffmpeg cu Chromaprint (de verificat dacă versiunea „full” de la gyan.dev îl are) sau radarul să folosească fpcalc? Iar fără Chromaprint, scanarea să rămână pe metadate, nu să pice.
-Până atunci: radarul potrivește după metadate și merge
-Următorul pas și al cui e: Ana (radarul), Mihai (porneste.ps1)
+[2026-12-12T13:27Z] [apps/api] [ÎNTREBARE] · valabil la main 201573e
+De la / către: Iustin → Mihai
+Ce afectează: pasul 5 din demo, dacă artistul respinge măcar o variantă
+Dovezi: la testul de pe telefon, Iustin a aprobat două variante și a respins două. export_release din apps/api/app/domain.py cere ca toate să fie aprobate (409 not_approved), deci nici cele două aprobate nu pot pleca. build_release le pune în pachet și pe cele respinse.
+Ce cer, exact: variantele respinse să iasă din pachet, iar exportul să ceară doar să nu mai fie niciuna în așteptare și cel puțin una aprobată? Interfața merge fără altă schimbare dacă build_release nu le mai întoarce.
+Până atunci: pagina de lansare spune câte sunt respinse și ce e de făcut; la demo, artistul aprobă tot
+Următorul pas și al cui e: Mihai
 ```
 
 ```
@@ -87,9 +87,10 @@ Următorul pas și al cui e: Ana
   - web: 32 de teste, typecheck; `next build` la `6acbc28`, aceeași interfață;
   - `multivers_render.preflight --pregateste --randare`: totul în regulă, cu Chrome-ul instalat;
   - `verifica_complet.py` cu `--reale radar`, `--reale video,radar` și `--reale toate`: trece de fiecare dată;
+  - la `a5cedc0`: cele nouă ecrane la 1280 și 1366 px, plus lansarea și la 1440, 1536 și 1920 px, fără coloane tăiate; `next build`;
   - interfața cu API-ul real (`NEXT_PUBLIC_API_URL=/api`), în Chrome: toate cele zece ecrane din meniu și din piesă, apoi drumul întreg de mai sus.
-- Neverificat: separarea pistelor cu model (nici pe placă video, nici pe procesor); mashup-ul real; `workere-reale.ps1` (pașii lui i-am rulat de mână) și instalarea de pe stick; un telefon adevărat; Safari pe iPhone; Docker; o piesă adevărată (masterul de probă e sintetic).
+- Neverificat: separarea pistelor cu model (nici pe placă video, nici pe procesor); mashup-ul real; `workere-reale.ps1` (pașii lui i-am rulat de mână) și instalarea de pe stick; Safari pe iPhone; Docker; o piesă adevărată (masterul de probă e sintetic).
 - Rămas de făcut: rândurile „De făcut” de mai sus.
 - Riscuri: internetul lent (9 KB/s pe Wi-Fi-ul evenimentului, cam 100 KB/s pe telefon). Adresa din codul QR se schimbă odată cu rețeaua: cere aprobarea după ce ai ales rețeaua de demo.
-- Primul pas pentru cine continuă: un telefon adevărat pe pagina de aprobare, apoi același drum pe laptopul de demo.
+- Primul pas pentru cine continuă: același drum cu o piesă și o filmare adevărate, apoi pe laptopul de demo.
 - Există doar local, neurcat: catalogul de probă din `data/` (două piese încărcate la test) și `apps/web/.env.local`. Nu se urcă.
