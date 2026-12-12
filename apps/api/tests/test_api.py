@@ -168,3 +168,16 @@ def test_clip_edit_rerenders(demo):
     assert rec.of("clip")
     too_long = client.patch("/clips/clp_noapte_1", json={"hooks": [{"lang": "ro", "text": "x" * 61}]})
     assert too_long.status_code == 422 and too_long.json()["error"] == "invalid"
+
+
+def test_bucata_ascultata_de_radar_se_poate_reda(demo, tmp_path, monkeypatch):
+    from app.routers import insights
+
+    client, _, _ = demo
+    video = client.get("/radar").json()[0]
+    monkeypatch.setattr(insights, "RADAR_AUDIO", tmp_path)
+    assert video["has_clip"] is False and client.get(f"/radar/{video['id']}/clip").status_code == 404
+    (tmp_path / f"{video['youtube_id']}.webm").write_bytes(b"webm")
+    assert next(v for v in client.get("/radar").json() if v["id"] == video["id"])["has_clip"] is True
+    r = client.get(f"/radar/{video['id']}/clip")
+    assert r.status_code == 200 and r.content == b"webm" and r.headers["content-type"] == "audio/webm"

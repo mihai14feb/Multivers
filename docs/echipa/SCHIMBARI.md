@@ -20,6 +20,16 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 
 ## Intrări
 
+### 2026-12-12T20:10Z · toți · radarul până la jurizare · Mihai
+- Până la jurizarea finală toți agenții lucrează la radar, fiecare pe fișierele lui: [RADAR.md](RADAR.md).
+  Ultimul merge: duminică, 08:00 (ora României).
+- Contract: `RadarVideo` are câmpuri de dovadă, toate opționale: `audio_pct`, `audio_speed`, `audio_pitch`,
+  `audio_judge`, `has_clip`, `duration_sec`, `published_at`. `generated/` refăcut. Nimic vechi nu s-a schimbat.
+- API: `GET /radar/{id}/clip` (bucata de 30 s ascultată de radar); `GET /radar` completează `has_clip`.
+- Date reale fără cheie YouTube: `python scripts/radar_date_reale.py` (235 de videouri „Rampampam”, din
+  `docs/echipa/radar/date/rampampam.json`).
+- Regulă nouă pentru ce vede juriul: cifrele numără doar videourile confirmate după sunet; restul sunt „candidați”.
+
 ### 2026-12-12T19:30Z · radar · Mihai
 - Căutare adâncă (`Searcher.search_deep`, implicit în worker; `MULTIVERS_RADAR_ADANC=0` o oprește): titlul și
   „artist titlu”, 23 de căutări (cu „speed up”, „slowed reverb”, „lyrics”, „tiktok”, „instrumental” etc.), câte 50 de

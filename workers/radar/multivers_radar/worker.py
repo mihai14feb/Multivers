@@ -170,6 +170,10 @@ def run(
             match_pct=pct[c.youtube_id],
             views=c.views or 0,
             found_at=when,
+            duration_sec=c.duration_sec,
+            published_at=c.published_at or None,
+            audio_pct=None if heard.get(c.youtube_id) is None else round(heard[c.youtube_id], 1),
+            audio_judge="fingerprint" if heard.get(c.youtube_id) is not None else None,
         )
         for c, t in kept
     ]

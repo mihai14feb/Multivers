@@ -996,6 +996,96 @@
         "status": {
           "$ref": "#/$defs/RadarStatus",
           "default": "new"
+        },
+        "duration_sec": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Durata videoului.",
+          "title": "Duration Sec"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Când a fost urcat videoul.",
+          "title": "Published At"
+        },
+        "audio_pct": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Cât seamănă sunetul videoului cu masterul, pe o bucată de 30 s (amprenta audio). Gol: videoul n-a fost ascultat încă. De la 40 în sus e confirmat după sunet.",
+          "title": "Audio Pct"
+        },
+        "audio_speed": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Tempo-ul găsit față de original: 1.25 = cu 25 % mai repede, 0.8 = cu 20 % mai încet.",
+          "title": "Audio Speed"
+        },
+        "audio_pitch": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Înălțimea găsită față de original, ca raport de frecvență: 1.06 ≈ un semiton mai sus.",
+          "title": "Audio Pitch"
+        },
+        "audio_judge": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Cine a confirmat sunetul: „fingerprint” (amprenta Chromaprint) sau „listener” (al doilea ascultător, un model care aude audio).",
+          "title": "Audio Judge"
+        },
+        "has_clip": {
+          "default": false,
+          "description": "Bucata de 30 s ascultată de radar se poate reda: GET /radar/{id}/clip.",
+          "title": "Has Clip",
+          "type": "boolean"
         }
       },
       "required": [
@@ -1010,7 +1100,14 @@
         "match_pct",
         "views",
         "found_at",
-        "status"
+        "status",
+        "duration_sec",
+        "published_at",
+        "audio_pct",
+        "audio_speed",
+        "audio_pitch",
+        "audio_judge",
+        "has_clip"
       ],
       "title": "RadarVideo",
       "type": "object"
