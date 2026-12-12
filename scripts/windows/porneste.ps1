@@ -179,16 +179,31 @@ if (Get-Command ffmpeg -ErrorAction SilentlyContinue) {
 } elseif (Test-Path $ffmpegExe) {
     Ok "ffmpeg e în .tools\ffmpeg."
 } else {
+    $ffUrl = "https://github.com/GyanD/codexffmpeg/releases/download/8.1/ffmpeg-8.1-essentials_build.zip"
+    $ffSize = 108771139
+    $zip = Join-Path $Tools "ffmpeg-8.1.zip"
+    function ZipComplet { (Test-Path $zip) -and ((Get-Item $zip).Length -eq $ffSize) }
+    # resturi de la descărcări întrerupte cu versiunile vechi ale scriptului
+    Get-ChildItem $Tools -Filter "ffmpeg*.zip" | Where-Object { $_.FullName -ne $zip } | Remove-Item -Force -ErrorAction SilentlyContinue
     try {
         Ok "Descarc ffmpeg (~105 MB). API-ul merge deja; poți folosi interfața între timp."
-        # nume nou la fiecare rulare: o descărcare veche, blocată în altă fereastră, nu încurcă
-        $zip = Join-Path $Tools ("ffmpeg-{0:HHmmss}.zip" -f (Get-Date))
-        # oglinda de pe GitHub e de obicei mult mai rapidă decât gyan.dev
-        try { Invoke-WebRequest "https://github.com/GyanD/codexffmpeg/releases/download/8.1/ffmpeg-8.1-essentials_build.zip" -OutFile $zip }
-        catch { Invoke-WebRequest "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile $zip }
+        $curl = Get-Command curl.exe -ErrorAction SilentlyContinue
+        if (ZipComplet) {
+            Ok "Arhiva e deja descărcată."
+        } elseif ($curl) {
+            # curl continuă de unde a rămas (-C -), inclusiv la următoarea rulare a scriptului
+            for ($i = 1; $i -le 6 -and -not (ZipComplet); $i++) {
+                & $curl.Source -L --fail --silent --show-error --retry 3 --retry-delay 3 -C - -o $zip $ffUrl
+                if (-not (ZipComplet)) { Atentie "Descărcarea s-a întrerupt (încercarea $i din 6). Continui de unde a rămas."; Start-Sleep -Seconds 3 }
+            }
+            if (-not (ZipComplet)) { throw "descărcarea nu s-a terminat" }
+        } else {
+            Invoke-WebRequest $ffUrl -OutFile $zip
+        }
         $tmp = Join-Path $Tools "ffmpeg-tmp"
         if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
-        Expand-Archive $zip -DestinationPath $tmp -Force
+        try { Expand-Archive $zip -DestinationPath $tmp -Force }
+        catch { Remove-Item $zip -Force -ErrorAction SilentlyContinue; throw "arhiva e stricată; o descarc din nou la următoarea rulare" }
         $inner = Get-ChildItem $tmp -Directory | Select-Object -First 1
         if (Test-Path $ffmpegDir) { Remove-Item $ffmpegDir -Recurse -Force }
         Move-Item $inner.FullName $ffmpegDir
@@ -196,7 +211,7 @@ if (Get-Command ffmpeg -ErrorAction SilentlyContinue) {
         Remove-Item $zip
         Ok "ffmpeg instalat în .tools\ffmpeg. worker-demo.cmd îl folosește de acolo."
     } catch {
-        Atentie "ffmpeg nu s-a putut instala ($_). Clipurile simulate ies fără sunet; rulează scriptul din nou mai târziu."
+        Atentie "ffmpeg nu s-a instalat ($_). Clipurile simulate ies fără sunet. Rulează scriptul din nou: descărcarea continuă de unde a rămas."
     }
 }
 
