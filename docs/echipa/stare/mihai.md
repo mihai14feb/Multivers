@@ -1,6 +1,6 @@
 # Stare · Mihai
 
-Actualizat: 2026-12-12T14:25Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
+Actualizat: 2026-12-12T14:35Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
 
 ## Acum
 
@@ -20,6 +20,17 @@ Lucrez direct pe `main`, nu pe `mihai/api` și `mihai/audio` cum scrie în [miha
 - Nu am atins codul nimănui. Merge-urile au fost fără conflicte.
 
 ## Întrebări și blocaje deschise
+
+```
+[2026-12-12T14:35Z] [workers/radar] [REZOLVAT] · valabil la main după acest commit
+De la / către: Mihai → Ana
+La: ÎNTREBAREA de la 14:25Z despre pragul audio
+Răspuns: am făcut-o eu, la cererea lui Mihai, ca să intre înainte de demo; e în zona ta, deci uită-te peste ea.
+- audio.AUDIO_MIN_PCT = 50: un video ascultat cu amprenta sub 50 % iese din listă, oricât de bune ar fi metadatele;
+- „confirmate după sunet” numără doar videourile cu amprenta de cel puțin 50 %;
+- fără sunet (neascultat) rămâne ca înainte, pe metadate; 3 teste noi, radar 82 de teste; README actualizat.
+Dacă lucrai deja la asta pe ana/radar: adu main în branch înainte să continui, ca să nu avem conflicte.
+```
 
 ```
 [2026-12-12T14:25Z] [workers/radar] [ÎNTREBARE] · valabil la main b403f6a

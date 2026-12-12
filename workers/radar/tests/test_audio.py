@@ -150,3 +150,12 @@ def test_doar_primele_zece_videouri(piese, tmp_path):
 
     confirm([Target(f"v{i}", 72, 1.25) for i in range(15)], "", fetch=fetch, reference=reference, folder=tmp_path)
     assert len(asked) == audio.MAX_VIDEOS
+
+
+def test_pragul_dupa_sunet():
+    from multivers_radar.audio import AUDIO_MIN_PCT, confirmed_by_audio, rejected_by_audio
+
+    assert AUDIO_MIN_PCT == 50.0
+    assert rejected_by_audio(0.0) and rejected_by_audio(49.9) and not rejected_by_audio(50.0)
+    assert confirmed_by_audio(50.0) and not confirmed_by_audio(49.9)
+    assert not rejected_by_audio(None) and not confirmed_by_audio(None)  # neascultat: decid metadatele

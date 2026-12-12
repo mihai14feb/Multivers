@@ -184,3 +184,30 @@ def test_sunetul_confirma_sau_scoate_variantele(monkeypatch):
     assert seen["key"] == track.master_key
     assert seen["targets"] == [("vid1", 1.25), ("vid3", 0.8)]
     assert "1 confirmate după sunet" in parse_state(redis.hashes["job:job_7"])["step"]
+
+
+def test_sunetul_infirma_chiar_si_metadatele_perfecte(monkeypatch):
+    """100 % din metadate și 0 % după sunet dădea fix 30 %, cât pragul, și videoul rămânea în listă."""
+    track = TRACK.model_copy(update={"duration_sec": 160.0})
+    cands = [cand(1, "Noapte pe A2 sped up", 1000, "a"), cand(3, "Noapte pe A2 slowed + reverb", 300, "c")]
+    for c, sec in zip(cands, (128, 200)):
+        c.duration_sec = sec
+    monkeypatch.setattr(worker, "estimate_pct", lambda *a, **k: 100.0)
+    monkeypatch.setattr(worker, "confirm", lambda targets, key: {"vid1": 0.0, "vid3": 49.9})
+    redis = FakeRedis()
+    out = worker.run("job_8", RadarScanJob(track=track), redis, FakeSearcher(cands), Classifier(client=None))
+    assert out == []
+    assert "confirmate după sunet" not in parse_state(redis.hashes["job:job_8"])["step"]
+
+
+def test_confirmate_dupa_sunet_numara_doar_ce_seamana(monkeypatch):
+    track = TRACK.model_copy(update={"duration_sec": 160.0})
+    cands = [cand(1, "Noapte pe A2 sped up", 1000, "a"), cand(3, "Noapte pe A2 slowed + reverb", 300, "c")]
+    for c, sec in zip(cands, (128, 200)):
+        c.duration_sec = sec
+    monkeypatch.setattr(worker, "estimate_pct", lambda *a, **k: 80.0)
+    monkeypatch.setattr(worker, "confirm", lambda targets, key: {"vid1": 50.0})  # vid3 nu s-a putut asculta
+    redis = FakeRedis()
+    out = worker.run("job_9", RadarScanJob(track=track), redis, FakeSearcher(cands), Classifier(client=None))
+    assert {v.youtube_id: v.match_pct for v in out} == {"vid1": 59.0, "vid3": 80.0}
+    assert "2 variante neoficiale, 1 confirmate după sunet" in parse_state(redis.hashes["job:job_9"])["step"]
