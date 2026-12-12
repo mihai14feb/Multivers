@@ -67,10 +67,30 @@ def test_ignora_indecsii_din_afara_lotului():
 def test_loturi_mari_se_impart():
     claude = FakeClaude()
     Classifier(client=claude).classify("x", [("t", "")] * (BATCH + 5))
-    assert len(claude.calls) == 2
-    assert f'"index": {BATCH}' in claude.calls[1]["messages"][0]["content"]
+    # loturile pleacă în paralel, fiecare cu indecșii lui de la 0
+    assert sorted(c["messages"][0]["content"].count('"index"') for c in claude.calls) == [5, BATCH]
 
 
 def test_prompt_taie_descrierile_lungi():
     text = prompt("Noapte pe A2", [("t", "a" * 2000)], 0)
     assert "a" * 500 in text and "a" * 501 not in text
+
+
+def test_raspunsurile_se_tin_minte_intre_scanari():
+    class Claude:
+        calls = 0
+
+        class messages:  # noqa: N801
+            @staticmethod
+            def parse(**kw):
+                Claude.calls += 1
+                from multivers_radar.classify import Answer, Item
+                n = kw["messages"][0]["content"].count('"index"')
+                return type("R", (), {"stop_reason": "end_turn", "parsed_output": Answer(items=[Item(index=i, variant_type="sped_up") for i in range(n)])})()
+
+    memo: dict[str, str] = {}
+    videos = [("Piesa sped up", ""), ("Piesa ceva", "")]
+    assert Classifier(client=Claude).classify("Piesa", videos, memo=memo) == [VariantType.sped_up, VariantType.sped_up]
+    assert Claude.calls == 1 and len(memo) == 2
+    assert Classifier(client=Claude).classify("Piesa", videos, memo=memo) == [VariantType.sped_up, VariantType.sped_up]
+    assert Claude.calls == 1  # a doua oară, fără Claude

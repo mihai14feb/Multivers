@@ -20,6 +20,18 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 
 ## Intrări
 
+### 2026-12-12T19:30Z · radar · Mihai
+- Căutare adâncă (`Searcher.search_deep`, implicit în worker; `MULTIVERS_RADAR_ADANC=0` o oprește): titlul și
+  „artist titlu”, 23 de căutări (cu „speed up”, „slowed reverb”, „lyrics”, „tiktok”, „instrumental” etc.), câte 50 de
+  rezultate și două pagini la cele mai bogate. Cost: ~2.300 de unități YouTube pe piesă, o dată pe săptămână (memorie).
+  Motivul: juriul (prejurizare) a găsit puțin credibil ca o piesă mare să aibă doar 37 de variante neoficiale.
+- Fiecare încărcare rămâne în listă: reurcările aceleiași variante pe canale diferite nu mai sunt strânse într-una
+  (fiecare strânge vizualizări în locul labelului). Vechiul comportament: `MULTIVERS_RADAR_REURCARI=grupeaza`.
+- Clasificarea cu Claude se ține minte între scanări (`data/radar/clasificari.json`) și merge pe 4 fire.
+- Ascultarea se poate mări din `.env`: `MULTIVERS_RADAR_DESCARCARI` (implicit 10 videouri noi pe scanare),
+  `MULTIVERS_RADAR_SECUNDE` (60), `MULTIVERS_RADAR_FIRE` (6).
+- E zona Anei (`workers/radar`); făcut de Mihai, la cererea lui, înainte de jurizarea finală.
+
 ### 2026-12-12T18:25Z · api, web · Mihai
 - Mina de aur și cardul „Neoficiale” de pe Acasă nu mai adună reîncărcările piesei originale (`variant_type` =
   `original`): ele nu sunt variante cerute de fani. Pe „Rampampam”: 2,1 mil. pe 36 de variante, în loc de 24,4 mil.

@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -21,12 +22,13 @@ from .speed import Reference, best_match, reference_key
 
 CLIP_SEC = 30
 SKIP_INTRO_SEC = 30
-MAX_VIDEOS = 10
-BUDGET_SEC = 60.0
+# Câte videouri noi descarcă o scanare și cât durează cel mult; pe laptopul de demo se pot mări din .env.
+MAX_VIDEOS = int(os.environ.get("MULTIVERS_RADAR_DESCARCARI", "10"))
+BUDGET_SEC = float(os.environ.get("MULTIVERS_RADAR_SECUNDE", "60"))
 # O descărcare începută mai are atât după limita scanării: YouTube dă bucata cam la viteza de redare (30-50 s),
 # iar una oprită la 95 % ar fi luată de la zero data viitoare. Scorul ei se salvează și îl vede scanarea următoare.
 GRACE_SEC = 45.0
-WORKERS = 6
+WORKERS = int(os.environ.get("MULTIVERS_RADAR_FIRE", "6"))
 AUDIO_WEIGHT = 0.7
 # De la acest scor în sus, sunetul confirmă varianta. Măsurat pe 27 de bucăți reale („Rampampam”): variantele
 # aceleiași înregistrări ies între 43 și 89 %, alte înregistrări (remixuri cu aceeași voce) cel mult 32 %.

@@ -82,7 +82,8 @@ def test_cota_terminata_apare_in_pasul_final():
     assert "karaoke" in parse_state(redis.hashes["job:job_2"])["step"]
 
 
-def test_potrivirea_estimata_si_reurcarile():
+def test_potrivirea_estimata_si_reurcarile(monkeypatch):
+    monkeypatch.setenv("MULTIVERS_RADAR_REURCARI", "grupeaza")
     track = TRACK.model_copy(update={"duration_sec": 160.0})
     cands = [
         cand(1, "Noapte pe A2 sped up", 1000, "a"),
@@ -225,3 +226,14 @@ def test_canalul_artistului_nu_e_varianta_neoficiala():
     assert not worker.own_channel("chouko", "Minelli")
     assert not worker.own_channel(None, "Minelli")
 
+
+
+
+def test_implicit_fiecare_incarcare_ramane_in_radar(monkeypatch):
+    monkeypatch.delenv("MULTIVERS_RADAR_REURCARI", raising=False)
+    track = TRACK.model_copy(update={"duration_sec": 160.0})
+    cands = [cand(1, "Noapte pe A2 sped up", 1000, "a"), cand(2, "noapte pe a2 (sped up)", 5000, "b")]
+    for c in cands:
+        c.duration_sec = 128
+    out = worker.run("job_3", RadarScanJob(track=track), FakeRedis(), FakeSearcher(cands), Classifier(client=None))
+    assert {v.youtube_id for v in out} == {"vid1", "vid2"}

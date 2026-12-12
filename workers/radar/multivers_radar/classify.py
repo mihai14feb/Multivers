@@ -5,6 +5,7 @@ import logging
 import os
 import re
 from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from typing import Literal
 
 from multivers_contracts import VariantType
@@ -76,25 +77,39 @@ class Classifier:
 
             self.client = anthropic.Anthropic(api_key=key, timeout=60)
 
-    def classify(self, song: str, videos: Sequence[tuple[str, str]]) -> list[VariantType | None]:
+    def classify(self, song: str, videos: Sequence[tuple[str, str]], memo: dict[str, str] | None = None) -> list[VariantType | None]:
+        """Tipul fiecărui video. `memo` (titlu → etichetă) ține răspunsurile lui Claude între scanări: căutarea adâncă
+        aduce sute de videouri, iar a le clasifica din nou la fiecare scanare ar dura minute."""
         out = [by_rules(t, d) for t, d in videos]
         if self.client is None:
             return out
-        for start in range(0, len(videos), BATCH):
+        memo = memo if memo is not None else {}
+        key = lambda i: f"{song.casefold()}|{videos[i][0]}"  # noqa: E731
+        todo = [i for i in range(len(videos)) if key(i) not in memo]
+        for i in range(len(videos)):
+            if key(i) in memo:
+                out[i] = to_type(memo[key(i)])
+
+        def ask(chunk: list[int]) -> list[tuple[int, str]]:
             try:
                 resp = self.client.messages.parse(
                     model=self.model,
                     max_tokens=8000,
                     system=SYSTEM,
-                    messages=[{"role": "user", "content": prompt(song, videos[start : start + BATCH], start)}],
+                    messages=[{"role": "user", "content": prompt(song, [videos[i] for i in chunk], 0)}],
                     output_format=Answer,
                 )
             except Exception as exc:
                 log.warning("Claude n-a răspuns (%s); rămân regulile după cuvinte.", exc)
-                continue
+                return []
             if resp.stop_reason == "refusal" or resp.parsed_output is None:
-                continue
-            for item in resp.parsed_output.items:
-                if start <= item.index < min(start + BATCH, len(videos)):
-                    out[item.index] = to_type(item.variant_type)
+                return []
+            return [(chunk[item.index], item.variant_type) for item in resp.parsed_output.items if 0 <= item.index < len(chunk)]
+
+        chunks = [todo[s : s + BATCH] for s in range(0, len(todo), BATCH)]
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            for answers in pool.map(ask, chunks):
+                for i, label in answers:
+                    memo[key(i)] = label
+                    out[i] = to_type(label)
         return out

@@ -21,6 +21,19 @@ API_URL = "https://www.googleapis.com/youtube/v3"
 
 SUFFIXES: tuple[str, ...] = ("sped up", "slowed", "reverb", "nightcore", "bass boosted", "8d", "karaoke")
 
+# Căutarea adâncă: o piesă mare are sute de variante neoficiale, nu câteva zeci. YouTube dă cel mult 50 de rezultate
+# pe pagină, iar o căutare costă 100 de unități din 10.000 pe zi: (titlu, sufix, pagini) dă 23 de căutări, ~2.300.
+# Cu numele artistului în față găsim și ce n-are doar titlul (titluri generice, alte limbi); fără sufix și cu
+# „lyrics” găsim reurcările originalului, care rămân în Radar, dar nu intră în Mina de aur.
+DEEP_QUERIES: tuple[tuple[bool, str, int], ...] = (
+    (False, "", 2), (False, "sped up", 2), (False, "slowed", 2), (False, "nightcore", 2),
+    (False, "speed up", 1), (False, "slowed reverb", 1), (False, "reverb", 1), (False, "bass boosted", 1),
+    (False, "8d", 1), (False, "karaoke", 1), (False, "instrumental", 1), (False, "acapella", 1),
+    (False, "lyrics", 1), (False, "tiktok", 1),
+    (True, "", 1), (True, "sped up", 1), (True, "slowed", 1), (True, "nightcore", 1), (True, "bass boosted", 1),
+)
+DEEP_MAX_RESULTS = 50
+
 DAILY_QUOTA_UNITS = 10_000
 COST = {"search": 100, "videos": 1, "channels": 1}
 QUOTA_TZ = ZoneInfo("America/Los_Angeles")
@@ -260,6 +273,71 @@ class Searcher:
         )
         self.cache.put(key, body, now)
         return parse_search(body), False
+
+    def search_page(self, query: str, page: int, refresh: bool = False) -> tuple[list[dict], bool, bool]:
+        """O pagină de 50 de rezultate pentru `query`. Întoarce (videouri, din memorie, mai sunt pagini)."""
+        query = " ".join(query.split())
+        tokens: list[str | None] = [None]
+        found: list[dict] = []
+        cached_all, more = True, False
+        for n in range(page):
+            key = f"deep:{query.casefold()}:{n}"
+            now = self.clock()
+            body = None if refresh else self.cache.get(key, SEARCH_TTL_SEC, now)
+            cached = body is not None
+            if body is None:
+                if n > 0 and not tokens[n]:
+                    break
+                params = {"part": "snippet", "q": query, "type": "video", "maxResults": str(DEEP_MAX_RESULTS), "order": "relevance"}
+                if tokens[n]:
+                    params["pageToken"] = tokens[n]
+                body = self._call("search", params)
+                self.cache.put(key, body, now)
+            cached_all = cached_all and cached
+            tokens.append(body.get("nextPageToken"))
+            more = bool(body.get("nextPageToken"))
+            if n == page - 1:
+                found = parse_search(body)
+        return found, cached_all, more
+
+    def search_deep(self, title: str, artist: str = "", refresh: bool = False) -> SearchReport:
+        """Ca search_track, dar cu DEEP_QUERIES: titlul și „artist titlu”, mai multe sufixe, câte 1-2 pagini de 50."""
+        results: dict[str, list[dict]] = {}
+        from_cache, from_api, skipped = [], [], []
+        artist = " ".join((artist or "").split())
+        for with_artist, suffix, pages in DEEP_QUERIES:
+            if with_artist and not artist:
+                continue
+            base = f"{artist} {title}" if with_artist else title
+            query = f"{base} {suffix}".strip()
+            for page in range(1, pages + 1):
+                label = f"{query} · p{page}"
+                try:
+                    videos, cached, more = self.search_page(query, page, refresh=refresh)
+                except QuotaExceeded:
+                    skipped.append(label)
+                    break
+                results.setdefault(suffix or ("artist" if with_artist else "titlu"), []).extend(videos)
+                (from_cache if cached else from_api).append(label)
+                if not more:
+                    break
+        report = SearchReport(merge(results), from_cache, from_api, skipped)
+        self._add_stats(report.candidates)
+        return report
+
+    def _add_stats(self, candidates: list[Candidate]) -> None:
+        if not candidates:
+            return
+        videos = self._lookup("videos", [c.youtube_id for c in candidates], VIDEO_PARTS, parse_videos)
+        subs = self._lookup("channels", [c.channel_id for c in candidates if c.channel_id], "statistics", parse_channels)
+        for c in candidates:
+            v = videos.get(c.youtube_id, {})
+            c.views = v.get("views")
+            c.duration_sec = v.get("duration_sec")
+            c.tags = v.get("tags", [])
+            c.category_id = v.get("category_id")
+            c.description = v.get("description") or c.description
+            c.channel_subscribers = subs.get(c.channel_id, {}).get("subscribers")
 
     def _lookup(
         self, endpoint: str, ids: list[str], part: str, parse: Callable[[dict], dict[str, dict]]

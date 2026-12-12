@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from multivers_contracts import JobResult, RadarScanJob, RadarVideo, report
+from multivers_contracts.storage import repo_root
 
 from .audio import Target, confirm, confirmed_by_audio, final_pct, other_recording
 from .classify import Classifier
@@ -52,6 +53,31 @@ def own_channel(channel: str | None, artist: str) -> bool:
     return bool(a) and c in (a, f"{a}topic", f"{a}vevo")
 
 
+MEMO_PATH = Path("data/radar/clasificari.json")
+
+
+def _memo_file() -> Path:
+    return MEMO_PATH if MEMO_PATH.is_absolute() else repo_root() / MEMO_PATH
+
+
+def load_memo() -> dict[str, str]:
+    try:
+        return json.loads(_memo_file().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def save_memo(memo: dict[str, str]) -> None:
+    path = _memo_file()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(memo, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(path)
+    except OSError:
+        pass
+
+
 def finish(redis, job_id: str, videos: list[RadarVideo], text: str) -> list[RadarVideo]:
     result = JobResult(kind="radar", data=[v.model_dump(mode="json") for v in videos])
     report(redis, job_id, status="done", progress=100, step=text, result=result)
@@ -75,7 +101,9 @@ def run(
         return finish(redis, job_id, demo, f"Gata: {len(demo)} variante neoficiale, din rezultatele salvate")
     step(5, "Caut variantele pe YouTube")
     try:
-        found = (searcher or Searcher()).search_track(track.title)
+        searcher = searcher or Searcher()
+        deep = getattr(searcher, "search_deep", None) if os.environ.get("MULTIVERS_RADAR_ADANC", "1") != "0" else None
+        found = deep(track.title, track.artist) if deep else searcher.search_track(track.title)
     except (QuotaExceeded, YouTubeError):
         if (demo := saved(track)) is None:
             raise
@@ -86,7 +114,11 @@ def run(
         if found is None:
             raise YouTubeError("YouTube nu e disponibil.")
     step(40, "Clasific variantele")
-    types = (classifier or Classifier()).classify(track.title, [(c.title, c.description) for c in found.candidates])
+    classifier = classifier or Classifier()
+    memo = load_memo() if classifier.client is not None else None
+    types = classifier.classify(track.title, [(c.title, c.description) for c in found.candidates], memo=memo)
+    if memo is not None:
+        save_memo(memo)
     kept = [(c, t) for c, t in zip(found.candidates, types) if t is not None and not own_channel(c.channel, track.artist)]
 
     step(60, "Estimez potrivirea din titlu, durată și descriere")
@@ -105,11 +137,15 @@ def run(
         for c, t in kept
     }
     kept = [(c, t) for c, t in kept if pct[c.youtube_id] >= MIN_PCT]
-    step(85, "Scot videourile reurcate")
-    views = {c.youtube_id: c.views or 0 for c, _ in kept}
-    groups = reupload_groups([(c.youtube_id, t, c.title, c.duration_sec) for c, t in kept])
-    best = {max(g, key=lambda i: views[i]) for g in groups}
-    kept = [(c, t) for c, t in kept if c.youtube_id in best]
+    group = os.environ.get("MULTIVERS_RADAR_REURCARI", "toate") == "grupeaza"
+    step(85, "Scot videourile reurcate" if group else "Păstrez fiecare încărcare, de pe fiecare canal")
+    if group:
+        # la cerere: dintr-un grup de reurcări (același tip, titlu și durată) rămâne doar cea mai văzută
+        views = {c.youtube_id: c.views or 0 for c, _ in kept}
+        groups = reupload_groups([(c.youtube_id, t, c.title, c.duration_sec) for c, t in kept])
+        best = {max(g, key=lambda i: views[i]) for g in groups}
+        kept = [(c, t) for c, t in kept if c.youtube_id in best]
+    # Implicit rămân toate: fiecare încărcare e un video separat, pe alt canal, care strânge vizualizări în locul labelului.
     step(90, "Confirm după sunet")
     top = sorted(kept, key=lambda ct: pct[ct[0].youtube_id], reverse=True)
     targets = [Target(c.youtube_id, c.duration_sec, speed(c.duration_sec, track.duration_sec)) for c, _ in top]
