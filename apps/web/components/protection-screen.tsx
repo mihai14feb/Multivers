@@ -67,7 +67,7 @@ export function ProtectionScreen({ trackId }: { trackId: string | null }) {
                     <tbody>
                       {clones.map((c) => (
                         <tr key={c.youtube_id} className={`is-clickable${c.youtube_id === selected?.youtube_id ? " is-selected" : ""}`} onClick={() => setChoice(c.youtube_id)}>
-                          <td><button type="button" className="mv-cell-title mv-cellbtn" aria-pressed={c.youtube_id === selected?.youtube_id}><b>{c.title}</b><span>{c.channel}</span></button></td>
+                          <td><button type="button" className="mv-cell-title mv-cell-title--wrap mv-cellbtn" aria-pressed={c.youtube_id === selected?.youtube_id}><b>{c.title}</b><span>{c.channel}</span></button></td>
                           <td className="mv-nowrap"><CaseBadge clone={c} /></td>
                           <td><span className="mv-score"><ProgressBar value={c.score} label="Scor" /><span className="mv-mono">{c.score}</span></span></td>
                           <td className="mv-num">{formatNumber(lostEur(c.views))}</td>
@@ -148,11 +148,9 @@ function CloneDetail({ clone, report, onReport }: { clone: Clone; report: Protec
   return (
     <section className="bt-card mv-detail" aria-label="Clona selectată">
       <div>
-        <h2 className="mv-h2">{clone.title}</h2>
+        <h2 className="mv-h2 mv-h2--clone">{clone.title}</h2>
         <p className="mv-sub">{clone.channel}</p>
       </div>
-      <ul className="mv-reasons">{clone.reasons.map((r, i) => <li key={r} style={{ "--row": i } as CSSProperties}>{r}</li>)}</ul>
-      <Timeline clone={clone} />
       {status !== "rezolvat" && <ChipGroup label="Cine semnează" options={SIGNERS} value={by} onChange={setBy} />}
       <div className="mv-stack" style={{ gap: "var(--space-2)" }}>
         {status === "trimis" && d
@@ -166,6 +164,8 @@ function CloneDetail({ clone, report, onReport }: { clone: Clone; report: Protec
           {/^https:\/\//.test(clone.url) && <a className="mv-btn mv-btn--ghost" href={clone.url} target="_blank" rel="noreferrer"><Icon as={ExternalLink} />Vezi pe YouTube</a>}
         </div>
       </div>
+      <Timeline clone={clone} />
+      <ul className="mv-reasons">{clone.reasons.map((r, i) => <li key={r} style={{ "--row": i } as CSSProperties}>{r}</li>)}</ul>
     </section>
   );
 }
