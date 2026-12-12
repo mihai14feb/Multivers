@@ -174,7 +174,11 @@ def _render_clip(redis: Any, job_id: str, payload: dict):
         elif clip.source == VideoSource.pexels:
             # clipul fără filmarea artistului: o filmare gratuită de pe Pixabay (Pexels nu mai dă chei noi)
             report(redis, job_id, status="running", progress=12, step="Caut o filmare de rezervă")
-            stock, _note = make_stock().find(str(variant.type), clip.id, min_sec=min(duration, 10.0))
+            pool = make_stock()
+            # filmarea aleasă de om (clip.source_file = „pixabay_<id>_….mp4”) are prioritate
+            stock = pool.by_source_file(clip.source_file)
+            if stock is None:
+                stock, _note = pool.find(str(variant.type), clip.id, min_sec=min(duration, 10.0))
             if stock is not None:
                 report(redis, job_id, status="running", progress=14, step="Tai clipul la 9:16")
                 cut_video(stock.path, work / "video.mp4", duration)
@@ -185,6 +189,9 @@ def _render_clip(redis: Any, job_id: str, payload: dict):
         hook = pick_hook(clip.hooks)
         props = {"audioUrl": "audio.wav", "videoUrl": video_name, "hookText": hook.text,
                  "caption": clip.caption_cta, "durationSec": duration, "lang": str(hook.lang), **extra}
+        if stock_update:
+            license_ = stock_update["license"]
+            props["credit"] = f"video: {license_.author} / {license_.provider.capitalize()}"
 
         def on_progress(pct: int) -> None:
             report(redis, job_id, status="running", progress=20 + round(pct * 0.7), step=f"Randez clipul · {pct} %")

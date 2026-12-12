@@ -1,6 +1,7 @@
 import React from 'react';
 import { AbsoluteFill, Audio, Sequence, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { Caption } from '../components/Caption';
+import { Credit } from '../components/Credit';
 import { Footage } from '../components/Footage';
 import { HookText } from '../components/HookText';
 import { useClipAudio } from '../lib/use-clip-audio';
@@ -40,7 +41,7 @@ const Before: React.FC<{ audioSrc: string; label: string }> = ({ audioSrc, label
 
 /** „Înainte / după”: câteva secunde din original, apoi tăietură pe beat la variantă. */
 export const InainteDupa: React.FC<ClipProps> = (props) => {
-  const { audioUrl, videoUrl, hookText, caption, beforeAudioUrl, splitSec, beforeLabel, afterLabel } = props;
+  const { audioUrl, videoUrl, hookText, caption, beforeAudioUrl, splitSec, beforeLabel, afterLabel, credit } = props;
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
@@ -64,6 +65,7 @@ export const InainteDupa: React.FC<ClipProps> = (props) => {
         <After audioSrc={resolveSrc(audioUrl)} hookText={hookText} caption={caption} tag={afterLabel} />
       </Sequence>
       {frame >= split && flash > 0 ? <AbsoluteFill style={{ backgroundColor: color.flash, opacity: flash }} /> : null}
+      <Credit text={credit} />
     </AbsoluteFill>
   );
 };

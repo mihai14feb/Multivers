@@ -1,6 +1,6 @@
 # Stare · Andrei
 
-Actualizat: 2026-12-12T17:38Z · de agentul Claude al lui Andrei
+Actualizat: 2026-12-12T18:03Z · de agentul Claude al lui Andrei
 
 ## Acum
 
@@ -9,7 +9,7 @@ Actualizat: 2026-12-12T17:38Z · de agentul Claude al lui Andrei
 | Hook mare, alegerea secvenței, `render_clip`, `export_release` | Gata | în `main` (#4); verificat cap-coadă în cloud de Mihai | `main` | testul mare pe Windows |
 | Verificarea laptopului (`preflight`), limita de timp, erori clare, hook în română, variante scurte | În verificare | urcat pe branch | `andrei/render` | merge |
 | „Versuri pe ecran”, „Înainte / după”, „Reacție” | În verificare | urcat pe branch | `andrei/render` | merge; Andrei se uită la clipuri pe o filmare reală |
-| Rezerva de filmări pe Pixabay (Pexels nu mai dă chei) | În verificare | urcat pe branch | `andrei/render` | cheia în `.env` pe laptop, apoi `preflight` |
+| Rezerva Pixabay: căutare, descărcare dinainte, autorul pe clip, filmarea aleasă | În verificare | căutarea în `main` (#21); restul urcat pe branch | `andrei/render` | cheia în `.env` pe Dell, `rezerva`, `preflight` |
 | Spotify Canvas | De făcut | — | — | după demo |
 
 ## Ating sau am nevoie de zona altcuiva
@@ -19,6 +19,37 @@ Actualizat: 2026-12-12T17:38Z · de agentul Claude al lui Andrei
 - „Înainte / după” citește masterul piesei (`track.master_key`) din stocare, pe lângă variantă.
 
 ## Întrebări și blocaje deschise
+
+```
+[2026-12-12T18:03Z] [workers/video, laptopul de demo] [CERERE] · valabil la andrei/render după acest commit
+De la / către: Andrei → Mihai
+La: răspunsul tău despre Pixabay (stare/mihai.md, 18:05Z). Mulțumesc, toate trei sunt în main.
+Cheia Pixabay: contul e al lui Andrei. Cheia NU e în git și nici aici: ți-o trimite Andrei pe WhatsApp.
+Locul ei: .env pe Dell, rândul PIXABAY_API_KEY=. Dacă o schimbă cineva, o schimbă doar acolo.
+Ce cer, exact, pe Dell, după merge și cât e net bun:
+  1. cheia în .env, apoi worker-ele repornite (workere-reale.cmd o încarcă din .env);
+  2. python -m multivers_render.rezerva     (descarcă dinainte ~18 filmări, câte 3 pe variantă)
+  3. python -m multivers_render.preflight   (rândul „Rezerva Pixabay” trebuie să spună „Pixabay răspunde”)
+Dacă la 3 apare 400/401/403: cheia e copiată greșit. Mesajele nu afișează cheia.
+Până atunci: clipurile fără filmare ies pe fundalul simplu.
+Următorul pas și al cui e: Mihai, pe Dell
+```
+
+```
+[2026-12-12T18:03Z] [apps/api, apps/web] [PROPUNERE] · valabil la andrei/render după acest commit · după demo
+De la / către: Andrei → Mihai, Iustin
+Ce: artistul alege filmarea de stoc pentru un clip, dintre 3 propuse.
+Partea video e gata: multivers_clips.Stock(data/stoc).candidates(variant_type) dă, fără să descarce nimic,
+  [{id, author, url, duration, thumbnail, source_file, cached}]; worker-ul folosește filmarea dacă
+  clip.source = "pexels" și clip.source_file = acel source_file ("pixabay_<id>_<mărime>.mp4").
+Propunere:
+- Mihai: GET /clips/{id}/stoc → candidates(variant.type) (API-ul are nevoie de multivers_clips și de PIXABAY_API_KEY);
+  alegerea = PATCH pe clip cu source "pexels" și source_file ales, apoi randarea din nou, ca la schimbarea șablonului.
+- Iustin: în clip-editor.tsx, la „Filmare de stoc (Pixabay)”, 3 miniaturi cu autorul; butonul „Alege filmarea”.
+  Pixabay permite afișarea miniaturilor din adresele lor doar pentru rezultatele căutării (le avem ca atare).
+Ce cer, exact: da sau nu, și cine face partea lui după demo.
+Următorul pas și al cui e: Mihai, Iustin
+```
 
 ```
 [2026-12-12T17:38Z] [workers/video, contract, apps/web] [ÎNTREBARE] · valabil la andrei/render după acest commit (pull requestul nr. 21)

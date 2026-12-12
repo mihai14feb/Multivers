@@ -52,6 +52,7 @@ npx remotion render src/index.ts HookMare out/clip.mp4 --props='{"audioUrl":"htt
 | --- | --- | --- |
 | **Versuri pe ecran** | Hook-ul apare cuvânt cu cuvânt, câte unul pe beat. Cuvântul curent e alb, cele spuse rămân stinse; la final se aprind toate. Dacă nu încap în primele 60 % din clip, pasul se înjumătățește. | `beats` (secunde); fără ele, pornește de la primul beat găsit |
 | **Înainte / după** | Întâi originalul: filmarea stinsă și eticheta mare „original”. La `splitSec`, o lumină scurtă, apoi varianta: hook-ul sare, iar deasupra caption-ului apare numele variantei. | `beforeAudioUrl`, `splitSec`, `beforeLabel`, `afterLabel`; fără ele iese ca „Hook mare” |
+| **(toate)** | La filmarea de stoc, un rând mic sub caption cu autorul („video: Autor / Pixabay”), în zona sigură. | `credit` |
 | **Reacție** | Filmarea într-un cadru rotunjit, sus; dedesubt hook-ul, aliniat la stânga, ca replica cuiva care ascultă. | niciunul |
 
 Previzualizare cu zonele desenate: `npx remotion still src/index.ts Reactie-Zone out/reactie.jpg --props=./demo-props.json --public-dir=data/test --frame=200`.

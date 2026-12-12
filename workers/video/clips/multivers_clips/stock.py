@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -41,6 +42,8 @@ QUERIES: dict[str, str] = {
     "mashup": "party lights",
 }
 DEFAULT_QUERY = "city lights night"
+PICK_FROM = 3  # dintre primele atâtea filmări se alege; tot atâtea se descarcă dinainte, pe variantă
+FILE_PREFIX = "pixabay_"
 
 FetchJson = Callable[[str], dict]
 FetchFile = Callable[[str, Path], None]
@@ -149,21 +152,29 @@ class Stock:
     def _sidecar(self, video: Path) -> Path:
         return video.with_suffix(".json")
 
-    def cached(self) -> list[StockClip]:
+    def cached(self, query: str | None = None) -> list[StockClip]:
+        """Filmările descărcate deja; cu `query`, doar cele aduse pentru căutarea aceea."""
         out = []
         for meta in sorted((self.dir / "filmari").glob("*.json")) if (self.dir / "filmari").is_dir() else []:
             video = meta.with_suffix(".mp4")
             if video.is_file() and video.stat().st_size > 0:
                 info = json.loads(meta.read_text(encoding="utf-8"))
-                out.append(StockClip(path=video, provider=info["provider"], author=info["author"],
-                                     url=info["url"], file_name=video.name))
+                if query is None or info.get("query") == query:
+                    out.append(StockClip(path=video, provider=info["provider"], author=info["author"],
+                                         url=info["url"], file_name=video.name))
         return out
+
+    def _video_path(self, hit: dict) -> Path:
+        return self.dir / "filmari" / f"{FILE_PREFIX}{hit['id']}_{hit['_rendition']['name']}.mp4"
+
+    def is_cached(self, hit: dict) -> bool:
+        video = self._video_path(hit)
+        return video.is_file() and video.stat().st_size > 0
 
     def download(self, hit: dict) -> StockClip:
         rendition = hit["_rendition"]
-        folder = self.dir / "filmari"
-        folder.mkdir(parents=True, exist_ok=True)
-        video = folder / f"pixabay_{hit['id']}_{rendition['name']}.mp4"
+        video = self._video_path(hit)
+        video.parent.mkdir(parents=True, exist_ok=True)
         author = hit.get("user") or "Pixabay"
         clip = StockClip(path=video, provider=PROVIDER, author=author,
                          url=hit.get("pageURL") or f"https://pixabay.com/videos/id-{hit['id']}/", file_name=video.name)
@@ -179,11 +190,50 @@ class Stock:
         return clip
 
     # ----------------------------------------------------------------- ce folosește worker-ul
+    def candidates(self, variant_type: str, min_sec: float = 10.0, count: int = PICK_FROM) -> list[dict]:
+        """Filmările propuse pentru o variantă, fără să descarce nimic. Pentru un ecran de alegere.
+
+        Fiecare are `source_file`: numele cu care worker-ul o folosește dacă ajunge în `clip.source_file`.
+        """
+        query = query_for(variant_type)
+        out = []
+        for hit in rank_hits(self.search(query), min_sec)[:count]:
+            r = hit["_rendition"]
+            out.append({"id": hit["id"], "author": hit.get("user") or "Pixabay", "url": hit.get("pageURL"),
+                        "duration": hit.get("duration"), "thumbnail": r.get("thumbnail"),
+                        "source_file": self._video_path(hit).name, "cached": self.is_cached(hit)})
+        return out
+
+    def by_source_file(self, source_file: str | None) -> StockClip | None:
+        """Filmarea aleasă de om (`clip.source_file` = „pixabay_<id>_….mp4”): din ce e descărcat sau de pe Pixabay."""
+        match = re.match(rf"^{FILE_PREFIX}(\d+)_", source_file or "")
+        if not match:
+            return None
+        pixabay_id = match.group(1)
+        local = [c for c in self.cached() if c.file_name.startswith(f"{FILE_PREFIX}{pixabay_id}_")]
+        if local:
+            return local[0]
+        if not self.key:
+            return None
+        params = urllib.parse.urlencode({"key": self.key, "id": pixabay_id})
+        try:
+            hits = self.fetch_json(f"{API_URL}?{params}").get("hits") or []
+        except Exception:
+            return None
+        ranked = rank_hits(hits, 0)
+        if not ranked:
+            return None
+        try:
+            return self.download({**ranked[0], "_query": None})
+        except StockError:
+            return None
+
     def find(self, variant_type: str, seed: str, min_sec: float) -> tuple[StockClip | None, str | None]:
         """O filmare pentru clip, sau None. Al doilea rezultat spune, în română, de ce s-a ales rezerva locală.
 
         `seed` (id-ul clipului) alege mereu aceeași filmare pentru același clip și filmări diferite pentru clipuri
-        diferite ale aceleiași piese.
+        diferite ale aceleiași piese. Dacă filmarea aleasă nu e descărcată, dar alta dintre cele propuse este,
+        se folosește aceea: la demo nu se așteaptă după Wi-Fi.
         """
         index = int(hashlib.sha1(seed.encode()).hexdigest(), 16)
         query = query_for(variant_type)
@@ -191,13 +241,42 @@ class Stock:
         try:
             hits = rank_hits(self.search(query), min_sec)
             if hits:
-                top = hits[: min(5, len(hits))]
-                hit = {**top[index % len(top)], "_query": query}
-                return self.download(hit), None
-            note = f"Pixabay nu are filmări potrivite pentru „{query}”."
+                top = [{**h, "_query": query} for h in hits[:PICK_FROM]]
+                chosen = top[index % len(top)]
+                ready = [h for h in top if self.is_cached(h)]
+                if not self.is_cached(chosen) and ready:
+                    chosen = ready[index % len(ready)]
+                try:
+                    return self.download(chosen), None
+                except StockError as err:
+                    note = str(err)
+            else:
+                note = f"Pixabay nu are filmări potrivite pentru „{query}”."
         except StockError as err:
             note = str(err)
-        local = self.cached()
+        local = self.cached(query) or self.cached()
         if local:
             return local[index % len(local)], note
         return None, note
+
+    def prefetch(self, per_variant: int = PICK_FROM, min_sec: float = 10.0,
+                 on_step: Callable[[str], None] = lambda _m: None) -> dict[str, int]:
+        """Descarcă dinainte filmările propuse pentru fiecare variantă. Întoarce câte sunt gata pe variantă."""
+        ready: dict[str, int] = {}
+        for variant_type, query in QUERIES.items():
+            try:
+                hits = rank_hits(self.search(query), min_sec)[:per_variant]
+            except StockError as err:
+                on_step(f"{variant_type}: {err}")
+                ready[variant_type] = len(self.cached(query))
+                continue
+            done = 0
+            for hit in hits:
+                try:
+                    self.download({**hit, "_query": query})
+                    done += 1
+                except StockError as err:
+                    on_step(f"{variant_type}: {err}")
+            ready[variant_type] = done
+            on_step(f"{variant_type} („{query}”): {done} filmări gata")
+        return ready

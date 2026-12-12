@@ -140,6 +140,32 @@ def test_clipul_fara_filmare_ia_una_de_pe_pixabay(redis, media, payload, fake_re
     assert data["source_file"] == "pixabay_77_medium.mp4"
 
 
+def test_autorul_filmarii_apare_pe_clip(redis, media, payload, fake_render, fake_stock):
+    payload["clip"].update(source="pexels", source_file=None)
+    worker.render_clip(JOB, payload)
+    assert fake_render["props"]["credit"] == "video: Autor Pixabay / Pixabay"
+
+
+def test_filmarea_artistului_nu_are_mentiune(redis, media, payload, fake_render):
+    worker.render_clip(JOB, payload)
+    assert "credit" not in fake_render["props"]
+
+
+def test_filmarea_aleasa_de_om_are_prioritate(redis, media, payload, fake_render, fake_stock):
+    payload["clip"].update(source="pexels", source_file="pixabay_77_medium.mp4")
+    worker.render_clip(JOB, payload)
+    assert any("id=77" in url for url in fake_stock)  # cerută după id, nu căutată
+    assert state(redis)["result"]["data"]["source_file"] == "pixabay_77_medium.mp4"
+
+
+def test_rezerva_se_descarca_dinainte(monkeypatch, tmp_path, fake_stock, capsys):
+    from multivers_render import rezerva
+
+    assert rezerva.main([]) == 0
+    out = capsys.readouterr().out
+    assert "slowed_reverb" in out and "Gata" in out
+
+
 def test_fara_pixabay_clipul_iese_pe_fundal(redis, media, payload, fake_render, monkeypatch, tmp_path):
     from multivers_clips import Stock
 
