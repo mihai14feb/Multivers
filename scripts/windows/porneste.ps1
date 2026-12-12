@@ -167,7 +167,7 @@ if ($redisRepornit -and (PortOcupat 8000)) {
 if (PortOcupat 8000) {
     Ok "Ceva rulează deja pe portul 8000 (probabil API-ul)."
 } else {
-    $cmd = "Set-Location '$Root\apps\api'; `$host.UI.RawUI.WindowTitle = 'Multivers API'; & '$py' -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000"
+    $cmd = "Set-Location '$Root\apps\api'; `$host.UI.RawUI.WindowTitle = 'Multivers API'; & '$py' -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000 --timeout-keep-alive 75"
     Start-Process powershell -ArgumentList "-NoExit", "-ExecutionPolicy", "Bypass", "-Command", $cmd
 }
 # 127.0.0.1, nu localhost: pe Windows, localhost încearcă întâi ::1 și pierde câte 2 secunde

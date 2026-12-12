@@ -9,6 +9,7 @@ dependencies = [
     "redis>=5",
     "rq>=1.16",
     "yt-dlp>=2025.1",
+    "numpy>=2.0",
 ]
 
 [project.optional-dependencies]

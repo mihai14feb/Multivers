@@ -3,6 +3,7 @@
 @import "./multivers.css";
 @import "./studio.css";
 @import "./app.css";
+@import "./bento.css";
 
 /* Tema Tailwind, generată din aceleași tokenuri: bg-surface, text-ink-muted, border-line, rounded-lg … */
 @theme inline {

@@ -1,4 +1,4 @@
-import type { ApprovalDecision, Lang, ProcessStatus, TemplateStyle, TrackListItem, Variant, VariantParams, VariantType } from "./types";
+import type { ApprovalDecision, Clip, Lang, ProcessStatus, TemplateStyle, TrackListItem, Variant, VariantParams, VariantType } from "./types";
 
 /** Ordinea din design: punctele din catalog și grila de pe ecranul piesei. */
 export const OFFICIAL_TYPES = ["sped_up", "slowed_reverb", "bass_boost", "acapella", "karaoke", "mashup"] as const satisfies readonly VariantType[];
@@ -71,10 +71,16 @@ export const STAGE_TEXT: Record<Stage | "missing", string> = {
   missing: "lipsește",
 };
 
-/** Artistul a răspuns la tot ce se poate lansa și a aprobat cel puțin una. Cele respinse sau eșuate nu intră în pachet, ca în API. */
-export function isReleasable(variants: Pick<Variant, "status" | "approval">[]): boolean {
+/** Clipurile variantelor aprobate pe care artistul nu le-a văzut: editate sau făcute după aprobare, poate încă în randare. Aceeași regulă ca în API. */
+export function unseenClips<C extends Pick<Clip, "variant_id" | "status" | "approval">>(variants: Pick<Variant, "id" | "approval">[], clips: C[]): C[] {
+  const approved = new Set(variants.filter((v) => v.approval === "approved").map((v) => v.id));
+  return clips.filter((c) => approved.has(c.variant_id) && c.approval !== "approved" && c.status !== "failed");
+}
+
+/** Artistul a răspuns la tot ce se poate lansa, a aprobat cel puțin una și i-a văzut clipurile. Cele respinse sau eșuate nu intră în pachet, ca în API. */
+export function isReleasable(variants: Pick<Variant, "id" | "status" | "approval">[], clips: Pick<Clip, "variant_id" | "status" | "approval">[]): boolean {
   const stages = variants.map(stageOf).filter((s) => s !== "failed");
-  return stages.includes("approved") && stages.every((s) => s === "approved" || s === "rejected");
+  return stages.includes("approved") && stages.every((s) => s === "approved" || s === "rejected") && unseenClips(variants, clips).length === 0;
 }
 
 export type TrackStage = Stage | "empty";

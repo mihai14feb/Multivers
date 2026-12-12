@@ -20,6 +20,32 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 
 ## Intrări
 
+### 2026-12-12T18:30Z · demo, api, web · Mihai
+- Pe laptopul de demo rămân doar piesele reale („Rampampam”): `scripts/doar_piese_reale.py` scoate piesele demo din
+  bază (cu copie înainte). Mina de aur, ecranul Acasă și calendarul arată deci doar date reale.
+- Mina de aur se calculează din radar (vizualizările reale de pe YouTube, pe tipuri de variante) când nu sunt date demo
+  salvate; așa era deja în API. Trendul nu are istoric: API-ul dă 0, interfața arată „—”.
+- Titlul mare de pe Acasă: rezervă mai mare la calculul fontului (0,82 em pe literă).
+- Iustin: Mashup-ul cere două piese, deci cu o singură piesă reală pagina e goală.
+
+### 2026-12-12T17:50Z · scripts, web · Mihai
+- Interfața nouă „bento” a lui Iustin e în `main` (#22, conține #20). `/` deschide ecranul Acasă, nu mai trimite la `/piese`.
+- API-ul pornește cu `--timeout-keep-alive 75` (`porneste.ps1`, `reporneste-api.ps1`), la cererea lui Iustin: cu cele 5 s
+  implicite, uvicorn închidea conexiunile exact când Next le refolosea și o cerere pica rar cu 500. Ca să se aplice pe un
+  calculator unde API-ul rulează deja: `scripts\windows\reporneste-api.cmd`.
+
+### 2026-12-12T17:00Z · radar · Mihai
+- Radarul recunoaște după sunet variantele nightcore, sped up și slowed la orice viteză, inclusiv cele cu tempo-ul
+  schimbat separat de înălțime (`workers/radar/multivers_radar/speed.py`). Pe 27 de bucăți reale ale „Rampampam”:
+  15 din 17 variante ale aceleiași înregistrări confirmate (înainte 4).
+- `match_pct` după ce videoul a fost ascultat: confirmat (sunet ≥ 40 %) → 90–100 %; între 10 și 40 % → scor scăzut
+  (70 % sunet + 30 % metadate); sub 10 % → altă înregistrare, iese din listă. Neascultat: ca înainte, din metadate.
+- Pasul final al scanării: „Gata: N variante neoficiale, X confirmate după sunet, Y scoase (altă înregistrare)”.
+- Bibliotecă nouă în `workers/radar`: `numpy>=2.0` (e deja instalată de worker-ul audio). Cine instalează doar radarul:
+  `uv pip install -e workers/radar` din nou.
+- Pentru pitch: se poate spune „confirmat după amprenta audio”, cu cifrele de mai sus. Ce nu e confirmat nu e
+  neapărat altă piesă: poate fi neascultat încă sau cu efecte grele.
+
 ### 2026-12-12T15:55Z · api, contract · Mihai
 - Exportul pachetului refuză (409 `not_approved`) cât timp o variantă aprobată are un clip pe care artistul nu l-a văzut:
   editat sau făcut după aprobare, chiar dacă se randează încă. Mesajul: „1 clip făcut sau editat după aprobare n-a fost

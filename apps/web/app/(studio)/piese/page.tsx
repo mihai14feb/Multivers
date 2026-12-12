@@ -3,6 +3,8 @@ import { CatalogScreen } from "@/components/catalog-screen";
 
 export const metadata: Metadata = { title: "Piese" };
 
-export default function Page() {
-  return <CatalogScreen />;
+/** `?arata=pending` deschide catalogul gata filtrat, din cardurile de pe Acasă. */
+export default async function Page({ searchParams }: { searchParams: Promise<{ arata?: string }> }) {
+  const { arata } = await searchParams;
+  return <CatalogScreen key={arata} show={arata} />;
 }

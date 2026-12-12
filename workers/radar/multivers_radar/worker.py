@@ -10,7 +10,7 @@ from pathlib import Path
 
 from multivers_contracts import JobResult, RadarScanJob, RadarVideo, report
 
-from .audio import Target, combine, confirm, confirmed_by_audio
+from .audio import Target, confirm, confirmed_by_audio, final_pct, other_recording
 from .classify import Classifier
 from .metadata import estimate_pct, reupload_groups, speed
 from .search import QuotaExceeded, Searcher, YouTubeError
@@ -114,10 +114,11 @@ def run(
     top = sorted(kept, key=lambda ct: pct[ct[0].youtube_id], reverse=True)
     targets = [Target(c.youtube_id, c.duration_sec, speed(c.duration_sec, track.duration_sec)) for c, _ in top]
     heard = confirm(targets, track.master_key) if confirm_audio else {}
-    # Sunetul doar confirmă. Amprenta nu recunoaște o variantă adevărată când viteza ei nu e nimerită la ~0,25 %
-    # (la nightcore și slowed se întâmplă des), deci un scor mic nu dovedește că e altă piesă: rămân metadatele.
-    pct = {i: combine(p, heard[i]) if confirmed_by_audio(heard.get(i)) else p for i, p in pct.items()}
-    kept = [(c, t) for c, t in kept if pct[c.youtube_id] >= MIN_PCT]
+    # Sunetul are ultimul cuvânt: confirmă (90-100 %), scade scorul celor care seamănă doar puțin și scoate
+    # videourile care nu au nimic din piesă (altă înregistrare cu același titlu, de pildă un remix).
+    pct = {i: final_pct(p, heard.get(i)) for i, p in pct.items()}
+    others = sum(other_recording(heard.get(c.youtube_id)) for c, _ in kept)
+    kept = [(c, t) for c, t in kept if pct[c.youtube_id] >= MIN_PCT and not other_recording(heard.get(c.youtube_id))]
 
     when = now or datetime.now(UTC)
     videos = [
@@ -139,6 +140,8 @@ def run(
     done = f"Gata: {len(videos)} variante neoficiale"
     if confirmed := sum(confirmed_by_audio(heard.get(v.youtube_id)) for v in videos):
         done += f", {confirmed} confirmate după sunet"
+    if others:
+        done += f", {others} scoase (altă înregistrare)"
     if found.skipped:
         done += f"; cota YouTube s-a terminat, am sărit: {', '.join(found.skipped)}"
     return finish(redis, job_id, videos, done)
