@@ -584,7 +584,7 @@ export function scanRadar(db: Db, trackId: string, now: number): Job {
       const yt = `scan${String(n).padStart(7, "0")}`;
       db.radar.push({
         id: `rdr_scan_${n}`, track_id: trackId, youtube_id: yt, url: `https://www.youtube.com/watch?v=${yt}`, title: find.title(track.title), channel: find.channel,
-        channel_subscribers: 8_000 + ((n * 7919) % 90_000), variant_type: find.type, match_pct: 78 + ((n * 37) % 21), views: 12_000 + ((n * 104_729) % 480_000), found_at: iso(Date.now()), status: "new",
+        channel_subscribers: 8_000 + ((n * 7919) % 90_000), variant_type: find.type, match_pct: 78 + ((n * 37) % 21), views: 12_000 + ((n * 104_729) % 480_000), found_at: iso(Date.now()), status: "new", duration_sec: null, published_at: null, audio_pct: null, audio_speed: null, audio_pitch: null, audio_judge: null, has_clip: false,
       });
     },
   });

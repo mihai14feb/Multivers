@@ -1,3 +1,4 @@
+import { counted } from "./radar";
 import type { RadarVideo, TrackListItem, Variant } from "./types";
 import { stageOf } from "./variants";
 
@@ -21,8 +22,8 @@ export function overviewOf(tracks: TrackListItem[], radar: RadarVideo[] | undefi
     pending: variants.filter((v) => stageOf(v) === "pending").length,
     clips: tracks.reduce((sum, t) => sum + t.clips_count, 0),
     unofficial: tracks.reduce((sum, t) => sum + t.unofficial_count, 0),
-    // reîncărcările originalului nu sunt variante: rămân în Radar, dar nu intră în cifra variantelor neoficiale
-    lostViews: radar?.filter((v) => v.status === "new" && v.variant_type !== "original").reduce((sum, v) => sum + v.views, 0),
+    // doar variantele confirmate după sunet; reîncărcările originalului și candidații neascultați rămân în Radar
+    lostViews: radar && counted(radar).filter((v) => v.status === "new").reduce((sum, v) => sum + v.views, 0),
   };
 }
 

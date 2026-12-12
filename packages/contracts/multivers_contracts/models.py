@@ -255,6 +255,14 @@ class RadarVideo(Model):
     views: int = Field(ge=0)
     found_at: datetime
     status: RadarStatus = RadarStatus.new
+    # Dovada: de ce credem că videoul e o variantă a piesei. Toate sunt goale până când radarul ascultă videoul.
+    duration_sec: float | None = Field(default=None, ge=0, description="Durata videoului.")
+    published_at: datetime | None = Field(default=None, description="Când a fost urcat videoul.")
+    audio_pct: float | None = Field(default=None, ge=0, le=100, description="Cât seamănă sunetul videoului cu masterul, pe o bucată de 30 s (amprenta audio). Gol: videoul n-a fost ascultat încă. De la 40 în sus e confirmat după sunet.")
+    audio_speed: float | None = Field(default=None, gt=0, description="Tempo-ul găsit față de original: 1.25 = cu 25 % mai repede, 0.8 = cu 20 % mai încet.")
+    audio_pitch: float | None = Field(default=None, gt=0, description="Înălțimea găsită față de original, ca raport de frecvență: 1.06 ≈ un semiton mai sus.")
+    audio_judge: str | None = Field(default=None, description="Cine a confirmat sunetul: „fingerprint” (amprenta Chromaprint) sau „listener” (al doilea ascultător, un model care aude audio).")
+    has_clip: bool = Field(default=False, description="Bucata de 30 s ascultată de radar se poate reda: GET /radar/{id}/clip.")
 
 
 class RadarActionIn(Model):

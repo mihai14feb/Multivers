@@ -21,7 +21,7 @@ import { api } from "@/lib/api";
 import { formatAgo, formatCompact, formatNumber, formatPercent, plural } from "@/lib/format";
 import { useQuery, useTrackJobs } from "@/lib/hooks";
 import type { RadarAction, RadarStatus, RadarVideo, Track, VariantType } from "@/lib/types";
-import { norm, unique } from "@/lib/radar";
+import { counted, isCandidate, norm, unique } from "@/lib/radar";
 import { GENERATED_TYPES, VARIANT_LABEL } from "@/lib/variants";
 
 const STATUS: Record<RadarStatus, string> = {
@@ -58,7 +58,7 @@ export function RadarScreen({ trackId }: { trackId: string | null }) {
   const all = base.filter((v) => !kind || v.variant_type === kind);
   const live = seen < all.length;
   const rows = all.slice(0, seen);
-  const total = rows.filter((v) => v.variant_type !== "original").reduce((s, v) => s + v.views, 0);
+  const total = counted(rows).reduce((s, v) => s + v.views, 0);
   useEffect(() => {
     setSeen(0);
     setArrived([]);
@@ -153,7 +153,8 @@ export function RadarScreen({ trackId }: { trackId: string | null }) {
                 {(live || scanning) && <p className="mv-radar__live"><i />{scanning ? `Scanăm YouTube${sweep > 1 ? ` · ${plural(sweep, "piesă", "piese")}` : ""}` : `Se încarcă · ${rows.length} din ${all.length}`}</p>}
                 {searching || base.length === 0 ? <p className="bt-sub">{searching ? "Videourile găsite apar aici singure." : data.length === 0 ? "Niciun video neoficial găsit până acum." : "Ai hotărât pentru toate videourile găsite."}</p> : (
                   <>
-                    <p className="mv-radar__total"><b>{formatCompact(total)}</b><span>vizualizări neoficiale</span></p>
+                    <p className="mv-radar__total"><b>{formatCompact(total)}</b><span>vizualizări confirmate după sunet</span></p>
+                    <p className="bt-sub">{`${plural(counted(rows).length, "variantă confirmată", "variante confirmate")} după sunet. ${plural(rows.filter(isCandidate).length, "candidat", "candidați")} de ascultat.`}</p>
                     <div className="mv-radar__types" role="group" aria-label="Filtrează după variantă">
                       {types.map(([t, n]) => (
                         <button key={t} type="button" className="mv-radar__type" aria-pressed={kind === t} onClick={() => { setKind(kind === t ? null : t); setSeen(0); }}>{VARIANT_LABEL[t]}<b>{n}</b></button>
