@@ -1,0 +1,86 @@
+{
+  "id": "rel_noapte",
+  "track_id": "trk_noapte",
+  "items": [
+    {
+      "variant_id": "var_noapte_sped_up",
+      "variant_type": "sped_up",
+      "title_at_distributor": "Noapte pe A2 (Sped Up)",
+      "isrc": "RO-A12-26-00418",
+      "content_id": true,
+      "canvas_clip_id": "clp_noapte_2",
+      "approval": "approved"
+    },
+    {
+      "variant_id": "var_noapte_slowed_reverb",
+      "variant_type": "slowed_reverb",
+      "title_at_distributor": "Noapte pe A2 (Slowed + Reverb)",
+      "isrc": "RO-A12-26-00419",
+      "content_id": true,
+      "canvas_clip_id": "clp_noapte_1",
+      "approval": "pending"
+    },
+    {
+      "variant_id": "var_noapte_bass_boost",
+      "variant_type": "bass_boost",
+      "title_at_distributor": "Noapte pe A2 (Bass Boosted)",
+      "isrc": "RO-A12-26-00420",
+      "content_id": true,
+      "canvas_clip_id": null,
+      "approval": "approved"
+    },
+    {
+      "variant_id": "var_noapte_acapella",
+      "variant_type": "acapella",
+      "title_at_distributor": "Noapte pe A2 (Acapella)",
+      "isrc": "RO-A12-26-00421",
+      "content_id": false,
+      "canvas_clip_id": null,
+      "approval": "approved"
+    }
+  ],
+  "release_date": "2026-12-18",
+  "release_time": "00:00",
+  "distributor": null,
+  "checklist": [
+    {
+      "key": "isrc",
+      "label": "ISRC pentru fiecare variantă",
+      "done": true,
+      "detail": "4 / 4"
+    },
+    {
+      "key": "cover",
+      "label": "Copertă 3000 × 3000 px",
+      "done": true,
+      "detail": "gata"
+    },
+    {
+      "key": "canvas",
+      "label": "Spotify Canvas din clipuri",
+      "done": true,
+      "detail": "2 clipuri"
+    },
+    {
+      "key": "content_id",
+      "label": "Content ID pornit",
+      "done": true,
+      "detail": "3 / 4"
+    },
+    {
+      "key": "approval",
+      "label": "Aprobarea artistului",
+      "done": false,
+      "detail": "3 / 4"
+    },
+    {
+      "key": "manifest",
+      "label": "Manifest semnat (ML-DSA)",
+      "done": false,
+      "detail": "după aprobare"
+    }
+  ],
+  "status": "draft",
+  "manifest_signature": null,
+  "package_key": null
+}

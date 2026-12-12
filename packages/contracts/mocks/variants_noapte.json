@@ -1,0 +1,102 @@
+[
+  {
+    "id": "var_noapte_sped_up",
+    "track_id": "trk_noapte",
+    "type": "sped_up",
+    "params": {
+      "tempo_pct": 20.0,
+      "reverb_mix_pct": 0.0,
+      "pitch_st": 0.0,
+      "bass_db": 0.0
+    },
+    "status": "ready",
+    "approval": "approved",
+    "isrc": "RO-A12-26-00418",
+    "title_at_distributor": "Noapte pe A2 (Sped Up)",
+    "audio_key": "tracks/trk_noapte/variants/sped_up.wav",
+    "bpm": 154.0,
+    "lufs": -14.0,
+    "duration_sec": 166.0,
+    "created_at": "2026-12-12T11:20:00Z"
+  },
+  {
+    "id": "var_noapte_slowed_reverb",
+    "track_id": "trk_noapte",
+    "type": "slowed_reverb",
+    "params": {
+      "tempo_pct": -18.0,
+      "reverb_mix_pct": 35.0,
+      "pitch_st": -2.0,
+      "bass_db": 0.0
+    },
+    "status": "ready",
+    "approval": "pending",
+    "isrc": "RO-A12-26-00419",
+    "title_at_distributor": "Noapte pe A2 (Slowed + Reverb)",
+    "audio_key": "tracks/trk_noapte/variants/slowed_reverb.wav",
+    "bpm": 104.0,
+    "lufs": -14.0,
+    "duration_sec": 221.0,
+    "created_at": "2026-12-12T11:20:00Z"
+  },
+  {
+    "id": "var_noapte_bass_boost",
+    "track_id": "trk_noapte",
+    "type": "bass_boost",
+    "params": {
+      "tempo_pct": 0.0,
+      "reverb_mix_pct": 0.0,
+      "pitch_st": 0.0,
+      "bass_db": 6.0
+    },
+    "status": "ready",
+    "approval": "approved",
+    "isrc": "RO-A12-26-00420",
+    "title_at_distributor": "Noapte pe A2 (Bass Boosted)",
+    "audio_key": "tracks/trk_noapte/variants/bass_boost.wav",
+    "bpm": 128.0,
+    "lufs": -14.0,
+    "duration_sec": 192.0,
+    "created_at": "2026-12-12T11:20:00Z"
+  },
+  {
+    "id": "var_noapte_acapella",
+    "track_id": "trk_noapte",
+    "type": "acapella",
+    "params": {
+      "tempo_pct": 0.0,
+      "reverb_mix_pct": 0.0,
+      "pitch_st": 0.0,
+      "bass_db": 0.0
+    },
+    "status": "ready",
+    "approval": "approved",
+    "isrc": "RO-A12-26-00421",
+    "title_at_distributor": "Noapte pe A2 (Acapella)",
+    "audio_key": "tracks/trk_noapte/variants/acapella.wav",
+    "bpm": 128.0,
+    "lufs": -14.0,
+    "duration_sec": 192.0,
+    "created_at": "2026-12-12T11:20:00Z"
+  },
+  {
+    "id": "var_noapte_karaoke",
+    "track_id": "trk_noapte",
+    "type": "karaoke",
+    "params": {
+      "tempo_pct": 0.0,
+      "reverb_mix_pct": 0.0,
+      "pitch_st": 0.0,
+      "bass_db": 0.0
+    },
+    "status": "processing",
+    "approval": "pending",
+    "isrc": null,
+    "title_at_distributor": "Noapte pe A2 (Karaoke)",
+    "audio_key": null,
+    "bpm": 128.0,
+    "lufs": null,
+    "duration_sec": 192.0,
+    "created_at": "2026-12-12T11:20:00Z"
+  }
+]

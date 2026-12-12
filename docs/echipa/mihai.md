@@ -19,7 +19,7 @@ Multivers face variantele oficiale ale unei piese: sped up, slowed + reverb, bas
 **Branch:** `mihai/api`. **Lucrează în:** `packages/contracts`, `apps/api`, `scripts`.
 
 Sarcinile, în ordine:
-1. **Contractul (prima oră, blochează pe toți):** modelele Pydantic în `packages/contracts/schemas` pentru Track, Variant, Clip, Job, Approval, RadarVideo, Release. Apoi JSON Schema, OpenAPI și tipurile TypeScript în `generated/`. Plus date de test realiste în `mocks/`, pentru piesa „Noapte pe A2” de Artist Demo.
+1. **Contractul (prima oră, blochează pe toți):** modelele Pydantic în `packages/contracts/multivers_contracts` pentru Track, Variant, Clip, Job, Approval, RadarVideo, Release. Apoi JSON Schema, OpenAPI și tipurile TypeScript în `generated/`. Plus date de test realiste în `mocks/`, pentru piesa „Noapte pe A2” de Artist Demo.
 2. **API-ul FastAPI:** încărcarea masterului în MinIO, pornirea job-urilor în cozi, progresul prin SSE din Redis (`job:{id}`, canalul `jobs:{id}`), catalogul.
 3. **`services/claude.py`:** cu `claude-sonnet-5-5` și răspuns JSON pe schemă, produce `hook_text` în RO/EN/ES, `caption_cta` și `template_style`.
 4. **Aprobările:** linkul cu token, răspunsul artistului semnat ML-DSA prin `packages/pqcrypto`.

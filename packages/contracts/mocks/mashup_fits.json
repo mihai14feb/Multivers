@@ -1,0 +1,42 @@
+[
+  {
+    "track_a_id": "trk_noapte",
+    "track_b_id": "trk_vara",
+    "score_pct": 94.0,
+    "target_bpm": 128.0,
+    "b_tempo_change_pct": 3.2,
+    "key_a": "Fa minor",
+    "key_b": "La♭ major",
+    "keys_compatible": true
+  },
+  {
+    "track_a_id": "trk_noapte",
+    "track_b_id": "trk_tura",
+    "score_pct": 81.0,
+    "target_bpm": 128.0,
+    "b_tempo_change_pct": 1.6,
+    "key_a": "Fa minor",
+    "key_b": "Do minor",
+    "keys_compatible": true
+  },
+  {
+    "track_a_id": "trk_noapte",
+    "track_b_id": "trk_lipscani",
+    "score_pct": 72.0,
+    "target_bpm": 128.0,
+    "b_tempo_change_pct": 8.5,
+    "key_a": "Fa minor",
+    "key_b": "Fa minor",
+    "keys_compatible": true
+  },
+  {
+    "track_a_id": "trk_noapte",
+    "track_b_id": "trk_neon",
+    "score_pct": 41.0,
+    "target_bpm": 128.0,
+    "b_tempo_change_pct": 28.0,
+    "key_a": "Fa minor",
+    "key_b": "Mi major",
+    "keys_compatible": false
+  }
+]

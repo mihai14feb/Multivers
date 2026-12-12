@@ -1,0 +1,128 @@
+[
+  {
+    "track_id": "trk_lipscani",
+    "title": "Strada Lipscani",
+    "subtitle": "album Neon · 2025",
+    "unofficial_views": 3200000,
+    "trend_pct": 34.0,
+    "top_variant": "sped_up",
+    "official_variants": 0,
+    "videos_count": 14,
+    "channels_count": 6,
+    "demand": [
+      {
+        "variant_type": "sped_up",
+        "views": 1900000
+      },
+      {
+        "variant_type": "slowed_reverb",
+        "views": 820000
+      },
+      {
+        "variant_type": "bass_boost",
+        "views": 290000
+      },
+      {
+        "variant_type": "karaoke",
+        "views": 180000
+      }
+    ],
+    "content_id_claimed": false
+  },
+  {
+    "track_id": "trk_neon",
+    "title": "Neon pe Dâmbovița",
+    "subtitle": "single · 2023",
+    "unofficial_views": 1400000,
+    "trend_pct": 12.0,
+    "top_variant": "slowed_reverb",
+    "official_variants": 0,
+    "videos_count": 8,
+    "channels_count": 5,
+    "demand": [
+      {
+        "variant_type": "slowed_reverb",
+        "views": 900000
+      },
+      {
+        "variant_type": "sped_up",
+        "views": 380000
+      },
+      {
+        "variant_type": "bass_boost",
+        "views": 120000
+      }
+    ],
+    "content_id_claimed": false
+  },
+  {
+    "track_id": "trk_noapte",
+    "title": "Noapte pe A2",
+    "subtitle": "single · 2026",
+    "unofficial_views": 980000,
+    "trend_pct": 51.0,
+    "top_variant": "slowed_reverb",
+    "official_variants": 4,
+    "videos_count": 5,
+    "channels_count": 5,
+    "demand": [
+      {
+        "variant_type": "slowed_reverb",
+        "views": 520000
+      },
+      {
+        "variant_type": "sped_up",
+        "views": 310000
+      },
+      {
+        "variant_type": "bass_boost",
+        "views": 150000
+      }
+    ],
+    "content_id_claimed": false
+  },
+  {
+    "track_id": "trk_tura",
+    "title": "Ultima tură",
+    "subtitle": "single · 2024",
+    "unofficial_views": 410000,
+    "trend_pct": -8.0,
+    "top_variant": "bass_boost",
+    "official_variants": 2,
+    "videos_count": 3,
+    "channels_count": 3,
+    "demand": [
+      {
+        "variant_type": "bass_boost",
+        "views": 260000
+      },
+      {
+        "variant_type": "sped_up",
+        "views": 150000
+      }
+    ],
+    "content_id_claimed": false
+  },
+  {
+    "track_id": "trk_vara",
+    "title": "Vară fără tine",
+    "subtitle": "album Neon · 2025",
+    "unofficial_views": 120000,
+    "trend_pct": 3.0,
+    "top_variant": "karaoke",
+    "official_variants": 5,
+    "videos_count": 2,
+    "channels_count": 2,
+    "demand": [
+      {
+        "variant_type": "karaoke",
+        "views": 90000
+      },
+      {
+        "variant_type": "sped_up",
+        "views": 30000
+      }
+    ],
+    "content_id_claimed": false
+  }
+]

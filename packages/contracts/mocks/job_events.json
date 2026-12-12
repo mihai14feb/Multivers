@@ -1,0 +1,114 @@
+[
+  {
+    "job_id": "job_karaoke",
+    "status": "queued",
+    "step": null,
+    "progress": 0,
+    "error": null
+  },
+  {
+    "job_id": "job_karaoke",
+    "status": "running",
+    "step": "Separare piste",
+    "progress": 0,
+    "error": null
+  },
+  {
+    "job_id": "job_karaoke",
+    "status": "running",
+    "step": "Separare piste",
+    "progress": 10,
+    "error": null
+  },
+  {
+    "job_id": "job_karaoke",
+    "status": "running",
+    "step": "Separare piste",
+    "progress": 20,
+    "error": null
+  },
+  {
+    "job_id": "job_karaoke",
+    "status": "running",
+    "step": "Separare piste",
+    "progress": 30,
+    "error": null
+  },
+  {
+    "job_id": "job_karaoke",
+    "status": "running",
+    "step": "Sincronizare versuri",
+    "progress": 30,
+    "error": null
+  },
+  {
+    "job_id": "job_karaoke",
+    "status": "running",
+    "step": "Sincronizare versuri",
+    "progress": 40,
+    "error": null
+  },
+  {
+    "job_id": "job_karaoke",
+    "status": "running",
+    "step": "Mastering la −14 LUFS",
+    "progress": 45,
+    "error": null
+  },
+  {
+    "job_id": "job_karaoke",
+    "status": "running",
+    "step": "Mastering la −14 LUFS",
+    "progress": 55,
+    "error": null
+  },
+  {
+    "job_id": "job_karaoke",
+    "status": "running",
+    "step": "Mastering la −14 LUFS",
+    "progress": 65,
+    "error": null
+  },
+  {
+    "job_id": "job_karaoke",
+    "status": "running",
+    "step": "Clip UGC 9:16",
+    "progress": 70,
+    "error": null
+  },
+  {
+    "job_id": "job_karaoke",
+    "status": "running",
+    "step": "Clip UGC 9:16",
+    "progress": 80,
+    "error": null
+  },
+  {
+    "job_id": "job_karaoke",
+    "status": "running",
+    "step": "Clip UGC 9:16",
+    "progress": 90,
+    "error": null
+  },
+  {
+    "job_id": "job_karaoke",
+    "status": "running",
+    "step": "Semnătură ML-DSA-65",
+    "progress": 98,
+    "error": null
+  },
+  {
+    "job_id": "job_karaoke",
+    "status": "running",
+    "step": "Semnătură ML-DSA-65",
+    "progress": 100,
+    "error": null
+  },
+  {
+    "job_id": "job_karaoke",
+    "status": "done",
+    "step": "Gata",
+    "progress": 100,
+    "error": null
+  }
+]

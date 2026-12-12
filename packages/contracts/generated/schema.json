@@ -1,0 +1,1809 @@
+{
+  "$defs": {
+    "ApiError": {
+      "additionalProperties": false,
+      "description": "Corpul oricărei erori. Mesajul e în română și spune și cum se repară.",
+      "properties": {
+        "error": {
+          "title": "Error",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "error",
+        "message"
+      ],
+      "title": "ApiError",
+      "type": "object"
+    },
+    "Approval": {
+      "additionalProperties": false,
+      "description": "Ce vede artistul pe telefon la /aprobare/{token}.",
+      "properties": {
+        "token": {
+          "minLength": 16,
+          "title": "Token",
+          "type": "string"
+        },
+        "track_id": {
+          "pattern": "^trk_",
+          "title": "Track Id",
+          "type": "string"
+        },
+        "track_title": {
+          "title": "Track Title",
+          "type": "string"
+        },
+        "requested_by": {
+          "description": "„Manager label”",
+          "title": "Requested By",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/ApprovalItem"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "requested_at": {
+          "format": "date-time",
+          "title": "Requested At",
+          "type": "string"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "title": "Expires At",
+          "type": "string"
+        },
+        "submitted_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Submitted At"
+        },
+        "signature": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "ML-DSA-65, base64, peste răspuns.",
+          "title": "Signature"
+        },
+        "signer_key_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Signer Key Id"
+        }
+      },
+      "required": [
+        "token",
+        "track_id",
+        "track_title",
+        "requested_by",
+        "items",
+        "requested_at",
+        "expires_at",
+        "submitted_at",
+        "signature",
+        "signer_key_id"
+      ],
+      "title": "Approval",
+      "type": "object"
+    },
+    "ApprovalDecision": {
+      "enum": [
+        "pending",
+        "approved",
+        "rejected"
+      ],
+      "title": "ApprovalDecision",
+      "type": "string"
+    },
+    "ApprovalDecisionIn": {
+      "additionalProperties": false,
+      "properties": {
+        "variant_id": {
+          "pattern": "^var_",
+          "title": "Variant Id",
+          "type": "string"
+        },
+        "decision": {
+          "$ref": "#/$defs/ApprovalDecision"
+        }
+      },
+      "required": [
+        "variant_id",
+        "decision"
+      ],
+      "title": "ApprovalDecisionIn",
+      "type": "object"
+    },
+    "ApprovalItem": {
+      "additionalProperties": false,
+      "properties": {
+        "variant_id": {
+          "pattern": "^var_",
+          "title": "Variant Id",
+          "type": "string"
+        },
+        "variant_type": {
+          "$ref": "#/$defs/VariantType"
+        },
+        "decision": {
+          "$ref": "#/$defs/ApprovalDecision",
+          "default": "pending"
+        },
+        "decided_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Decided At"
+        }
+      },
+      "required": [
+        "variant_id",
+        "variant_type",
+        "decision",
+        "decided_at"
+      ],
+      "title": "ApprovalItem",
+      "type": "object"
+    },
+    "ApprovalSubmit": {
+      "additionalProperties": false,
+      "properties": {
+        "decisions": {
+          "items": {
+            "$ref": "#/$defs/ApprovalDecisionIn"
+          },
+          "minItems": 1,
+          "title": "Decisions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "decisions"
+      ],
+      "title": "ApprovalSubmit",
+      "type": "object"
+    },
+    "ChecklistItem": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "done": {
+          "title": "Done",
+          "type": "boolean"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "„3 / 4”, „după aprobare”",
+          "title": "Detail"
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "done",
+        "detail"
+      ],
+      "title": "ChecklistItem",
+      "type": "object"
+    },
+    "Clip": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^clp_",
+          "title": "Id",
+          "type": "string"
+        },
+        "track_id": {
+          "pattern": "^trk_",
+          "title": "Track Id",
+          "type": "string"
+        },
+        "variant_id": {
+          "pattern": "^var_",
+          "title": "Variant Id",
+          "type": "string"
+        },
+        "template_style": {
+          "$ref": "#/$defs/TemplateStyle"
+        },
+        "hooks": {
+          "items": {
+            "$ref": "#/$defs/Hook"
+          },
+          "title": "Hooks",
+          "type": "array"
+        },
+        "caption_cta": {
+          "title": "Caption Cta",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/VideoSource"
+        },
+        "source_file": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Numele fișierului original, pentru afișare.",
+          "title": "Source File"
+        },
+        "license": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ClipLicense"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "start_sec": {
+          "description": "De unde începe fragmentul din variantă.",
+          "minimum": 0,
+          "title": "Start Sec",
+          "type": "number"
+        },
+        "duration_sec": {
+          "default": 15,
+          "exclusiveMinimum": 0,
+          "maximum": 60,
+          "title": "Duration Sec",
+          "type": "number"
+        },
+        "status": {
+          "$ref": "#/$defs/ProcessStatus"
+        },
+        "approval": {
+          "$ref": "#/$defs/ApprovalDecision",
+          "default": "pending"
+        },
+        "video_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "tracks/{track_id}/clips/{id}.mp4",
+          "title": "Video Key"
+        },
+        "thumb_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "tracks/{track_id}/clips/{id}.jpg",
+          "title": "Thumb Key"
+        }
+      },
+      "required": [
+        "id",
+        "track_id",
+        "variant_id",
+        "template_style",
+        "hooks",
+        "caption_cta",
+        "source",
+        "source_file",
+        "license",
+        "start_sec",
+        "duration_sec",
+        "status",
+        "approval",
+        "video_key",
+        "thumb_key"
+      ],
+      "title": "Clip",
+      "type": "object"
+    },
+    "ClipCopy": {
+      "additionalProperties": false,
+      "description": "Ce întoarce Claude pentru un clip (JSON pe schemă).",
+      "properties": {
+        "hooks": {
+          "items": {
+            "$ref": "#/$defs/Hook"
+          },
+          "minItems": 1,
+          "title": "Hooks",
+          "type": "array"
+        },
+        "caption_cta": {
+          "maxLength": 120,
+          "title": "Caption Cta",
+          "type": "string"
+        },
+        "template_style": {
+          "$ref": "#/$defs/TemplateStyle"
+        }
+      },
+      "required": [
+        "hooks",
+        "caption_cta",
+        "template_style"
+      ],
+      "title": "ClipCopy",
+      "type": "object"
+    },
+    "ClipLicense": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "description": "„pexels” sau „artist”",
+          "title": "Provider",
+          "type": "string"
+        },
+        "author": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Author"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        }
+      },
+      "required": [
+        "provider",
+        "author",
+        "url"
+      ],
+      "title": "ClipLicense",
+      "type": "object"
+    },
+    "ClipUpdate": {
+      "additionalProperties": false,
+      "properties": {
+        "hooks": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Hook"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hooks"
+        },
+        "caption_cta": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Caption Cta"
+        },
+        "template_style": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TemplateStyle"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VideoSource"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "ClipUpdate",
+      "type": "object"
+    },
+    "DemandBar": {
+      "additionalProperties": false,
+      "properties": {
+        "variant_type": {
+          "$ref": "#/$defs/VariantType"
+        },
+        "views": {
+          "minimum": 0,
+          "title": "Views",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "variant_type",
+        "views"
+      ],
+      "title": "DemandBar",
+      "type": "object"
+    },
+    "GoldmineItem": {
+      "additionalProperties": false,
+      "properties": {
+        "track_id": {
+          "pattern": "^trk_",
+          "title": "Track Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "subtitle": {
+          "description": "„album Neon · 2025”",
+          "title": "Subtitle",
+          "type": "string"
+        },
+        "unofficial_views": {
+          "description": "În perioada cerută.",
+          "minimum": 0,
+          "title": "Unofficial Views",
+          "type": "integer"
+        },
+        "trend_pct": {
+          "description": "Față de perioada anterioară.",
+          "title": "Trend Pct",
+          "type": "number"
+        },
+        "top_variant": {
+          "$ref": "#/$defs/VariantType"
+        },
+        "official_variants": {
+          "maximum": 6,
+          "minimum": 0,
+          "title": "Official Variants",
+          "type": "integer"
+        },
+        "videos_count": {
+          "minimum": 0,
+          "title": "Videos Count",
+          "type": "integer"
+        },
+        "channels_count": {
+          "minimum": 0,
+          "title": "Channels Count",
+          "type": "integer"
+        },
+        "demand": {
+          "items": {
+            "$ref": "#/$defs/DemandBar"
+          },
+          "title": "Demand",
+          "type": "array"
+        },
+        "content_id_claimed": {
+          "default": false,
+          "title": "Content Id Claimed",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "track_id",
+        "title",
+        "subtitle",
+        "unofficial_views",
+        "trend_pct",
+        "top_variant",
+        "official_variants",
+        "videos_count",
+        "channels_count",
+        "demand",
+        "content_id_claimed"
+      ],
+      "title": "GoldmineItem",
+      "type": "object"
+    },
+    "Hook": {
+      "additionalProperties": false,
+      "properties": {
+        "lang": {
+          "$ref": "#/$defs/Lang"
+        },
+        "text": {
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "lang",
+        "text"
+      ],
+      "title": "Hook",
+      "type": "object"
+    },
+    "Job": {
+      "additionalProperties": false,
+      "description": "Progresul îl scrie worker-ul în Redis: hash job:{id} (status, step, progress, error), canal jobs:{id}.",
+      "properties": {
+        "id": {
+          "pattern": "^job_",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/JobKind"
+        },
+        "status": {
+          "$ref": "#/$defs/JobStatus"
+        },
+        "step": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Textul pasului, în română: „Separare piste”.",
+          "title": "Step"
+        },
+        "progress": {
+          "default": 0,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Progress",
+          "type": "integer"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "track_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Track Id"
+        },
+        "target_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Varianta, clipul sau pachetul la care lucrează.",
+          "title": "Target Id"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "status",
+        "step",
+        "progress",
+        "error",
+        "track_id",
+        "target_id",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "Job",
+      "type": "object"
+    },
+    "JobEvent": {
+      "additionalProperties": false,
+      "description": "Un mesaj SSE de la /jobs/{id}/events.",
+      "properties": {
+        "job_id": {
+          "pattern": "^job_",
+          "title": "Job Id",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/JobStatus"
+        },
+        "step": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Step"
+        },
+        "progress": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Progress",
+          "type": "integer"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        }
+      },
+      "required": [
+        "job_id",
+        "status",
+        "step",
+        "progress",
+        "error"
+      ],
+      "title": "JobEvent",
+      "type": "object"
+    },
+    "JobKind": {
+      "enum": [
+        "analyze",
+        "separate",
+        "variant",
+        "clip",
+        "mashup",
+        "radar_scan",
+        "release_export"
+      ],
+      "title": "JobKind",
+      "type": "string"
+    },
+    "JobStatus": {
+      "enum": [
+        "queued",
+        "running",
+        "done",
+        "failed"
+      ],
+      "title": "JobStatus",
+      "type": "string"
+    },
+    "Lang": {
+      "enum": [
+        "ro",
+        "en",
+        "es"
+      ],
+      "title": "Lang",
+      "type": "string"
+    },
+    "MashupFit": {
+      "additionalProperties": false,
+      "description": "Compatibilitatea a două piese, pentru ecranul Mashup.",
+      "properties": {
+        "track_a_id": {
+          "pattern": "^trk_",
+          "title": "Track A Id",
+          "type": "string"
+        },
+        "track_b_id": {
+          "pattern": "^trk_",
+          "title": "Track B Id",
+          "type": "string"
+        },
+        "score_pct": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Score Pct",
+          "type": "number"
+        },
+        "target_bpm": {
+          "title": "Target Bpm",
+          "type": "number"
+        },
+        "b_tempo_change_pct": {
+          "title": "B Tempo Change Pct",
+          "type": "number"
+        },
+        "key_a": {
+          "title": "Key A",
+          "type": "string"
+        },
+        "key_b": {
+          "title": "Key B",
+          "type": "string"
+        },
+        "keys_compatible": {
+          "title": "Keys Compatible",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "track_a_id",
+        "track_b_id",
+        "score_pct",
+        "target_bpm",
+        "b_tempo_change_pct",
+        "key_a",
+        "key_b",
+        "keys_compatible"
+      ],
+      "title": "MashupFit",
+      "type": "object"
+    },
+    "MashupMode": {
+      "enum": [
+        "vocals_a_instrumental_b",
+        "alternate_choruses"
+      ],
+      "title": "MashupMode",
+      "type": "string"
+    },
+    "MashupRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "track_a_id": {
+          "pattern": "^trk_",
+          "title": "Track A Id",
+          "type": "string"
+        },
+        "track_b_id": {
+          "pattern": "^trk_",
+          "title": "Track B Id",
+          "type": "string"
+        },
+        "mode": {
+          "$ref": "#/$defs/MashupMode",
+          "default": "vocals_a_instrumental_b"
+        },
+        "transition_bars": {
+          "default": 16,
+          "maximum": 32,
+          "minimum": 4,
+          "title": "Transition Bars",
+          "type": "integer"
+        },
+        "start_sec": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Start Sec",
+          "type": "number"
+        }
+      },
+      "required": [
+        "track_a_id",
+        "track_b_id"
+      ],
+      "title": "MashupRequest",
+      "type": "object"
+    },
+    "ProcessStatus": {
+      "description": "Starea unei variante sau a unui clip în producție.",
+      "enum": [
+        "queued",
+        "processing",
+        "ready",
+        "failed"
+      ],
+      "title": "ProcessStatus",
+      "type": "string"
+    },
+    "RadarAction": {
+      "enum": [
+        "claim",
+        "partner",
+        "takedown",
+        "ignore"
+      ],
+      "title": "RadarAction",
+      "type": "string"
+    },
+    "RadarActionIn": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/RadarAction"
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "title": "RadarActionIn",
+      "type": "object"
+    },
+    "RadarStatus": {
+      "enum": [
+        "new",
+        "claimed",
+        "partner",
+        "takedown",
+        "ignored"
+      ],
+      "title": "RadarStatus",
+      "type": "string"
+    },
+    "RadarVideo": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^rdr_",
+          "title": "Id",
+          "type": "string"
+        },
+        "track_id": {
+          "pattern": "^trk_",
+          "title": "Track Id",
+          "type": "string"
+        },
+        "youtube_id": {
+          "title": "Youtube Id",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "channel": {
+          "title": "Channel",
+          "type": "string"
+        },
+        "channel_subscribers": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Channel Subscribers"
+        },
+        "variant_type": {
+          "$ref": "#/$defs/VariantType"
+        },
+        "match_pct": {
+          "description": "Potrivirea amprentei Chromaprint.",
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Match Pct",
+          "type": "number"
+        },
+        "views": {
+          "minimum": 0,
+          "title": "Views",
+          "type": "integer"
+        },
+        "found_at": {
+          "format": "date-time",
+          "title": "Found At",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/RadarStatus",
+          "default": "new"
+        }
+      },
+      "required": [
+        "id",
+        "track_id",
+        "youtube_id",
+        "url",
+        "title",
+        "channel",
+        "channel_subscribers",
+        "variant_type",
+        "match_pct",
+        "views",
+        "found_at",
+        "status"
+      ],
+      "title": "RadarVideo",
+      "type": "object"
+    },
+    "Release": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^rel_",
+          "title": "Id",
+          "type": "string"
+        },
+        "track_id": {
+          "pattern": "^trk_",
+          "title": "Track Id",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/ReleaseItem"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "release_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Release Date"
+        },
+        "release_time": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "„00:00”, ora României",
+          "title": "Release Time"
+        },
+        "distributor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Distributor"
+        },
+        "checklist": {
+          "items": {
+            "$ref": "#/$defs/ChecklistItem"
+          },
+          "title": "Checklist",
+          "type": "array"
+        },
+        "status": {
+          "$ref": "#/$defs/ReleaseStatus",
+          "default": "draft"
+        },
+        "manifest_signature": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "ML-DSA-65, base64.",
+          "title": "Manifest Signature"
+        },
+        "package_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "tracks/{track_id}/release/{id}.zip",
+          "title": "Package Key"
+        }
+      },
+      "required": [
+        "id",
+        "track_id",
+        "items",
+        "release_date",
+        "release_time",
+        "distributor",
+        "checklist",
+        "status",
+        "manifest_signature",
+        "package_key"
+      ],
+      "title": "Release",
+      "type": "object"
+    },
+    "ReleaseItemInput": {
+      "additionalProperties": false,
+      "properties": {
+        "variant_id": {
+          "pattern": "^var_",
+          "title": "Variant Id",
+          "type": "string"
+        },
+        "variant_type": {
+          "$ref": "#/$defs/VariantType"
+        },
+        "title_at_distributor": {
+          "title": "Title At Distributor",
+          "type": "string"
+        },
+        "isrc": {
+          "title": "Isrc",
+          "type": "string"
+        },
+        "content_id": {
+          "default": true,
+          "title": "Content Id",
+          "type": "boolean"
+        },
+        "canvas_clip_id": {
+          "anyOf": [
+            {
+              "pattern": "^clp_",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Canvas Clip Id"
+        },
+        "approval": {
+          "$ref": "#/$defs/ApprovalDecision"
+        }
+      },
+      "required": [
+        "variant_id",
+        "variant_type",
+        "title_at_distributor",
+        "isrc",
+        "approval"
+      ],
+      "title": "ReleaseItem",
+      "type": "object"
+    },
+    "ReleaseItem": {
+      "additionalProperties": false,
+      "properties": {
+        "variant_id": {
+          "pattern": "^var_",
+          "title": "Variant Id",
+          "type": "string"
+        },
+        "variant_type": {
+          "$ref": "#/$defs/VariantType"
+        },
+        "title_at_distributor": {
+          "title": "Title At Distributor",
+          "type": "string"
+        },
+        "isrc": {
+          "title": "Isrc",
+          "type": "string"
+        },
+        "content_id": {
+          "default": true,
+          "title": "Content Id",
+          "type": "boolean"
+        },
+        "canvas_clip_id": {
+          "anyOf": [
+            {
+              "pattern": "^clp_",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Canvas Clip Id"
+        },
+        "approval": {
+          "$ref": "#/$defs/ApprovalDecision"
+        }
+      },
+      "required": [
+        "variant_id",
+        "variant_type",
+        "title_at_distributor",
+        "isrc",
+        "content_id",
+        "canvas_clip_id",
+        "approval"
+      ],
+      "title": "ReleaseItem",
+      "type": "object"
+    },
+    "ReleaseStatus": {
+      "enum": [
+        "draft",
+        "ready",
+        "sent"
+      ],
+      "title": "ReleaseStatus",
+      "type": "string"
+    },
+    "ReleaseUpdate": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/ReleaseItemInput"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Items"
+        },
+        "release_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Release Date"
+        },
+        "release_time": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Release Time"
+        },
+        "distributor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Distributor"
+        }
+      },
+      "title": "ReleaseUpdate",
+      "type": "object"
+    },
+    "TemplateStyle": {
+      "enum": [
+        "hook_mare",
+        "versuri_pe_ecran",
+        "inainte_dupa",
+        "reactie"
+      ],
+      "title": "TemplateStyle",
+      "type": "string"
+    },
+    "Track": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^trk_",
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "artist": {
+          "title": "Artist",
+          "type": "string"
+        },
+        "isrc": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Isrc"
+        },
+        "released_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Released On"
+        },
+        "bpm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Detectat la analiză.",
+          "title": "Bpm"
+        },
+        "key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Tonalitatea, în română: „Fa minor”.",
+          "title": "Key"
+        },
+        "duration_sec": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration Sec"
+        },
+        "master_key": {
+          "description": "tracks/{id}/master.wav",
+          "title": "Master Key",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "artist",
+        "isrc",
+        "released_on",
+        "bpm",
+        "key",
+        "duration_sec",
+        "master_key",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "Track",
+      "type": "object"
+    },
+    "TrackCreate": {
+      "additionalProperties": false,
+      "description": "Câmpurile trimise la încărcare, alături de fișierul master (multipart).",
+      "properties": {
+        "title": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "artist": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Artist",
+          "type": "string"
+        },
+        "isrc": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Z]{2}-?[A-Z0-9]{3}-?\\d{2}-?\\d{5}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Isrc"
+        },
+        "released_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Released On"
+        }
+      },
+      "required": [
+        "title",
+        "artist"
+      ],
+      "title": "TrackCreate",
+      "type": "object"
+    },
+    "TrackListItem": {
+      "additionalProperties": false,
+      "description": "Un rând din catalogul de piese.",
+      "properties": {
+        "track": {
+          "$ref": "#/$defs/Track"
+        },
+        "variants": {
+          "items": {
+            "$ref": "#/$defs/VariantBrief"
+          },
+          "title": "Variants",
+          "type": "array"
+        },
+        "clips_count": {
+          "default": 0,
+          "title": "Clips Count",
+          "type": "integer"
+        },
+        "unofficial_count": {
+          "default": 0,
+          "description": "Variante neoficiale găsite de radar și nerevendicate.",
+          "title": "Unofficial Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "track",
+        "variants",
+        "clips_count",
+        "unofficial_count"
+      ],
+      "title": "TrackListItem",
+      "type": "object"
+    },
+    "Variant": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^var_",
+          "title": "Id",
+          "type": "string"
+        },
+        "track_id": {
+          "pattern": "^trk_",
+          "title": "Track Id",
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/VariantType"
+        },
+        "params": {
+          "$ref": "#/$defs/VariantParams"
+        },
+        "status": {
+          "$ref": "#/$defs/ProcessStatus"
+        },
+        "approval": {
+          "$ref": "#/$defs/ApprovalDecision",
+          "default": "pending"
+        },
+        "isrc": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Isrc"
+        },
+        "title_at_distributor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "„Noapte pe A2 (Slowed + Reverb)”",
+          "title": "Title At Distributor"
+        },
+        "audio_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "tracks/{track_id}/variants/{type}.wav",
+          "title": "Audio Key"
+        },
+        "bpm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bpm"
+        },
+        "lufs": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lufs"
+        },
+        "duration_sec": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration Sec"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "track_id",
+        "type",
+        "params",
+        "status",
+        "approval",
+        "isrc",
+        "title_at_distributor",
+        "audio_key",
+        "bpm",
+        "lufs",
+        "duration_sec",
+        "created_at"
+      ],
+      "title": "Variant",
+      "type": "object"
+    },
+    "VariantBrief": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/VariantType"
+        },
+        "status": {
+          "$ref": "#/$defs/ProcessStatus"
+        },
+        "approval": {
+          "$ref": "#/$defs/ApprovalDecision"
+        }
+      },
+      "required": [
+        "type",
+        "status",
+        "approval"
+      ],
+      "title": "VariantBrief",
+      "type": "object"
+    },
+    "VariantParamsInput": {
+      "additionalProperties": false,
+      "properties": {
+        "tempo_pct": {
+          "default": 0,
+          "maximum": 30,
+          "minimum": -30,
+          "title": "Tempo Pct",
+          "type": "number"
+        },
+        "reverb_mix_pct": {
+          "default": 0,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Reverb Mix Pct",
+          "type": "number"
+        },
+        "pitch_st": {
+          "default": 0,
+          "description": "Semitonuri.",
+          "maximum": 6,
+          "minimum": -6,
+          "title": "Pitch St",
+          "type": "number"
+        },
+        "bass_db": {
+          "default": 0,
+          "maximum": 12,
+          "minimum": 0,
+          "title": "Bass Db",
+          "type": "number"
+        }
+      },
+      "title": "VariantParams",
+      "type": "object"
+    },
+    "VariantParams": {
+      "additionalProperties": false,
+      "properties": {
+        "tempo_pct": {
+          "default": 0,
+          "maximum": 30,
+          "minimum": -30,
+          "title": "Tempo Pct",
+          "type": "number"
+        },
+        "reverb_mix_pct": {
+          "default": 0,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Reverb Mix Pct",
+          "type": "number"
+        },
+        "pitch_st": {
+          "default": 0,
+          "description": "Semitonuri.",
+          "maximum": 6,
+          "minimum": -6,
+          "title": "Pitch St",
+          "type": "number"
+        },
+        "bass_db": {
+          "default": 0,
+          "maximum": 12,
+          "minimum": 0,
+          "title": "Bass Db",
+          "type": "number"
+        }
+      },
+      "required": [
+        "tempo_pct",
+        "reverb_mix_pct",
+        "pitch_st",
+        "bass_db"
+      ],
+      "title": "VariantParams",
+      "type": "object"
+    },
+    "VariantType": {
+      "enum": [
+        "original",
+        "sped_up",
+        "slowed_reverb",
+        "bass_boost",
+        "acapella",
+        "karaoke",
+        "mashup"
+      ],
+      "title": "VariantType",
+      "type": "string"
+    },
+    "VariantUpdate": {
+      "additionalProperties": false,
+      "description": "Reglajele de pe ecranul Variante; schimbarea lor pornește o nouă randare.",
+      "properties": {
+        "params": {
+          "$ref": "#/$defs/VariantParamsInput"
+        }
+      },
+      "required": [
+        "params"
+      ],
+      "title": "VariantUpdate",
+      "type": "object"
+    },
+    "VariantsRequest": {
+      "additionalProperties": false,
+      "description": "Pornește generarea. Parametrii lipsă iau valorile din DEFAULT_PARAMS.",
+      "properties": {
+        "types": {
+          "items": {
+            "$ref": "#/$defs/VariantType"
+          },
+          "minItems": 1,
+          "title": "Types",
+          "type": "array"
+        },
+        "params": {
+          "additionalProperties": {
+            "$ref": "#/$defs/VariantParamsInput"
+          },
+          "propertyNames": {
+            "$ref": "#/$defs/VariantType"
+          },
+          "title": "Params",
+          "type": "object"
+        },
+        "generate_clips": {
+          "default": true,
+          "title": "Generate Clips",
+          "type": "boolean"
+        },
+        "hook_langs": {
+          "items": {
+            "$ref": "#/$defs/Lang"
+          },
+          "title": "Hook Langs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "types"
+      ],
+      "title": "VariantsRequest",
+      "type": "object"
+    },
+    "VideoSource": {
+      "enum": [
+        "artist",
+        "pexels"
+      ],
+      "title": "VideoSource",
+      "type": "string"
+    }
+  },
+  "title": "Multivers",
+  "description": "Contractul Multivers. Generat din packages/contracts/multivers_contracts; nu edita de mână."
+}

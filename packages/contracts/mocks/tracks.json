@@ -1,0 +1,189 @@
+[
+  {
+    "track": {
+      "id": "trk_noapte",
+      "title": "Noapte pe A2",
+      "artist": "Artist Demo",
+      "isrc": "RO-A12-26-00417",
+      "released_on": "2026-02-14",
+      "bpm": 128.0,
+      "key": "Fa minor",
+      "duration_sec": 192.0,
+      "master_key": "tracks/trk_noapte/master.wav",
+      "created_at": "2026-11-25T22:20:00Z",
+      "updated_at": "2026-12-12T13:20:00Z"
+    },
+    "variants": [
+      {
+        "type": "sped_up",
+        "status": "ready",
+        "approval": "approved"
+      },
+      {
+        "type": "slowed_reverb",
+        "status": "ready",
+        "approval": "pending"
+      },
+      {
+        "type": "bass_boost",
+        "status": "ready",
+        "approval": "approved"
+      },
+      {
+        "type": "acapella",
+        "status": "ready",
+        "approval": "approved"
+      },
+      {
+        "type": "karaoke",
+        "status": "processing",
+        "approval": "pending"
+      }
+    ],
+    "clips_count": 12,
+    "unofficial_count": 5
+  },
+  {
+    "track": {
+      "id": "trk_bucuresti",
+      "title": "Bucureștiul meu",
+      "artist": "Artist Demo",
+      "isrc": "RO-A12-26-00502",
+      "released_on": "2026-10-03",
+      "bpm": 122.0,
+      "key": "Sol major",
+      "duration_sec": 201.0,
+      "master_key": "tracks/trk_bucuresti/master.wav",
+      "created_at": "2026-11-25T22:20:00Z",
+      "updated_at": "2026-12-12T13:20:00Z"
+    },
+    "variants": [
+      {
+        "type": "sped_up",
+        "status": "processing",
+        "approval": "pending"
+      },
+      {
+        "type": "slowed_reverb",
+        "status": "processing",
+        "approval": "pending"
+      },
+      {
+        "type": "bass_boost",
+        "status": "queued",
+        "approval": "pending"
+      }
+    ],
+    "clips_count": 0,
+    "unofficial_count": 9
+  },
+  {
+    "track": {
+      "id": "trk_vara",
+      "title": "Vară fără tine",
+      "artist": "Artist Demo",
+      "isrc": "RO-A12-25-00311",
+      "released_on": "2025-06-20",
+      "bpm": 124.0,
+      "key": "La♭ major",
+      "duration_sec": 208.0,
+      "master_key": "tracks/trk_vara/master.wav",
+      "created_at": "2026-11-25T22:20:00Z",
+      "updated_at": "2026-12-12T13:20:00Z"
+    },
+    "variants": [
+      {
+        "type": "sped_up",
+        "status": "ready",
+        "approval": "approved"
+      },
+      {
+        "type": "slowed_reverb",
+        "status": "ready",
+        "approval": "approved"
+      },
+      {
+        "type": "bass_boost",
+        "status": "ready",
+        "approval": "approved"
+      },
+      {
+        "type": "acapella",
+        "status": "ready",
+        "approval": "approved"
+      },
+      {
+        "type": "karaoke",
+        "status": "ready",
+        "approval": "approved"
+      }
+    ],
+    "clips_count": 18,
+    "unofficial_count": 2
+  },
+  {
+    "track": {
+      "id": "trk_lipscani",
+      "title": "Strada Lipscani",
+      "artist": "Artist Demo",
+      "isrc": "RO-A12-25-00314",
+      "released_on": "2025-06-20",
+      "bpm": 118.0,
+      "key": "Fa minor",
+      "duration_sec": 228.0,
+      "master_key": "tracks/trk_lipscani/master.wav",
+      "created_at": "2026-11-25T22:20:00Z",
+      "updated_at": "2026-12-12T13:20:00Z"
+    },
+    "variants": [],
+    "clips_count": 0,
+    "unofficial_count": 14
+  },
+  {
+    "track": {
+      "id": "trk_tura",
+      "title": "Ultima tură",
+      "artist": "Artist Demo",
+      "isrc": "RO-A12-24-00188",
+      "released_on": "2024-09-12",
+      "bpm": 126.0,
+      "key": "Do minor",
+      "duration_sec": 187.0,
+      "master_key": "tracks/trk_tura/master.wav",
+      "created_at": "2026-11-25T22:20:00Z",
+      "updated_at": "2026-12-12T13:20:00Z"
+    },
+    "variants": [
+      {
+        "type": "sped_up",
+        "status": "ready",
+        "approval": "approved"
+      },
+      {
+        "type": "slowed_reverb",
+        "status": "ready",
+        "approval": "approved"
+      }
+    ],
+    "clips_count": 6,
+    "unofficial_count": 0
+  },
+  {
+    "track": {
+      "id": "trk_neon",
+      "title": "Neon pe Dâmbovița",
+      "artist": "Artist Demo",
+      "isrc": "RO-A12-23-00076",
+      "released_on": "2023-04-07",
+      "bpm": 100.0,
+      "key": "Mi major",
+      "duration_sec": 214.0,
+      "master_key": "tracks/trk_neon/master.wav",
+      "created_at": "2026-11-25T22:20:00Z",
+      "updated_at": "2026-12-12T13:20:00Z"
+    },
+    "variants": [],
+    "clips_count": 0,
+    "unofficial_count": 8
+  }
+]

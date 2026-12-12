@@ -1,0 +1,13 @@
+{
+  "id": "trk_noapte",
+  "title": "Noapte pe A2",
+  "artist": "Artist Demo",
+  "isrc": "RO-A12-26-00417",
+  "released_on": "2026-02-14",
+  "bpm": 128.0,
+  "key": "Fa minor",
+  "duration_sec": 192.0,
+  "master_key": "tracks/trk_noapte/master.wav",
+  "created_at": "2026-11-25T22:20:00Z",
+  "updated_at": "2026-12-12T13:20:00Z"
+}

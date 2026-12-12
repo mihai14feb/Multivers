@@ -1,0 +1,110 @@
+[
+  {
+    "id": "clp_noapte_1",
+    "track_id": "trk_noapte",
+    "variant_id": "var_noapte_slowed_reverb",
+    "template_style": "hook_mare",
+    "hooks": [
+      {
+        "lang": "ro",
+        "text": "când pui piesa pe repeat la 3 noaptea"
+      },
+      {
+        "lang": "en",
+        "text": "when it's 3am and this is on repeat"
+      }
+    ],
+    "caption_cta": "varianta slowed e aici · link în bio",
+    "source": "artist",
+    "source_file": "clip_artist_04.mp4",
+    "license": {
+      "provider": "artist",
+      "author": null,
+      "url": null
+    },
+    "start_sec": 7.0,
+    "duration_sec": 15.0,
+    "status": "ready",
+    "approval": "pending",
+    "video_key": "tracks/trk_noapte/clips/clp_noapte_1.mp4",
+    "thumb_key": "tracks/trk_noapte/clips/clp_noapte_1.jpg"
+  },
+  {
+    "id": "clp_noapte_2",
+    "track_id": "trk_noapte",
+    "variant_id": "var_noapte_sped_up",
+    "template_style": "versuri_pe_ecran",
+    "hooks": [
+      {
+        "lang": "ro",
+        "text": "pentru drumul spre mare cu geamurile jos"
+      }
+    ],
+    "caption_cta": "sped up, cum ați cerut",
+    "source": "artist",
+    "source_file": "clip_artist_01.mp4",
+    "license": {
+      "provider": "artist",
+      "author": null,
+      "url": null
+    },
+    "start_sec": 48.0,
+    "duration_sec": 15.0,
+    "status": "ready",
+    "approval": "approved",
+    "video_key": "tracks/trk_noapte/clips/clp_noapte_2.mp4",
+    "thumb_key": "tracks/trk_noapte/clips/clp_noapte_2.jpg"
+  },
+  {
+    "id": "clp_noapte_3",
+    "track_id": "trk_noapte",
+    "variant_id": "var_noapte_bass_boost",
+    "template_style": "hook_mare",
+    "hooks": [
+      {
+        "lang": "en",
+        "text": "turn it up until the car shakes"
+      }
+    ],
+    "caption_cta": "bass boosted, official",
+    "source": "pexels",
+    "source_file": "pexels_3818213.mp4",
+    "license": {
+      "provider": "pexels",
+      "author": "Autor Pexels",
+      "url": "https://www.pexels.com/"
+    },
+    "start_sec": 62.0,
+    "duration_sec": 15.0,
+    "status": "ready",
+    "approval": "approved",
+    "video_key": "tracks/trk_noapte/clips/clp_noapte_3.mp4",
+    "thumb_key": "tracks/trk_noapte/clips/clp_noapte_3.jpg"
+  },
+  {
+    "id": "clp_noapte_4",
+    "track_id": "trk_noapte",
+    "variant_id": "var_noapte_acapella",
+    "template_style": "inainte_dupa",
+    "hooks": [
+      {
+        "lang": "en",
+        "text": "just the voice. no beat."
+      }
+    ],
+    "caption_cta": "acapella oficială",
+    "source": "artist",
+    "source_file": "clip_artist_07.mp4",
+    "license": {
+      "provider": "artist",
+      "author": null,
+      "url": null
+    },
+    "start_sec": 30.0,
+    "duration_sec": 15.0,
+    "status": "processing",
+    "approval": "pending",
+    "video_key": null,
+    "thumb_key": null
+  }
+]
