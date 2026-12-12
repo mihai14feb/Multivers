@@ -70,8 +70,8 @@ export function HomeScreen() {
 function Lost({ facts, radar }: { facts: Overview; radar: RadarVideo[] | undefined }) {
   return (
     <Stat
-      icon={Eye} title="Neoficiale" value={facts.lostViews} format={formatCompact} span={4} amber href="/radar" bars={radar?.filter((v) => v.status === "new").map((v) => v.views).sort((a, b) => b - a).slice(0, 8)}
-      text={`vizualizări nerevendicate. ${facts.unofficial ? `Radarul are ${plural(facts.unofficial, "video", "videouri")} de verificat.` : "Nimic nou în radar."}`}
+      icon={Eye} title="Neoficiale" value={facts.lostViews} format={formatCompact} span={4} amber href="/radar" bars={radar?.filter((v) => v.status === "new" && v.variant_type !== "original").map((v) => v.views).sort((a, b) => b - a).slice(0, 8)}
+      text={`vizualizări pe variante neoficiale, nerevendicate. ${facts.unofficial ? `Radarul are ${plural(facts.unofficial, "video", "videouri")} de verificat.` : "Nimic nou în radar."}`}
     />
   );
 }

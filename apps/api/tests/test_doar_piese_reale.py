@@ -66,6 +66,7 @@ def test_mina_de_aur_din_radar_cand_nu_mai_sunt_date_demo(empty):
                                           title=f"Rampampam {vt}", channel=f"canal{i % 3}", variant_type=vt,
                                           match_pct=95, views=views, found_at="2026-12-12T00:00:00Z"))
     [g] = client.get("/goldmine").json()
-    assert g["title"] == "Rampampam" and g["unofficial_views"] == 23_210_000 and g["videos_count"] == 4 and g["channels_count"] == 3
-    assert g["top_variant"] == "original" and g["trend_pct"] == 0
-    assert [d["variant_type"] for d in g["demand"]] == ["original", "sped_up", "slowed_reverb"]
+    # reîncărcarea originalului (22 mil.) rămâne în Radar, dar nu e o variantă neoficială
+    assert g["title"] == "Rampampam" and g["unofficial_views"] == 1_210_000 and g["videos_count"] == 3 and g["channels_count"] == 2
+    assert g["top_variant"] == "sped_up" and g["trend_pct"] == 0
+    assert [d["variant_type"] for d in g["demand"]] == ["sped_up", "slowed_reverb"]

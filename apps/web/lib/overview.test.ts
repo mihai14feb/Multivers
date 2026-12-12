@@ -13,7 +13,7 @@ describe("overviewOf", () => {
       item("b", "2", [{ ...ready, status: "processing", approval: "pending" }], { unofficial_count: 1 }),
     ];
     // aceeași piesă: un video revendicat nu le ascunde pe celelalte
-    const radar = [{ track_id: "a", views: 100, status: "new" }, { track_id: "a", views: 50, status: "claimed" }, { track_id: "a", views: 7, status: "ignored" }] as RadarVideo[];
+    const radar = [{ track_id: "a", views: 100, status: "new", variant_type: "sped_up" }, { track_id: "a", views: 9000, status: "new", variant_type: "original" }, { track_id: "a", views: 50, status: "claimed", variant_type: "sped_up" }, { track_id: "a", views: 7, status: "ignored", variant_type: "slowed_reverb" }] as RadarVideo[];
     expect(overviewOf(tracks, radar)).toEqual({ official: 3, approved: 1, pending: 1, clips: 2, unofficial: 4, lostViews: 100 });
     expect(overviewOf(tracks, undefined).lostViews).toBeUndefined();
   });
