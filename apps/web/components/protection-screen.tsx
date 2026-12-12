@@ -2,7 +2,7 @@
 
 import { AudioWaveform, BadgeCheck, Bot, Download, ExternalLink, FileWarning, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { PageHead } from "@/components/shell/page-head";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ import { ProgressBar } from "@/components/ui/readout";
 import { Seal } from "@/components/ui/seal";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/state";
 import { api } from "@/lib/api";
-import { formatAgo, formatCompact, formatNumber, formatTime, plural } from "@/lib/format";
+import { formatCompact, formatNumber, formatTime, plural } from "@/lib/format";
 import { useQuery } from "@/lib/hooks";
 import { CLONE_LABEL, clonedViews, evidence, loadProtection, unlicensed, type Clone, type Protection, type SampleCheck } from "@/lib/protection";
 
@@ -33,7 +33,7 @@ export function ProtectionScreen({ trackId }: { trackId: string | null }) {
     <>
       <PageHead
         title="Protecție"
-        lead="Clone AI care folosesc vocea artistului și fragmente din alte piese ascunse în masterul tău. Catalogul semnat ML-DSA-65 arată ce e oficial."
+        lead="Clone AI ale vocii și sample-uri fără licență, prinse înainte să coste."
         actions={
           <SelectField label="Piesa" hideLabel value={current ?? ""} onChange={(e) => router.replace(`/protectie?piesa=${e.target.value}`)}>
             {tracks.data?.map(({ track }) => <option key={track.id} value={track.id}>{track.title}</option>)}
@@ -47,14 +47,14 @@ export function ProtectionScreen({ trackId }: { trackId: string | null }) {
               <div>
                 <p className="bt-hero__tag">{data.artist ?? "Artistul"}{data.demo && " · date demo"}</p>
                 <h2 className="bt-hero__title"><Count value={sure.length} format={(n) => plural(n, "clonă AI", "clone AI")} /> ale vocii</h2>
-                <p className="bt-sub">Au strâns {plural(clonedViews(clones), "vizualizare", "vizualizări")} pe YouTube. Niciuna nu e în catalogul semnat{data.clones_at && `, verificat ${formatAgo(data.clones_at)}`}.</p>
+                <p className="bt-sub"><Count value={clonedViews(clones)} format={formatCompact} /> vizualizări pe clone</p>
               </div>
               {data.signature && <Seal signature={data.signature.signature} size={176} />}
             </Hero>
             <section className="bt-card" aria-label="Clone AI găsite">
-              <CardHead icon={Bot} title="Clone AI găsite" aside={<span className="bt-pill">{plural(clones.length, "video", "videouri")}</span>} />
+              <CardHead icon={Bot} title="Clone AI găsite" />
               {clones.length === 0 ? (
-                <EmptyState icon={ShieldCheck} title="Nicio clonă găsită">Radarul n-a găsit piese care să folosească vocea artistului fără să fie în catalog.</EmptyState>
+                <EmptyState icon={ShieldCheck} title="Nicio clonă găsită" />
               ) : (
                 <div className="mv-tablewrap">
                   <table className="mv-table">
@@ -97,10 +97,9 @@ function CloneDetail({ clone, report }: { clone: Clone; report: Protection }) {
     <section className="bt-card mv-detail" aria-label="Clona selectată">
       <div>
         <h2 className="mv-h2">{clone.title}</h2>
-        <p className="mv-sub">{clone.channel} · {formatCompact(clone.views)} vizualizări</p>
+        <p className="mv-sub">{clone.channel}</p>
       </div>
-      <ul className="mv-reasons">{clone.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
-      <p className="mv-sub">Dovada pune videoul lângă catalogul oficial, semnat de label. Platforma o poate verifica fără să ne creadă pe cuvânt.</p>
+      <ul className="mv-reasons">{clone.reasons.map((r, i) => <li key={r} style={{ "--row": i } as CSSProperties}>{r}</li>)}</ul>
       <div className="mv-stack" style={{ gap: "var(--space-2)" }}>
         <Button variant="primary" block icon={Download} onClick={() => download(`dovada-${clone.youtube_id}.json`, evidence(report, clone))}>Descarcă dovada</Button>
         {/^https:\/\//.test(clone.url) && <a className="mv-btn mv-btn--ghost" href={clone.url} target="_blank" rel="noreferrer"><Icon as={ExternalLink} />Vezi pe YouTube</a>}
@@ -114,12 +113,11 @@ function Catalog({ report }: { report: Protection }) {
   const passports = report.passports ?? [];
   return (
     <section className="bt-card" aria-label="Catalogul semnat">
-      <CardHead icon={ShieldCheck} title="Catalogul semnat" aside={sig && <Badge tone={sig.verified ? "ok" : "error"}>{sig.verified ? "Semnătură validă" : "Semnătură invalidă"}</Badge>} />
-      {!sig ? <p className="bt-sub">Catalogul nu e semnat încă. Rulează verificarea radarului cu cheia label-ului.</p> : (
+      <CardHead icon={ShieldCheck} title="Catalog oficial" aside={sig && <Badge tone={sig.verified ? "ok" : "error"}>{sig.verified ? `${sig.algorithm} valid` : "Semnătură invalidă"}</Badge>} />
+      {!sig ? <p className="bt-sub">Nesemnat încă.</p> : (
         <>
-          <p className="bt-sub">{plural(report.catalog?.length ?? 0, "piesă oficială", "piese oficiale")}, semnate {sig.algorithm} cu cheia <span className="mv-mono">{sig.key_id}</span>.</p>
           <ul className="mv-official">
-            {report.catalog?.map((t) => <li key={t.track_id}><Icon as={BadgeCheck} />{t.title}{passports.some((p) => p.track_id === t.track_id && p.ok) && <span className="bt-pill">pașaport</span>}</li>)}
+            {report.catalog?.map((t, i) => <li key={t.track_id} style={{ "--row": i } as CSSProperties}><Icon as={BadgeCheck} />{t.title}{passports.some((p) => p.track_id === t.track_id && p.ok) && <span className="bt-pill">pașaport</span>}</li>)}
           </ul>
         </>
       )}
@@ -131,32 +129,28 @@ function Samples({ trackId, title, check }: { trackId: string | null; title?: st
   const bad = unlicensed(check);
   return (
     <section className="bt-card" style={place(12)} aria-label="Sample-uri înainte de lansare">
-      <CardHead icon={AudioWaveform} title={`Sample-uri în ${title ?? "piesă"}`}
-        aside={check && <Badge tone={bad.length ? "wait" : "neutral"} icon={bad.length ? FileWarning : undefined}>{bad.length ? `${plural(bad.length, "fragment", "fragmente")} fără licență` : "Nimic fără licență"}</Badge>} />
+      <CardHead icon={AudioWaveform} title={`Sample-uri · ${title ?? "piesă"}`}
+        aside={check && <Badge tone={bad.length ? "wait" : "neutral"} icon={bad.length ? FileWarning : undefined}>{bad.length ? `${bad.length} fără licență` : "Totul licențiat"}</Badge>} />
       {!check ? (
-        <EmptyState icon={AudioWaveform} title="Piesa nu a fost verificată">
-          Rulează <code className="mv-mono">python -m multivers_radar.protectie piesa {trackId ?? "trk_…"} master.wav</code> înainte de lansare.
-        </EmptyState>
+        <EmptyState icon={AudioWaveform} title="Încă neverificată" />
       ) : (
         <>
-          <p className="bt-sub">Amprenta Chromaprint a masterului, comparată cu {plural(check.library_size, "piesă de referință", "piese de referință")}, verificat {formatAgo(check.checked_at)}.{bad.length > 0 && " Rezolvă licențele înainte de lansare."}</p>
           <div className="mv-samplebar" role="img" aria-label="Unde apar fragmentele în piesă">
             {check.items.map((s) => (
-              <span key={`${s.ref_id}-${s.start_sec}`} className={s.licensed ? "" : "is-risk"} title={`${s.title} · ${formatTime(s.start_sec)}–${formatTime(s.end_sec)}`}
-                style={{ left: `${(s.start_sec / check.duration_sec) * 100}%`, width: `${((s.end_sec - s.start_sec) / check.duration_sec) * 100}%` }} />
+              <span key={`${s.ref_id}-${s.start_sec}`} className={s.licensed ? "" : "is-risk"} title={s.title}
+                style={{ left: `${(s.start_sec / check.duration_sec) * 100}%`, width: `${((s.end_sec - s.start_sec) / check.duration_sec) * 100}%`, "--at": s.start_sec / check.duration_sec } as CSSProperties} />
             ))}
-            <i>0:00</i><i>{formatTime(check.duration_sec)}</i>
+            <b className="mv-samplebar__scan" /><i>0:00</i><i>{formatTime(check.duration_sec)}</i>
           </div>
           {check.items.length > 0 && (
             <div className="mv-tablewrap">
               <table className="mv-table">
-                <thead><tr><th scope="col">În piesa ta</th><th scope="col">Din piesa</th><th scope="col">În original</th><th scope="col">Potrivire</th><th scope="col">Licență</th></tr></thead>
+                <thead><tr><th scope="col">Unde</th><th scope="col">Din piesa</th><th scope="col">Potrivire</th><th scope="col">Licență</th></tr></thead>
                 <tbody>
                   {check.items.map((s) => (
                     <tr key={`${s.ref_id}-${s.start_sec}`}>
                       <td className="mv-mono">{formatTime(s.start_sec)}–{formatTime(s.end_sec)}</td>
                       <td><span className="mv-cell-title"><b>{s.title}</b><span>{s.artist}</span></span></td>
-                      <td className="mv-mono">de la {formatTime(s.ref_start_sec)}</td>
                       <td><span className="mv-score"><ProgressBar value={s.pct} label="Potrivire" /><span className="mv-mono">{Math.round(s.pct)} %</span></span></td>
                       <td>{s.licensed ? <Badge icon={BadgeCheck}>Licențiat</Badge> : <Badge tone="wait">Fără licență</Badge>}</td>
                     </tr>
