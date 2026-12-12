@@ -62,15 +62,15 @@ Următorul pas și al cui e: Mihai
 ```
 
 ```
-[2026-12-12T17:27Z] [scripts/windows/stick] [VERIFICARE] · stickul copiat pe PC-ul lui Iustin, peste main b664c78
+[2026-12-12T17:27Z] [scripts/windows/stick] [REZOLVAT] · stickul copiat pe PC-ul lui Iustin, peste main b664c78
 De la / către: Iustin → Andrei, Mihai
 Ce afectează: instalarea de pe stick pe un laptop unde Remotion nu e încă pus. Laptopul Dell, unde clipurile se randează deja, nu e afectat cât timp nu se rulează din nou pasul 2.
 Merge: cele 115 pachete Python se instalează fără internet, cam în 40 s; ffmpeg are Chromaprint (SHA-256 identic cu cel publicat pe GitHub); modelul de separare e întreg; 4-remotion-pe-laptop.ps1 merge pe Windows, iar după el clipul de probă se randează.
 Nu merge: folderul remotion\node_modules de pe stick e copiat pe jumătate (1752 de fișiere din 15824), iar 71 dintre ele sunt tăiate: esbuild.exe are 0,14 MB în loc de 11,7. Pasul 2 îl copiază peste ce a pus pasul 4, deci strică Remotion. Cum .package-lock.json există deja, workere-reale.ps1 nu mai reinstalează.
 Dovezi: am repetat pașii pe o copie a repo-ului. După pasul 4, preflight --randare: „Totul e în regulă”. După copierea din pasul 2: „Unexpected end of input”, la pregătire și la randare.
 Făcut: Iustin a șters folderul remotion din copia de pe PC-ul lui (C:\hackathon\for_testing); arhiva remotion-node_modules.zip a rămas.
-Ce cer, exact: același folder e șters și de pe stickul cu care se instalează? Fără el, pasul 2 doar avertizează și merge mai departe. Pe stick lipsește și remotion-browser.zip: îl aduce 3-descarca-browser.cmd, acasă.
-Următorul pas și al cui e: Andrei
+Rezolvat: stickul l-a folosit doar Iustin, deci nu e nimic de făcut pe alte calculatoare.
+De știut, dacă îl mai folosește cineva: pe stick lipsește și remotion-browser.zip: îl aduce 3-descarca-browser.cmd, acasă.
 ```
 
 ```
