@@ -60,8 +60,9 @@ export function ReleaseScreen() {
     }
   };
 
-  const waiting = release.items.filter((i) => i.approval !== "approved").length;
-  const exportable = release.items.length > 0 && waiting === 0;
+  const waiting = release.items.filter((i) => i.approval === "pending").length;
+  const rejected = release.items.filter((i) => i.approval === "rejected").length;
+  const exportable = release.items.length > 0 && waiting + rejected === 0;
   const packaged = release.package_key !== null && running.length === 0;
 
   return (
@@ -81,7 +82,7 @@ export function ReleaseScreen() {
           Pachetul se completează singur cu variantele gata, care au ISRC.
         </EmptyState>
       ) : (
-        <div className="mv-split">
+        <div className="mv-split mv-split--release">
           <div className="mv-stack">
             <div className="mv-tablewrap">
               <table className="mv-table">
@@ -119,6 +120,9 @@ export function ReleaseScreen() {
               ))}
             </ul>
             <ReleaseDetails release={release} onSave={(patch) => void update(patch)} />
+            {rejected > 0 && (
+              <p className="mv-sub">Artistul a respins {rejected === 1 ? "o variantă" : plural(rejected, "variantă", "variante")}. Schimbă reglajele, randează din nou și cere iar aprobarea.</p>
+            )}
             {waiting > 0 && (
               <p className="mv-sub">Exportul se deschide după ce artistul aprobă {waiting === 1 ? "varianta rămasă" : `încă ${plural(waiting, "variantă", "variante")}`}.</p>
             )}
@@ -175,7 +179,7 @@ function ReleaseRow({ item, clips, onChange }: { item: Item; clips: Clip[]; onCh
       </td>
       <td className="mv-mono mv-nowrap">{item.isrc}</td>
       <td>
-        <span className="mv-select mv-select--sm" style={{ display: "block", minWidth: 148 }}>
+        <span className="mv-select mv-select--sm mv-canvas">
           <select aria-label={`Spotify Canvas pentru ${name}`} value={item.canvas_clip_id ?? ""} onChange={(e) => onChange({ ...item, canvas_clip_id: e.target.value || null })}>
             <option value="">Fără Canvas</option>
             {own.map((c, i) => <option key={c.id} value={c.id}>{own.length > 1 ? `Clipul ${i + 1}` : "Clipul variantei"}</option>)}

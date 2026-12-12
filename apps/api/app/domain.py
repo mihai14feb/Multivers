@@ -311,8 +311,12 @@ def build_release(ctx: Ctx, track: Track) -> Release:
     overrides = {i.variant_id: i for i in (stored.items if stored else [])}
     clips = [c for c in ctx.store.list("clip", Clip, track_id=track.id) if c.status == ProcessStatus.ready]
     items = []
+    rejected = 0
     for v in variants_of(ctx, track.id):
         if v.type == "original" or v.status != ProcessStatus.ready or not v.isrc:
+            continue
+        if v.approval == ApprovalDecision.rejected:  # artistul a spus nu: varianta nu pleacă la distribuitor
+            rejected += 1
             continue
         canvas = next((c.id for c in clips if c.variant_id == v.id), None)
         prev = overrides.get(v.id)
@@ -329,7 +333,8 @@ def build_release(ctx: Ctx, track: Track) -> Release:
         ChecklistItem(key="canvas", label="Spotify Canvas din clipuri", done=canvases > 0,
                       detail=f"{canvases} {'clip' if canvases == 1 else 'clipuri'}"),
         ChecklistItem(key="content_id", label="Content ID pornit", done=with_cid > 0, detail=f"{with_cid} / {n}"),
-        ChecklistItem(key="approval", label="Aprobarea artistului", done=n > 0 and approved == n, detail=f"{approved} / {n}"),
+        ChecklistItem(key="approval", label="Aprobarea artistului", done=n > 0 and approved == n,
+                      detail=f"{approved} / {n}" + (f" · {rejected} {'respinsă' if rejected == 1 else 'respinse'}, în afara pachetului" if rejected else "")),
         ChecklistItem(key="manifest", label="Manifest semnat (ML-DSA)", done=bool(signature),
                       detail="semnat" if signature else "după aprobare"),
     ]
@@ -349,18 +354,26 @@ def export_release(ctx: Ctx, track: Track) -> Job:
         if not track.isrc and any(v.status == ProcessStatus.ready for v in variants_of(ctx, track.id)):
             raise ApiProblem(409, "missing_isrc", "Piesa nu are ISRC, deci variantele nu pot primi coduri. "
                                                   "Adaugă ISRC-ul pe pagina de lansare.")
+        if any(v.approval == ApprovalDecision.rejected and v.status == ProcessStatus.ready for v in variants_of(ctx, track.id)):
+            raise ApiProblem(409, "all_rejected", "Artistul a respins toate variantele, deci pachetul ar fi gol. "
+                                                  "Regenerează variantele și cere din nou aprobarea.")
         raise ApiProblem(409, "empty_release", "Nu există variante gata pentru lansare. Așteaptă să se termine randarea.")
-    not_approved = [i for i in release.items if i.approval != ApprovalDecision.approved]
-    if not_approved:
-        raise ApiProblem(409, "not_approved", f"{len(not_approved)} variante nu sunt aprobate de artist. Retrimite linkul de aprobare.")
+    pending = [i for i in release.items if i.approval != ApprovalDecision.approved]
+    if pending:
+        one = len(pending) == 1
+        raise ApiProblem(409, "not_approved", f"{len(pending)} {'variantă așteaptă' if one else 'variante așteaptă'} răspunsul artistului. "
+                                              "Retrimite linkul de aprobare.")
     signature, _ = signing.sign(manifest_bytes(release))
     release = release.model_copy(update={"manifest_signature": signature,
                                          "package_key": f"tracks/{track.id}/release/{release.id}.zip"})
     ctx.store.put("release", release)
-    ready_clips = [c for c in ctx.store.list("clip", Clip, track_id=track.id) if c.status == ProcessStatus.ready]
+    # în pachet intră doar variantele aprobate și clipurile lor
+    in_release = {i.variant_id for i in release.items}
+    ready_clips = [c for c in ctx.store.list("clip", Clip, track_id=track.id)
+                   if c.status == ProcessStatus.ready and c.variant_id in in_release]
     return ctx.jobs.create(JobKind.release_export, track_id=track.id, target_id=release.id, step="Pregătesc pachetul",
                            payload=ReleaseExportJob(track=track, release=release,
-                                                    variants=[v for v in variants_of(ctx, track.id) if v.status == ProcessStatus.ready],
+                                                    variants=[v for v in variants_of(ctx, track.id) if v.id in in_release],
                                                     clips=ready_clips))
 
 

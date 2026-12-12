@@ -29,6 +29,17 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 - **Cum a fost verificat:** `python scripts/teste.py`: radar 79 (Linux, Python 3.12); cu ffmpeg fără Chromaprint, 69 trec și 10 se sar. Descărcarea reală de pe YouTube nu a rulat.
 - **Unde e:** `workers/radar`; branch `ana/radar`, cu pull request.
 
+### 2026-12-12 · Lansarea: variantele respinse ies din pachet
+
+- **Ce s-a schimbat:** `GET /tracks/{id}/release` nu mai întoarce variantele respinse de artist. Exportul merge când nu mai e nicio variantă fără răspuns; înainte cerea ca toate să fie aprobate. În ZIP intră doar variantele aprobate și clipurile lor. Erori: `not_approved` („N variante așteaptă răspunsul artistului”), `all_rejected` nou (toate respinse, pachetul ar fi gol). Rândul „Aprobarea artistului” din checklist spune câte sunt respinse.
+- **De ce:** la testul de pe telefon, Iustin a respins două variante și nici cele aprobate nu mai puteau pleca.
+- **Pe cine afectează:** Iustin (pagina de lansare: nimic de schimbat, a confirmat el), Andrei (`export_release` primește doar variantele și clipurile aprobate).
+- **Ce ai de făcut:** nimic.
+- **Cum a fost verificat:** 3 teste noi în `apps/api/tests/test_worker_results.py`, API 59, web 32 și typecheck.
+- **Unde e:** `apps/api/app/domain.py` (`build_release`, `export_release`); în `main`.
+- **Cum se întoarce:** `git revert` pe commit.
+- **Decis de:** Mihai, la cererea lui Iustin (stare/iustin.md, 13:27Z).
+
 ### 2026-12-12 · Worker-ul audio real pe cozile `gpu` și `audio`
 
 - **Ce s-a schimbat:** `workers/audio` are cod: analiză (tempo, tonalitate), separarea pistelor, variante, mashup, mastering. `scripts\windows\workere-reale.cmd` îl instalează și îl pornește în locul celui simulat (trei ferestre: una de separare, două de variante); `verifica-reale.cmd` rulează acum toate worker-ele reale instalate (`--reale toate`). Fișiere noi în stocare: `cache/stems/…` (pistele unui master deja separat). Pistele din `tracks/{id}/stems/` sunt WAV în virgulă mobilă, pe 32 de biți; variantele sunt WAV pe 16 biți, 44,1 kHz, stereo, la −14 LUFS. În `.env.example`: `MULTIVERS_SEPARARE`, `MULTIVERS_MODELE`.
