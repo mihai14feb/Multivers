@@ -34,3 +34,11 @@ Testele (`tests/test_search.py`) folosesc răspunsuri YouTube salvate în `tests
 ```
 cd workers/radar && uv run --with pytest --no-project python -m pytest
 ```
+
+## match.py
+
+- `fingerprint(fișier, start_sec, length_sec, rate)`: amprenta Chromaprint, calculată de `ffmpeg` (formatul `chromaprint`, brut). Merge pe orice fișier audio sau video.
+- `match_pct(amprenta_piesei, fișier)`: scorul de potrivire 0–100 % și viteza la care s-a potrivit. Pentru sped up, nightcore și slowed, încearcă vitezele din `RATES` (0,75–1,35) și inversează schimbarea de viteză înainte de amprentă, altfel Chromaprint nu le recunoaște.
+- `dedupe(amprente, vizualizări)`: grupează videourile reurcate (potrivire ≥ 85 %) și îl păstrează pe cel cu cele mai multe vizualizări.
+- Scara: 0 % înseamnă cât de asemănătoare sunt două piese fără legătură (`RANDOM_SIMILARITY = 0.65` din biți), 100 % înseamnă identic. Pragurile sunt calibrate pe audio sintetic; le ajustăm pe videouri reale.
+- Fără biblioteci Python noi. Cere `ffmpeg` instalat (are Chromaprint inclus).

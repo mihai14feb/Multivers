@@ -1,16 +1,3 @@
-"""Căutări YouTube pentru variantele neoficiale ale unei piese.
-
-Pentru fiecare piesă caută „<titlu> <sufix>” cu fiecare sufix din SUFFIXES, apoi
-cere vizualizările și abonații canalelor. Totul se memorează local (SQLite), ca să
-nu consumăm cota YouTube de două ori pe aceeași întrebare.
-
-Cota YouTube Data API: 10.000 de unități pe zi, resetată la miezul nopții, ora
-Pacificului. O căutare (search.list) costă 100 de unități, deci ~100 de căutări pe zi.
-videos.list și channels.list costă 1 unitate pentru până la 50 de id-uri.
-
-Modulul nu decide tipul variantei și nici potrivirea: asta fac classify.py și match.py.
-"""
-
 from __future__ import annotations
 
 import html
@@ -35,10 +22,10 @@ DAILY_QUOTA_UNITS = 10_000
 COST = {"search": 100, "videos": 1, "channels": 1}
 QUOTA_TZ = ZoneInfo("America/Los_Angeles")
 
-SEARCH_TTL_SEC = 7 * 24 * 3600  # rezultatele unei căutări se schimbă încet
-STATS_TTL_SEC = 24 * 3600  # vizualizările le vrem proaspete, dar sunt ieftine
-MAX_RESULTS = 25  # pe căutare; costul e același, 100 de unități, oricât ai cere (max 50)
-BATCH = 50  # id-uri pe un apel videos.list / channels.list
+SEARCH_TTL_SEC = 7 * 24 * 3600
+STATS_TTL_SEC = 24 * 3600
+MAX_RESULTS = 25
+BATCH = 50
 
 DEFAULT_CACHE_PATH = Path("data/radar/youtube_cache.sqlite")
 
@@ -46,17 +33,15 @@ Fetch = Callable[[str, dict[str, str]], dict]
 
 
 class QuotaExceeded(Exception):
-    """Nu mai avem cotă YouTube azi."""
+    pass
 
 
 class YouTubeError(Exception):
-    """YouTube a răspuns cu o eroare."""
+    pass
 
 
 @dataclass
 class Candidate:
-    """Un video găsit la căutare, înainte de amprentă și clasificare."""
-
     youtube_id: str
     url: str
     title: str
@@ -72,16 +57,13 @@ class Candidate:
 @dataclass
 class SearchReport:
     candidates: list[Candidate]
-    from_cache: list[str]  # sufixele luate din memorie
-    from_api: list[str]  # sufixele pentru care am chemat YouTube
-    skipped: list[str]  # sufixele sărite pentru că s-a terminat cota
+    from_cache: list[str]
+    from_api: list[str]
+    skipped: list[str]
 
     @property
     def complete(self) -> bool:
         return not self.skipped
-
-
-# --------------------------------------------------------------------------- funcții mici, testabile
 
 
 def build_query(title: str, suffix: str) -> str:
@@ -89,7 +71,6 @@ def build_query(title: str, suffix: str) -> str:
 
 
 def quota_day(now: datetime | None = None) -> str:
-    """Ziua de cotă YouTube (ora Pacificului), ca „2026-12-12”."""
     now = now or datetime.now(timezone.utc)
     return now.astimezone(QUOTA_TZ).date().isoformat()
 
@@ -100,7 +81,6 @@ def chunks(items: list[str], size: int = BATCH) -> Iterable[list[str]]:
 
 
 def parse_search(response: dict) -> list[dict]:
-    """Extrage videourile dintr-un răspuns search.list. Titlurile vin cu entități HTML."""
     out = []
     for item in response.get("items", []):
         video_id = item.get("id", {}).get("videoId")
@@ -121,7 +101,6 @@ def parse_search(response: dict) -> list[dict]:
 
 
 def parse_counts(response: dict, key: str) -> dict[str, int | None]:
-    """Din videos.list (viewCount) sau channels.list (subscriberCount): id → număr."""
     out: dict[str, int | None] = {}
     for item in response.get("items", []):
         raw = item.get("statistics", {}).get(key)
@@ -130,7 +109,6 @@ def parse_counts(response: dict, key: str) -> dict[str, int | None]:
 
 
 def merge(results: dict[str, list[dict]]) -> list[Candidate]:
-    """Unește rezultatele pe sufixe; un video găsit de mai multe căutări apare o dată."""
     by_id: dict[str, Candidate] = {}
     for suffix, videos in results.items():
         for v in videos:
@@ -143,11 +121,7 @@ def merge(results: dict[str, list[dict]]) -> list[Candidate]:
     return list(by_id.values())
 
 
-# --------------------------------------------------------------------------- HTTP
-
-
 def http_fetch(endpoint: str, params: dict[str, str]) -> dict:
-    """GET la YouTube Data API. Cheia vine din YOUTUBE_API_KEY."""
     key = os.environ.get("YOUTUBE_API_KEY")
     if not key:
         raise YouTubeError("Lipsește YOUTUBE_API_KEY. Pune cheia în .env (vezi .env.example).")
@@ -162,16 +136,13 @@ def http_fetch(endpoint: str, params: dict[str, str]) -> dict:
             body = {}
         reasons = {err.get("reason") for err in body.get("error", {}).get("errors", [])}
         if reasons & {"quotaExceeded", "dailyLimitExceeded", "rateLimitExceeded"}:
-            raise QuotaExceeded("YouTube spune că s-a terminat cota de azi. Revino după ora 10:00 (ora României).") from e
+            raise QuotaExceeded(
+                "YouTube spune că s-a terminat cota de azi. Revino după ora 10:00 (ora României)."
+            ) from e
         raise YouTubeError(f"YouTube a răspuns cu {e.code}: {body.get('error', {}).get('message', e.reason)}") from e
 
 
-# --------------------------------------------------------------------------- memoria locală
-
-
 class Cache:
-    """Răspunsurile YouTube și unitățile consumate, într-un fișier SQLite din data/."""
-
     def __init__(self, path: Path | str = DEFAULT_CACHE_PATH):
         path = Path(path)
         if str(path) != ":memory:":
@@ -210,9 +181,6 @@ class Cache:
         self.db.commit()
 
 
-# --------------------------------------------------------------------------- căutarea
-
-
 class Searcher:
     def __init__(
         self,
@@ -242,14 +210,12 @@ class Searcher:
         try:
             body = self.fetch(endpoint, params)
         except QuotaExceeded:
-            # YouTube știe mai bine: marcăm ziua ca plină, ca să nu mai încercăm.
             self.cache.spend(self._day(), self.remaining_units())
             raise
         self.cache.spend(self._day(), cost)
         return body
 
     def search(self, title: str, suffix: str, refresh: bool = False) -> tuple[list[dict], bool]:
-        """O căutare. Întoarce (videourile, dacă au venit din memorie)."""
         query = build_query(title, suffix)
         key = f"search:{query.casefold()}"
         now = self.clock()
@@ -263,7 +229,6 @@ class Searcher:
         return parse_search(body), False
 
     def _counts(self, endpoint: str, ids: list[str], stat: str) -> dict[str, int | None]:
-        """Vizualizări sau abonați, cu memorie pe fiecare id."""
         now = self.clock()
         out: dict[str, int | None] = {}
         missing = []
@@ -277,7 +242,7 @@ class Searcher:
             try:
                 counts = parse_counts(self._call(endpoint, {"part": "statistics", "id": ",".join(batch)}), stat)
             except QuotaExceeded:
-                break  # rămân necunoscute; căutările făcute nu se pierd
+                break
             for i in batch:
                 out[i] = counts.get(i)
                 self.cache.put(f"{endpoint}:{i}", {"count": counts.get(i)}, now)
@@ -286,7 +251,6 @@ class Searcher:
     def search_track(
         self, title: str, suffixes: Iterable[str] = SUFFIXES, with_stats: bool = True, refresh: bool = False
     ) -> SearchReport:
-        """Toate căutările pentru o piesă. Ce e în memorie nu costă nimic; ce nu încape în cotă se sare."""
         results: dict[str, list[dict]] = {}
         from_cache, from_api, skipped = [], [], []
         for suffix in suffixes:
@@ -309,7 +273,6 @@ class Searcher:
 
 
 def search_track(title: str, cache_path: Path | str = DEFAULT_CACHE_PATH) -> SearchReport:
-    """Scurtătură: caută o piesă cu toate sufixele, cu memoria din data/radar."""
     return Searcher(Cache(cache_path)).search_track(title)
 
 

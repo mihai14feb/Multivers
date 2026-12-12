@@ -1,5 +1,3 @@
-"""Testele pentru search.py, cu răspunsuri YouTube salvate în tests/youtube. Nu ating rețeaua."""
-
 import io
 import json
 import urllib.error
@@ -12,7 +10,7 @@ from multivers_radar import search
 from multivers_radar.search import Cache, QuotaExceeded, Searcher, YouTubeError
 
 SAVED = Path(__file__).parent / "youtube"
-NOW = datetime(2026, 12, 12, 12, 0, tzinfo=timezone.utc).timestamp()  # 04:00 ora Pacificului
+NOW = datetime(2026, 12, 12, 12, 0, tzinfo=timezone.utc).timestamp()
 
 
 def saved(name: str) -> dict:
@@ -20,8 +18,6 @@ def saved(name: str) -> dict:
 
 
 class FakeYouTube:
-    """Înlocuiește http_fetch și numără apelurile."""
-
     def __init__(self, quota_error_on: str | None = None):
         self.calls: list[tuple[str, dict]] = []
         self.quota_error_on = quota_error_on
@@ -62,9 +58,6 @@ def searcher(yt, clock):
     return Searcher(Cache(":memory:"), fetch=yt, clock=clock)
 
 
-# --------------------------------------------------------------------------- funcții mici
-
-
 def test_build_query_curata_spatiile():
     assert search.build_query("  Noapte   pe A2 ", "sped up") == "Noapte pe A2 sped up"
 
@@ -74,7 +67,7 @@ def test_sufixele_cerute():
 
 
 def test_ziua_de_cota_e_ora_pacificului():
-    # 07:00 UTC pe 12 decembrie e încă 11 decembrie în California
+
     assert search.quota_day(datetime(2026, 12, 12, 7, 0, tzinfo=timezone.utc)) == "2026-12-11"
     assert search.quota_day(datetime(2026, 12, 12, 9, 0, tzinfo=timezone.utc)) == "2026-12-12"
 
@@ -107,9 +100,6 @@ def test_chunks_cate_50():
     assert [len(c) for c in search.chunks([str(i) for i in range(120)])] == [50, 50, 20]
 
 
-# --------------------------------------------------------------------------- memoria și cota
-
-
 def test_cautarea_completa_aduce_vizualizari_si_abonati(searcher, yt):
     report = searcher.search_track("Noapte pe A2")
     assert report.complete
@@ -119,14 +109,14 @@ def test_cautarea_completa_aduce_vizualizari_si_abonati(searcher, yt):
     assert by_id["aaaaaaaaaa1"].views == 1284302
     assert by_id["aaaaaaaaaa1"].channel_subscribers == 182000
     assert by_id["aaaaaaaaaa2"].channel_subscribers is None
-    # 7 căutări × 100 + 1 videos + 1 channels
+
     assert searcher.cache.used("2026-12-12") == 702
 
 
 def test_a_doua_oara_nu_mai_cheama_youtube(searcher, yt):
     searcher.search_track("Noapte pe A2")
     yt.calls.clear()
-    report = searcher.search_track("noapte pe a2")  # aceeași piesă, altă scriere
+    report = searcher.search_track("noapte pe a2")
     assert yt.calls == []
     assert report.from_cache == list(search.SUFFIXES)
     assert len(report.candidates) == 2
@@ -154,7 +144,7 @@ def test_vizualizarile_se_reimprospateaza_zilnic(searcher, yt, clock):
     searcher.search_track("Noapte pe A2", suffixes=["sped up"])
     clock.t += search.STATS_TTL_SEC + 1
     searcher.search_track("Noapte pe A2", suffixes=["sped up"])
-    assert yt.count("search") == 1  # căutarea e încă în memorie
+    assert yt.count("search") == 1
     assert yt.count("videos") == 2
 
 
@@ -182,7 +172,7 @@ def test_cand_youtube_zice_cota_ziua_se_inchide(clock):
     s = Searcher(Cache(":memory:"), fetch=yt, clock=clock)
     report = s.search_track("Noapte pe A2")
     assert report.skipped == list(search.SUFFIXES)
-    assert yt.count("search") == 1  # după primul refuz nu mai încercăm
+    assert yt.count("search") == 1
     assert s.remaining_units() == 0
 
 
@@ -198,9 +188,6 @@ def test_refresh_ocoleste_memoria(searcher, yt):
     searcher.search("Noapte pe A2", "8d")
     searcher.search("Noapte pe A2", "8d", refresh=True)
     assert yt.count("search") == 2
-
-
-# --------------------------------------------------------------------------- HTTP
 
 
 def test_fara_cheie_eroare_clara(monkeypatch):
