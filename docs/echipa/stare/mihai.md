@@ -1,6 +1,6 @@
 # Stare · Mihai
 
-Actualizat: 2026-12-12T14:45Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
+Actualizat: 2026-12-12T12:55Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
 
 ## Acum
 
@@ -20,6 +20,17 @@ Lucrez direct pe `main`, nu pe `mihai/api` și `mihai/audio` cum scrie în [miha
 - Nu am atins codul nimănui. Merge-urile au fost fără conflicte.
 
 ## Întrebări și blocaje deschise
+
+```
+[2026-12-12T12:55Z] [scripts/windows] [DECIZIE] · valabil la main după acest commit
+De la / către: Mihai → toți
+Ce afectează: workere-reale.cmd, pe net lent
+Decizie: demo-ul se face pe laptopul lui Mihai (Dell, fără placă video), nu pe PC-ul lui Iustin. Netul de la concurs
+are 30–80 KB/s, deci scriptul instalează acum în ordinea în care lucrurile devin utile: audio fără model și pornirea
+worker-elor (minute), apoi Remotion (~250 MB), apoi PyTorch și modelul (~300 MB). Worker-ele pornesc de la primul pas;
+ce nu e gata merge pe worker-ul simulat.
+Următorul pas și al cui e: Mihai (instalarea pe Dell e în curs)
+```
 
 ```
 [2026-12-12T14:45Z] [workers/radar] [DECIZIE] · valabil la main 218ed86
