@@ -20,6 +20,20 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 
 ## Intrări
 
+### 2026-12-12T17:45Z · web, demo · Mihai
+- Piesă nouă fără variante: pe „Încarcă o piesă”, dacă nu bifezi nicio variantă, butonul devine „Adaugă piesa și
+  scanează”. Încarcă masterul, pornește radarul pe YouTube și duce la Radar; variantele se pot genera mai târziu.
+  E în zona lui Iustin (`apps/web/components/upload/upload-screen.tsx`), la cererea lui Mihai, pentru demo.
+- În `main`: `iustin/o-singura-piesa` (Neoficiale din videourile radarului; Lansări pomenește de ISRC) și #21
+  (`andrei/render`, browserul Remotion). Pe laptopul de demo browserul e în `.remotion` din rădăcină, deci worker-ul
+  pornește `node` de acolo, ca înainte.
+- Laptopul de demo: „Rampampam” are ISRC de test `RO-A12-21-00001` (variantele: `-00002` … `-00006`). Codul real
+  nu l-am găsit într-o sursă sigură; la demo se spune că e de test.
+- Interfața de pe laptop (`.tools`, în afara repo-ului): Next 16 păstrează paginile randate în
+  `.next/server/route-cache` și un server nou le refolosește, deci după o actualizare Acasă arăta versiunea veche.
+  `.tools\opreste-interfata.ps1` oprește serverele vechi și mută cache-ul deoparte; îl folosesc `interfata.cmd` și
+  `porneste-interfata.cmd` (repornire fără dezarhivare).
+
 ### 2026-12-12T18:30Z · demo, api, web · Mihai
 - Pe laptopul de demo rămân doar piesele reale („Rampampam”): `scripts/doar_piese_reale.py` scoate piesele demo din
   bază (cu copie înainte). Mina de aur, ecranul Acasă și calendarul arată deci doar date reale.
@@ -45,6 +59,15 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
   `uv pip install -e workers/radar` din nou.
 - Pentru pitch: se poate spune „confirmat după amprenta audio”, cu cifrele de mai sus. Ce nu e confirmat nu e
   neapărat altă piesă: poate fi neascultat încă sau cu efecte grele.
+### 2026-12-12 · Video: browserul Remotion e căutat în proiectul Remotion
+
+- **Ce s-a schimbat:** worker-ul video pornește `node` din `workers/video/remotion`, nu din folderul din care a fost pornit worker-ul. Browserul Remotion stă astfel în `workers/video/remotion/node_modules/.remotion` și vine odată cu `node_modules` când acesta e copiat de pe stick. Un browser descărcat mai demult în `.remotion` din rădăcina repo-ului e folosit în continuare. `preflight` are un rând nou, „Browserul Remotion”, care spune unde l-a găsit.
+- **De ce:** Remotion își caută browserul pornind de la folderul curent: în `node_modules/.remotion` al primului folder cu `package.json`, altfel în `.remotion` din folderul curent. Pe stick, `1-pregateste-acasa.ps1` rulează din `remotion\` (care are `package.json`), deci browserul ajunge în `remotion\node_modules\.remotion`. Pe laptop, worker-ul pornea din rădăcina repo-ului și îl căuta în `.remotion` din rădăcină: nu l-ar fi găsit și ar fi încercat să-l descarce.
+- **Pe cine afectează:** cine instalează de pe stick (`scripts/windows/stick`) și cine pornește worker-ul video.
+- **Ce ai de făcut:** `git pull` pe laptopul de demo înainte de `2-instaleaza-pe-laptop.cmd`. Copierea separată a lui `remotion\.remotion` nu mai e necesară, dar nu strică.
+- **Cum a fost verificat:** `getDownloadsCacheDir` din `@remotion/renderer` 4.0.549, citit și rulat din ambele foldere (Linux); 26 de teste în `workers/video/render`; o randare reală. Pe Windows: încă nu.
+- **Unde e:** `workers/video/render/multivers_render/remotion.py` (`node_cwd`); urcat pe branch (`andrei/render`).
+- **Cum se întoarce:** `git revert` pe commit.
 
 ### 2026-12-12T15:55Z · api, contract · Mihai
 - Exportul pachetului refuză (409 `not_approved`) cât timp o variantă aprobată are un clip pe care artistul nu l-a văzut:
