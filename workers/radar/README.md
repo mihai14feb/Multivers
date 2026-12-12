@@ -66,7 +66,7 @@ Găsește exact cu cât a fost schimbată o variantă, ca amprenta să o recunoa
 Decizia lui Mihai (stare/mihai.md, 14:45Z): radarul confirmă variantele după sunet. Mihai știe că descărcarea încalcă termenii YouTube și își asumă riscul pentru concurs.
 - Doar videourile rămase după potrivirea pe titlu, durată și descriere, cel mult 10, în ordinea scorului.
 - Din fiecare, doar 30 s (`yt-dlp --download-sections`), după primele 30 s când videoul e destul de lung, în `data/radar/audio/` (ignorat de git; un clip descărcat se refolosește).
-- 4 descărcări deodată și 60 s pentru toată confirmarea; ce nu e gata până atunci rămâne pe metadate.
+- 6 bucăți în lucru deodată și 60 s pentru toată confirmarea; ce nu e gata până atunci rămâne pe metadate la această scanare. O descărcare deja începută mai are 45 s (`GRACE_SEC`) să se termine în fundal, iar scorul ei îl vede scanarea următoare: YouTube dă bucata cam la viteza de redare, deci una oprită la limită ar fi luată mereu de la zero.
 - Scorul după sunet vine din `speed.best_match` (înălțimea din spectru, apoi Chromaprint); viteza din durată e doar un indiciu de tempo.
 - Ce face scorul după sunet (`final_pct`, `other_recording`):
   - de la 40 % în sus (`AUDIO_MIN_PCT`): „confirmat după sunet”, `match_pct` între 90 și 100 % (niciodată sub estimarea din metadate);

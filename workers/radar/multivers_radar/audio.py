@@ -23,7 +23,10 @@ CLIP_SEC = 30
 SKIP_INTRO_SEC = 30
 MAX_VIDEOS = 10
 BUDGET_SEC = 60.0
-WORKERS = 4
+# O descărcare începută mai are atât după limita scanării: YouTube dă bucata cam la viteza de redare (30-50 s),
+# iar una oprită la 95 % ar fi luată de la zero data viitoare. Scorul ei se salvează și îl vede scanarea următoare.
+GRACE_SEC = 45.0
+WORKERS = 6
 AUDIO_WEIGHT = 0.7
 # De la acest scor în sus, sunetul confirmă varianta. Măsurat pe 27 de bucăți reale („Rampampam”): variantele
 # aceleiași înregistrări ies între 43 și 89 %, alte înregistrări (remixuri cu aceeași voce) cel mult 32 %.
@@ -163,6 +166,7 @@ def confirm(
     fetch: Download = download,
     reference: Reference | Fingerprint | None = None,
     folder: Path | None = None,
+    grace_sec: float = GRACE_SEC,
 ) -> dict[str, float]:
     if not targets or not chromaprint_available() or (fetch is download and ytdlp_cmd() is None):
         return {}
@@ -176,15 +180,27 @@ def confirm(
     tag = score_tag(reference)
     known = load_scores(folder)
     out = {t.youtube_id: known[k] for t in targets if (k := f"{t.youtube_id}:{tag}") in known}
-    todo = [t for t in targets if t.youtube_id not in out]
-    # Din rest: ce e deja descărcat se ascultă mereu; se descarcă cel mult MAX_VIDEOS noi.
-    # Așa fiecare scanare mai ascultă zece videouri noi, până le aude pe toate.
-    ready = [t for t in todo if cached_clip(folder, t.youtube_id)]
-    fresh = [t for t in todo if not cached_clip(folder, t.youtube_id)][:MAX_VIDEOS]
+    with _busy_lock:  # ce a rămas în lucru de la scanarea dinainte nu se pornește a doua oară
+        todo = [t for t in targets if t.youtube_id not in out and (str(folder), t.youtube_id) not in _busy]
+        # Din rest: ce e deja descărcat se ascultă mereu; se descarcă cel mult MAX_VIDEOS noi.
+        # Așa fiecare scanare mai ascultă zece videouri noi, până le aude pe toate.
+        ready = [t for t in todo if cached_clip(folder, t.youtube_id)]
+        fresh = [t for t in todo if not cached_clip(folder, t.youtube_id)][:MAX_VIDEOS]
+        _busy.update((str(folder), t.youtube_id) for t in ready + fresh)
+
+    def work(target: Target) -> float | None:
+        try:
+            return confirm_one(target, reference, folder, deadline + grace_sec, fetch)
+        finally:
+            with _busy_lock:
+                _busy.discard((str(folder), target.youtube_id))
+
     pool = ThreadPoolExecutor(max_workers=WORKERS)
-    jobs = {pool.submit(confirm_one, t, reference, folder, deadline, fetch): t.youtube_id for t in ready + fresh}
+    jobs = {pool.submit(work, t): t.youtube_id for t in ready + fresh}
     done, _ = wait(jobs, timeout=max(0.0, deadline - time.monotonic()))
-    pool.shutdown(wait=False, cancel_futures=True)
+    pool.shutdown(wait=False, cancel_futures=True)  # cele începute continuă în fundal, până la limita cu răgaz
+    with _busy_lock:
+        _busy.difference_update((str(folder), jobs[f]) for f in jobs if f.cancelled())
     new = {jobs[f]: r for f in done if not f.exception() and (r := f.result()) is not None}
     return {**out, **new}
 
@@ -204,6 +220,8 @@ def save_scores(folder: Path, scores: dict[str, float]) -> None:
 
 
 _scores_lock = threading.Lock()
+_busy: set[tuple[str, str]] = set()  # (folder, youtube_id) în lucru chiar acum
+_busy_lock = threading.Lock()
 
 
 def remember_score(folder: Path, key: str, pct: float) -> None:

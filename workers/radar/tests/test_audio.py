@@ -227,3 +227,29 @@ def test_scorul_calculat_o_data_nu_se_mai_calculeaza(piese, tmp_path, monkeypatc
     other = confirm([Target("sped", 32, 1.25)], "", fetch=boom, reference=reference[:-50], folder=tmp_path, budget_sec=1)
     assert other == {}  # alt master: scorul vechi nu se folosește
 
+
+@needs_chromaprint
+def test_descarcarea_inceputa_se_termina_dupa_limita_si_scorul_ramane(piese, tmp_path):
+    """YouTube dă bucata cam la viteza de redare: oprită la limită, ar fi luată de la zero la fiecare scanare."""
+    reference = fingerprint(piese / "master.wav", 0, None)
+    asked = []
+
+    def fetch(youtube_id, start, folder, timeout):
+        asked.append((youtube_id, timeout))
+        return fake_fetch({"sped": piese / "sped.wav"}, delay=1.5)(youtube_id, start, folder, timeout)
+
+    targets = [Target("sped", 32, 1.25)]
+    start = time.monotonic()
+    assert confirm(targets, "", budget_sec=0.5, grace_sec=20, fetch=fetch, reference=reference, folder=tmp_path) == {}
+    assert time.monotonic() - start < 1.2
+    assert asked[0][1] > 15  # descărcarea a primit și răgazul
+    # o scanare pornită între timp nu o descarcă a doua oară
+    assert confirm(targets, "", budget_sec=0.2, grace_sec=20, fetch=fetch, reference=reference, folder=tmp_path) == {}
+    assert len(asked) == 1
+    for _ in range(100):
+        if audio.load_scores(tmp_path):
+            break
+        time.sleep(0.1)
+    heard = confirm(targets, "", budget_sec=5, fetch=fetch, reference=reference, folder=tmp_path)
+    assert heard["sped"] >= 85 and len(asked) == 1
+
