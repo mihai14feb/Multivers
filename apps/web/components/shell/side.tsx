@@ -65,7 +65,8 @@ export function Side({ tracks }: { tracks: TrackListItem[] | undefined }) {
       )}
       <div className="bt-side__foot">
         {USES_MOCKS && <p className="bt-side__note">Rulează pe datele de test</p>}
-        <Link href="/piese/noua" className="bt-cta" aria-current={pathname === "/piese/noua" ? "page" : undefined}><Icon as={Plus} />Încarcă piesă</Link>
+        {/* Catalogul are butonul lui, iar pe pagina de încărcare ești deja. */}
+        {pathname !== "/piese" && pathname !== "/piese/noua" && <Link href="/piese/noua" className={`bt-cta${pathname === "/" ? " is-main" : ""}`}><Icon as={Plus} />Încarcă piesă</Link>}
       </div>
     </nav>
   );

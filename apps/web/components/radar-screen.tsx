@@ -73,9 +73,13 @@ export function RadarScreen({ trackId }: { trackId: string | null }) {
       <PageHead
         title="Radar" lead="Variante neoficiale găsite pe YouTube, după titlu, durată, descriere și, când se poate, sunet. Tu hotărăști ce facem cu fiecare."
         actions={
-          <Button icon={RefreshCw} disabled={!trackId || scans.length > 0} busy={scans.length > 0} onClick={() => void scan()}>
-            {trackId ? "Scanează YouTube" : "Alege o piesă ca să scanezi"}
-          </Button>
+          <>
+            <SelectField label="Piesa" hideLabel value={trackId ?? ""} onChange={(e) => router.replace(e.target.value ? `/radar?piesa=${e.target.value}` : "/radar")}>
+              <option value="">Toate piesele</option>
+              {tracks.data?.map(({ track }) => <option key={track.id} value={track.id}>{track.title}</option>)}
+            </SelectField>
+            <Button icon={RefreshCw} disabled={!trackId || scans.length > 0} busy={scans.length > 0} title={trackId ? undefined : "Alege întâi piesa, din listă"} onClick={() => void scan()}>Scanează YouTube</Button>
+          </>
         }
       />
       <JobProgress title="Căutăm variante neoficiale" jobs={scans} nameOf={() => trackOf(trackId ?? "")?.title ?? "Piesa aleasă"} />
@@ -91,16 +95,7 @@ export function RadarScreen({ trackId }: { trackId: string | null }) {
               <RadarDish videos={rows} selected={selected?.id} scanning={scans.length > 0} onSelect={setChoice} />
             </Hero>
             <section className="bt-card" aria-label="Videouri găsite">
-              <CardHead
-                icon={ListVideo} title="Videouri găsite"
-                aside={
-                  <SelectField label="Piesa" hideLabel value={trackId ?? ""} onChange={(e) => router.replace(e.target.value ? `/radar?piesa=${e.target.value}` : "/radar")}>
-                    <option value="">Toate piesele</option>
-                    {tracks.data?.map(({ track }) => <option key={track.id} value={track.id}>{track.title}</option>)}
-                  </SelectField>
-                }
-              />
-              <ChipGroup label="Filtrează videourile" options={FILTERS} value={filter} onChange={setFilter} />
+              <CardHead icon={ListVideo} title="Videouri găsite" aside={<ChipGroup label="Filtrează videourile" options={FILTERS} value={filter} onChange={setFilter} />} />
               {rows.length === 0 ? (
                 <EmptyState icon={Radar} title={filter === "new" ? "Nimic de verificat" : "Niciun video aici"}>
                   {filter === "new" ? "Ai hotărât pentru toate videourile găsite. Cele rezolvate sunt sub „Rezolvate”." : "Scanează o piesă ca să căutăm variante neoficiale."}
@@ -148,7 +143,7 @@ function VideoDetail({ video, track, busy, onAct }: { video: RadarVideo; track: 
     <section className="bt-card mv-detail" aria-label="Videoul selectat">
       <div className="mv-media">
         {track && <Cover track={track} size="lg" />}
-        <Readout small>{formatCompact(video.views)} vizualizări</Readout>
+        <Readout small>YouTube · {formatCompact(video.views)} vizualizări</Readout>
       </div>
       <div>
         <h2 className="mv-h2">{video.title}</h2>

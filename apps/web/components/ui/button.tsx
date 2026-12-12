@@ -39,7 +39,7 @@ export function Button({ variant, size, icon, iconFill, block, className, busy =
   );
 }
 
-type ButtonLinkProps = ButtonStyle & { href: string; children?: ReactNode; "aria-label"?: string; target?: string };
+type ButtonLinkProps = ButtonStyle & { href: string; children?: ReactNode; "aria-label"?: string; target?: string; onClick?: () => void };
 
 export function ButtonLink({ variant, size, icon, iconFill, block, className, href, children, ...rest }: ButtonLinkProps) {
   return (

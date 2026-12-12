@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, Gauge, ListMusic, Music2, Pause, Play, Shuffle, SlidersHorizontal, Target } from "lucide-react";
+import { ArrowLeftRight, Gauge, ListMusic, Music2, Pause, Play, Shuffle, SlidersHorizontal, Target, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { PageHead } from "@/components/shell/page-head";
@@ -10,6 +10,7 @@ import { Count } from "@/components/ui/count";
 import { Cover } from "@/components/ui/cover";
 import { SelectField, Slider } from "@/components/ui/field";
 import { Hero } from "@/components/ui/hero";
+import { Icon } from "@/components/ui/icon";
 import { ProgressBar, Readout } from "@/components/ui/readout";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/state";
 import { useToast } from "@/components/ui/toast";
@@ -150,20 +151,20 @@ function Head({ pair, actions }: { pair?: [Track, Track]; actions?: React.ReactN
 
 function Fit({ fit, bars, transition }: { fit: MashupFit; bars: number; transition: number }) {
   return (
-    <section className="bt-stats bt-stats--row bt-stats--3" style={place(12)} aria-label="Potrivirea pieselor">
-      <Card icon={Gauge} title="Tempo comun">
-        <p className="bt-big bt-big--md"><Count value={Math.round(fit.target_bpm)} /> <small>BPM</small></p>
-        <p className="bt-sub">piesa B se schimbă cu {formatSigned(fit.b_tempo_change_pct, "%").replace(".", ",")}</p>
-      </Card>
-      <Card icon={Music2} title="Tonalități">
-        <p className="bt-big bt-big--md">{fit.key_a} + {fit.key_b}</p>
-        <p className="bt-sub">{fit.keys_compatible ? "se potrivesc" : "nu se potrivesc, pot suna disonant"}</p>
-      </Card>
-      <Card icon={Target} title="Potrivire">
-        <p className="bt-big bt-big--md"><Count value={Math.round(fit.score_pct)} format={formatPercent} /></p>
-        <p className="bt-sub">tranziție de {plural(bars, "măsură", "măsuri")}, {Math.round(transition)} s</p>
-      </Card>
+    <section className="bt-card bt-trio" style={place(12)} aria-label="Potrivirea pieselor">
+      <Fact icon={Gauge} title="Tempo comun" note={`piesa B se schimbă cu ${formatSigned(fit.b_tempo_change_pct, "%").replace(".", ",")}`}><Count value={Math.round(fit.target_bpm)} /> BPM</Fact>
+      <Fact icon={Music2} title="Tonalități" note={fit.keys_compatible ? "se potrivesc" : "nu se potrivesc, pot suna disonant"}>{fit.key_a} + {fit.key_b}</Fact>
+      <Fact icon={Target} title="Potrivire" note={`tranziție de ${plural(bars, "măsură", "măsuri")}, ${Math.round(transition)} s`}><Count value={Math.round(fit.score_pct)} format={formatPercent} /></Fact>
     </section>
+  );
+}
+
+function Fact({ icon, title, note, children }: { icon: LucideIcon; title: string; note: string; children: React.ReactNode }) {
+  return (
+    <div className="bt-fact">
+      <span className="bt-chipicon"><Icon as={icon} /></span>
+      <div><small>{title}</small><b>{children}</b><p className="bt-sub">{note}</p></div>
+    </div>
   );
 }
 
@@ -175,7 +176,7 @@ function Lane({ name, track, bpm, start, length, total, from }: { name: string; 
     <div className="mv-lane">
       <div className="mv-lanehead">
         <Cover track={track} size="md" />
-        <div><b>{name} · {track.title}</b><div className="mv-teles"><Readout small led="on">{Math.round(bpm)} BPM</Readout><Readout small>{track.key}</Readout></div></div>
+        <div><b>{name} · {track.title}</b><div className="mv-teles"><Readout small>{Math.round(bpm)} BPM</Readout><Readout small>{track.key}</Readout></div></div>
       </div>
       <div className="mv-scope mv-scope--lane" aria-hidden="true">
         <div className="mv-scope__body">

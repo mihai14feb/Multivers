@@ -1,11 +1,10 @@
 "use client";
 
-import { Plus, Radar } from "lucide-react";
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Icon } from "@/components/ui/icon";
-import { Equalizer } from "@/components/ui/readout";
 import { api } from "@/lib/api";
 import { initials, plural } from "@/lib/format";
 import { useQuery } from "@/lib/hooks";
@@ -25,8 +24,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
   }, [pathname]);
 
   const artist = tracks?.[0]?.track.artist;
-  const unofficial = tracks?.reduce((sum, t) => sum + t.unofficial_count, 0) ?? 0;
-  const rendering = tracks?.filter((t) => trackStage(t.variants) === "rendering" || t.variants.some((v) => v.status === "processing")).length ?? 0;
+  const rendering = tracks?.filter((t) => trackStage(t.variants) === "rendering" || t.variants.some((v) => v.status === "processing")) ?? [];
 
   return (
     <>
@@ -41,10 +39,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
             </Link>
             <TrackSearch tracks={tracks} />
             <div className="bt-actions">
-              {rendering > 0 && <span className="bt-live"><Equalizer />Se randează: {plural(rendering, "piesă", "piese")}</span>}
-              <Link href="/radar" className="bt-roundbtn" aria-label={unofficial ? `Deschide radarul: ${plural(unofficial, "video de verificat", "videouri de verificat")}` : "Deschide radarul"}>
-                <Icon as={Radar} />{unofficial > 0 && <span className="bt-badge">{unofficial}</span>}
-              </Link>
+              {rendering[0] && <Link className="bt-live bt-st bt-st--live" href={`/piese/${rendering[0].track.id}/variante`}><i />Se randează: {plural(rendering.length, "piesă", "piese")}</Link>}
               <Link href="/piese/noua" className="bt-roundbtn bt-only-phone" aria-label="Încarcă piesă"><Icon as={Plus} /></Link>
               {artist && <span className="bt-avatar" title={artist} aria-hidden="true">{initials(artist)}</span>}
             </div>

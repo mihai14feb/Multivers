@@ -1,39 +1,39 @@
 "use client";
 
-import { Clapperboard, Download, Layers, RotateCw, WandSparkles } from "lucide-react";
-import Link from "next/link";
+import { Layers, RotateCw, WandSparkles } from "lucide-react";
 import { useMemo, useState } from "react";
 import { StageBadge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, place } from "@/components/ui/card";
-import { ClipPreview } from "@/components/ui/clip-preview";
 import { VARIANT_ICON } from "@/components/ui/icon";
 import { JobProgress } from "@/components/ui/job-progress";
 import { Player } from "@/components/ui/player";
-import { Readout } from "@/components/ui/readout";
 import { EmptyState } from "@/components/ui/state";
 import { useToast } from "@/components/ui/toast";
 import { VariantPicker, type VariantOption } from "@/components/ui/variant-picker";
 import { api } from "@/lib/api";
-import { formatAgo, formatLufs, formatTime, handleOf } from "@/lib/format";
+import { formatAgo, formatTime } from "@/lib/format";
 import { currentBatch, jobName } from "@/lib/jobs";
-import type { Clip, Variant, VariantParams, VariantType } from "@/lib/types";
+import type { Track, Variant, VariantParams, VariantType } from "@/lib/types";
 import { GENERATED_TYPES, stageOf, unseenClips, VARIANT_LABEL } from "@/lib/variants";
 import { ApprovalButton } from "./approval-button";
 import { Knobs } from "./knobs";
 import { useTrack } from "./track-context";
 import { TrackHeader } from "./track-header";
 
+/** Cât ține varianta și cum sună. Abia după randare se știe. */
+const lengthOf = (v: Variant) => (v.status === "ready" ? { seconds: v.duration_sec, bpm: v.bpm, params: v.params } : {});
+
 /** Originalul, cele cinci variante generate (și cele care lipsesc), apoi mashup-urile. */
-function pickerOptions(variants: Variant[]): VariantOption[] {
+function pickerOptions(track: Track, variants: Variant[]): VariantOption[] {
   const generated = GENERATED_TYPES.map((type): VariantOption => {
     const v = variants.find((x) => x.type === type);
-    return v ? { key: v.id, type, stage: stageOf(v) } : { key: type, type, stage: "missing" };
+    return v ? { key: v.id, type, stage: stageOf(v), ...lengthOf(v) } : { key: type, type, stage: "missing" };
   });
   const mashups = variants.filter((v) => v.type === "mashup").map((v, i, all): VariantOption => ({
-    key: v.id, type: "mashup", stage: stageOf(v), label: all.length > 1 ? `Mashup ${i + 1}` : undefined,
+    key: v.id, type: "mashup", stage: stageOf(v), ...lengthOf(v), label: all.length > 1 ? `Mashup ${i + 1}` : undefined,
   }));
-  return [{ key: "original", type: "original", stage: "approved" }, ...generated, ...mashups];
+  return [{ key: "original", type: "original", stage: "approved", seconds: track.duration_sec, bpm: track.bpm }, ...generated, ...mashups];
 }
 
 /** La deschidere: întâi ce așteaptă artistul, apoi ce se poate asculta. */
@@ -47,7 +47,7 @@ function firstChoice(options: VariantOption[]): string {
 
 export function VariantsScreen() {
   const { track, variants, clips, jobs, refresh } = useTrack();
-  const options = useMemo(() => pickerOptions(variants), [variants]);
+  const options = useMemo(() => pickerOptions(track, variants), [track, variants]);
   const [choice, setChoice] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -92,6 +92,7 @@ export function VariantsScreen() {
     ? {
         from: clip.start_sec / variant.duration_sec,
         to: Math.min(1, (clip.start_sec + clip.duration_sec) / variant.duration_sec),
+        href: `/piese/${track.id}/clipuri`,
         label: `Clip · ${formatTime(clip.start_sec)}–${formatTime(clip.start_sec + clip.duration_sec)}`,
       }
     : null;
@@ -126,7 +127,7 @@ export function VariantsScreen() {
 
   return (
     <>
-      <TrackHeader actions={<><ButtonLink icon={Download} href={`/piese/${track.id}/lansare`}>Exportă pachetul</ButtonLink><ApprovalButton /></>} />
+      <TrackHeader actions={<ApprovalButton />} />
       <div className="bt-grid bt-grid--variants">
         <div className="bt-col" style={place(8)}>
           {body()}
@@ -134,10 +135,9 @@ export function VariantsScreen() {
         </div>
         <div className="bt-col" style={place(4)}>
           <Card icon={Layers} title="Variante" aside={<span className="bt-pill">{variants.length} / 6</span>}>
-            <VariantPicker options={options} value={selected.key} playing={playing} onChange={setChoice} />
+            <VariantPicker trackId={track.id} options={options} value={selected.key} playing={playing} onChange={setChoice} />
             {variant && !["rendering", "failed"].includes(selected.stage) && <ApprovalRow variant={variant} />}
           </Card>
-          <ClipCard variant={variant} clip={clip} progress={jobs.find((j) => j.target_id === clip?.id)?.progress} />
         </div>
       </div>
     </>
@@ -160,31 +160,9 @@ function ApprovalRow({ variant }: { variant: Variant }) {
         : "Varianta e gata. Cere aprobarea, ca artistul s-o asculte pe telefon.";
   return (
     <div className={`bt-note${stage === "pending" ? " bt-note--amber" : ""}`}>
-      <StageBadge stage={stage} feminine />
+      <div className="bt-note__head"><StageBadge stage={stage} feminine />{variant.isrc && <span className="bt-facts">{variant.isrc}</span>}</div>
       <p>{text}</p>
-      <div className="mv-teles">
-        {variant.isrc && <Readout label="ISRC" small>{variant.isrc}</Readout>}
-        {variant.bpm && <Readout small>{Math.round(variant.bpm)} BPM</Readout>}
-        {variant.lufs !== null && <Readout small>{formatLufs(variant.lufs)}</Readout>}
-      </div>
-      {open && <ButtonLink size="sm" href={`/aprobare/${approval.token}`} target="_blank">Vezi ce primește artistul</ButtonLink>}
+      {open && <ButtonLink size="sm" href={`/aprobare/${approval.token}`} target="_blank">Deschide pagina artistului</ButtonLink>}
     </div>
-  );
-}
-
-function ClipCard({ variant, clip, progress }: { variant: Variant | null; clip: Clip | undefined; progress: number | undefined }) {
-  const { track, clips } = useTrack();
-  if (clips.length === 0) return null;
-  return (
-    <Card icon={Clapperboard} title="Clip 9:16" aside={<Link className="bt-pill" href={`/piese/${track.id}/clipuri`}>Vezi clipurile</Link>}>
-      {clip ? (
-        <div className="bt-phonewrap">
-          <ClipPreview
-            clip={clip} hook={clip.hooks[0]?.text ?? ""} caption={clip.caption_cta} handle={handleOf(track.artist)}
-            sound={variant?.title_at_distributor ?? track.title} rendering={progress}
-          />
-        </div>
-      ) : <p className="bt-sub">{variant ? "Varianta asta nu are clip." : "Alege o variantă ca să-i vezi clipul."}</p>}
-    </Card>
   );
 }

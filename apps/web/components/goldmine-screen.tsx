@@ -48,7 +48,7 @@ export function GoldmineScreen() {
                     <td className="mv-num">{formatCompact(g.unofficial_views)}</td>
                     <td className="mv-num">{formatSigned(Math.round(g.trend_pct), "%")}</td>
                     <td className="mv-nowrap">{VARIANT_LABEL[g.top_variant]}</td>
-                    <td className="mv-num">{g.official_variants} / 6</td>
+                    <td className={`mv-num${g.official_variants === 0 ? " is-gold" : ""}`}>{g.official_variants} / 6</td>
                   </tr>
                 ))}
               </tbody>

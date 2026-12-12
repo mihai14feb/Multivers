@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Hero } from "@/components/ui/hero";
 import { Icon } from "@/components/ui/icon";
 import { ProgressBar } from "@/components/ui/readout";
+import { Seal } from "@/components/ui/seal";
 import { Sculpture } from "@/components/ui/sculpture";
 import { ErrorState, Skeleton } from "@/components/ui/state";
 import { useToast } from "@/components/ui/toast";
@@ -106,10 +107,10 @@ function Review({ approval, onSent }: { approval: Approval; onSent: (approval: A
         <h1 className="bt-hero__title">{approval.track_title}</h1>
       </Hero>
       {closed ? (
-        <section className="bt-card bt-card--accent" role="status">
+        <section className="bt-card bt-sealed--phone" role="status">
+          {approval.signature && <Seal signature={approval.signature} size={176} />}
           <div className="mv-row"><Icon as={ShieldCheck} /><h2 className="mv-h2">Răspunsul tău a ajuns la label</h2></div>
           <p className="mv-sub">Trimis {formatDay(approval.submitted_at!)}{USES_MOCKS ? ", cu semnătură demo. Cea reală, ML-DSA-65, vine din API." : " și semnat cu ML-DSA-65, ca nimeni să nu-l poată schimba."} Dacă te răzgândești, cere un link nou.</p>
-          {approval.signature && <p className="mv-code">{approval.signature.slice(0, 64)}…</p>}
         </section>
       ) : (
         <p className="mv-muted">Ascultă variantele și spune care pot ieși oficial. Clipurile lor urmează aceeași decizie.</p>

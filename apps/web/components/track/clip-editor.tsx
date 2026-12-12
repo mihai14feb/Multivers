@@ -90,6 +90,7 @@ export function ClipEditor({ clip, lang, draft, dirty, variantName, onDraft }: C
         <option value="artist">Clipurile artistului</option>
         <option value="pexels">Stoc Pexels</option>
       </SelectField>
+      {draft.source === clip.source && (clip.source === "pexels" ? clip.license?.author : clip.source_file) && <p className="mv-sub">{clip.source === "pexels" ? `Filmare de ${clip.license!.author}, de pe Pexels.` : `Filmarea: ${clip.source_file}`}</p>}
       {dirty && <p className="mv-sub">După salvare, clipul se randează din nou și se trimite iar la aprobare.</p>}
       <div className="mv-card__actions">
         <Button

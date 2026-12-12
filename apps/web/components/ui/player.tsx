@@ -1,10 +1,11 @@
 "use client";
 
 import { LoaderCircle, Pause, Play } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import WaveSurfer from "wavesurfer.js";
 import { variantAudio, type AudioKind } from "@/lib/demo-audio";
-import { formatTime } from "@/lib/format";
+import { formatLufs, formatTime } from "@/lib/format";
 import { LEVELS_PER_SEC, loudness } from "@/lib/motion";
 import type { Track, Variant, VariantParams } from "@/lib/types";
 import { VARIANT_LABEL } from "@/lib/variants";
@@ -20,14 +21,14 @@ interface PlayerProps {
   /** Reglaje mutate și nerandate încă: se văd în sculptură, nu se aud. */
   tuned?: VariantParams;
   /** Fragmentul marcat pe undă, ca fracțiuni din piesă. */
-  band?: { from: number; to: number; label: string } | null;
+  band?: { from: number; to: number; label: string; href: string } | null;
   onPlayingChange?: (playing: boolean) => void;
 }
 
 const KIND_NOTE: Record<AudioKind, string | null> = {
   worker: null,
   upload: "Previzualizare făcută în browser, din masterul tău",
-  demo: "Audio demo: fișierul real vine din API",
+  demo: "Previzualizare făcută în browser, nu fișierul final",
 };
 
 /** Player cu formă de undă (wavesurfer.js) și comparație A/B. Comutarea păstrează locul din piesă. */
@@ -54,10 +55,11 @@ export function Player({ track, variant, tuned, band, onPlayingChange }: PlayerP
   }, []);
 
   useEffect(() => {
-    const css = getComputedStyle(document.documentElement);
+    // Ce ai ascultat ia culorile piesei, ca sculptura: verdele rămâne pentru aprobare.
+    const css = getComputedStyle(holder.current!);
     const color = (name: string) => css.getPropertyValue(name).trim();
     const ws = WaveSurfer.create({
-      container: holder.current!, height: 84, waveColor: color("--wave"), progressColor: color("--accent"),
+      container: holder.current!, height: 84, waveColor: color("--wave"), progressColor: [color("--tone-2"), color("--tone-3"), color("--tone-4")],
       cursorWidth: 0, barWidth: 2, barGap: 1, barRadius: 1, barMinHeight: 2, hideScrollbar: true, dragToSeek: true,
     });
     surfer.current = ws;
@@ -138,7 +140,7 @@ export function Player({ track, variant, tuned, band, onPlayingChange }: PlayerP
     <Hero trackId={track.id} className="bt-hero--player" label="Player">
       <Sculpture trackId={track.id} params={side === "a" ? undefined : (tuned ?? current?.params)} level={level} />
       <div className="bt-nowhead">
-        <p className="bt-hero__tag"><Equalizer paused={!playing} />{track.title}</p>
+        <p className="bt-hero__tag"><Equalizer paused={!playing} />{[track.title, (current ?? track).bpm && `${Math.round((current ?? track).bpm!)} BPM`, current?.lufs != null && formatLufs(current.lufs)].filter(Boolean).join(" · ")}</p>
         <h2 className="bt-hero__title" key={current?.type ?? "original"}>{VARIANT_LABEL[current?.type ?? "original"]}</h2>
         <div className="mv-player__side">
           {variant && (
@@ -162,7 +164,7 @@ export function Player({ track, variant, tuned, band, onPlayingChange }: PlayerP
               <div className="mv-scope__fill" style={{ width: "var(--at, 0%)" }} />
               {band && (
                 <div className="mv-scope__band" style={{ left: `${band.from * 100}%`, width: `${(band.to - band.from) * 100}%` }}>
-                  <span>{band.label}</span>
+                  <Link href={band.href}>{band.label}</Link>
                 </div>
               )}
               <div

@@ -54,7 +54,7 @@ export function Knobs({ variant, onTune }: { variant: Variant; onTune?: (params:
             <span className="bt-chipicon"><Icon as={icon} /></span>
             <Slider
               label={label} min={min} max={max} value={params[key]} display={show(params[key])}
-              led={params[key] !== variant.params[key] ? "amber" : "on"} disabled={busy} onChange={(v) => change({ ...params, [key]: v })}
+              led={params[key] !== variant.params[key] ? "amber" : undefined} disabled={busy} onChange={(v) => change({ ...params, [key]: v })}
             />
           </div>
         ))}

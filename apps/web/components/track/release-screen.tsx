@@ -5,9 +5,10 @@ import { useRef, useState, type FocusEvent, type FormEvent } from "react";
 import { StageBadge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { CardHead } from "@/components/ui/card";
-import { TextField } from "@/components/ui/field";
+import { SelectField, TextField } from "@/components/ui/field";
 import { Icon, VARIANT_ICON } from "@/components/ui/icon";
 import { JobProgress } from "@/components/ui/job-progress";
+import { Seal } from "@/components/ui/seal";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/state";
 import { useToast } from "@/components/ui/toast";
 import { api, fileUrl, USES_MOCKS } from "@/lib/api";
@@ -79,7 +80,7 @@ export function ReleaseScreen() {
         actions={
           <>
             {packaged && !USES_MOCKS && <a className="mv-btn mv-btn--secondary" href={fileUrl.release(track.id, release.manifest_signature?.slice(0, 16))} download><Icon as={Download} />Descarcă arhiva</a>}
-            {unseen > 0 ? <ApprovalButton /> : <Button variant="primary" icon={PackageCheck} busy={busy || running.length > 0} disabled={!exportable} onClick={() => void exportPackage()}>Exportă pachetul</Button>}
+            {unseen > 0 || (waiting > 0 && release.items.length > 0) ? <ApprovalButton /> : <Button variant="primary" icon={PackageCheck} busy={busy || running.length > 0} disabled={!exportable} onClick={() => void exportPackage()}>Exportă pachetul</Button>}
           </>
         }
       />
@@ -117,10 +118,13 @@ export function ReleaseScreen() {
             <JobProgress title="Pregătim pachetul" jobs={running} nameOf={() => "Arhiva pentru distribuitor"} />
             {failed && <ErrorState title="Pachetul nu s-a făcut" message={lastExport.error ?? "Exportă-l din nou."} />}
             {packaged && (
-              <section className="bt-card bt-card--accent" aria-label="Pachetul e gata">
-                <CardHead icon={ShieldCheck} title="Pachetul e gata" />
-                <p className="mv-sub">{USES_MOCKS ? "Pe datele de test, semnătura e demo și nu există arhivă de descărcat." : "Manifestul e semnat cu ML-DSA-65."}</p>
-                {release.manifest_signature && <p className="mv-code">{release.manifest_signature.slice(0, 88)}…</p>}
+              <section className="bt-card bt-sealed" aria-label="Pachetul e gata">
+                {release.manifest_signature && <Seal signature={release.manifest_signature} size={132} />}
+                <div>
+                  <CardHead icon={ShieldCheck} title="Pachetul e gata" />
+                  <p className="mv-sub">{USES_MOCKS ? "Pe datele de test, semnătura e demo și nu există arhivă de descărcat." : "Manifestul e semnat cu ML-DSA-65. Sigiliul e desenat din semnătură: dacă se schimbă ceva în pachet, se schimbă și el."}</p>
+                  {release.manifest_signature && <p className="mv-code">{release.manifest_signature.slice(0, 60)}…</p>}
+                </div>
               </section>
             )}
           </div>
@@ -215,16 +219,23 @@ function ReleaseRow({ item, clips, onChange }: { item: Item; clips: Clip[]; onCh
   );
 }
 
-/** Câmpurile se salvează când ieși din ele. */
+const HOURS = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, "0")}:00`);
+
+/** Câmpurile se salvează când ieși din ele; ora, când o alegi. */
 function ReleaseDetails({ release, onSave }: { release: Release; onSave: (patch: ReleasePatch) => void }) {
-  const save = (key: "release_date" | "release_time" | "distributor") => (e: FocusEvent<HTMLInputElement>) => {
+  const save = (key: "release_date" | "distributor") => (e: FocusEvent<HTMLInputElement>) => {
     const value = e.target.value.trim() || null;
     if (value !== release[key]) onSave({ [key]: value });
   };
+  const time = release.release_time?.slice(0, 5) ?? "";
   return (
     <div className="mv-stack">
       <TextField label="Data lansării" key={`d${release.release_date}`} type="date" defaultValue={release.release_date ?? ""} onBlur={save("release_date")} />
-      <TextField label="Ora" key={`o${release.release_time}`} type="time" defaultValue={release.release_time?.slice(0, 5) ?? ""} onBlur={save("release_time")} />
+      {/* Listă, nu câmp de oră: pe un Windows în engleză, browserul ar scrie „12:00 AM”. */}
+      <SelectField label="Ora" value={time} onChange={(e) => onSave({ release_time: e.target.value || null })}>
+        <option value="">Nestabilită</option>
+        {(HOURS.includes(time) || !time ? HOURS : [...HOURS, time].sort()).map((h) => <option key={h} value={h}>{h}</option>)}
+      </SelectField>
       <TextField label="Distribuitor" key={`n${release.distributor}`} defaultValue={release.distributor ?? ""} placeholder="Numele distribuitorului" onBlur={save("distributor")} />
     </div>
   );

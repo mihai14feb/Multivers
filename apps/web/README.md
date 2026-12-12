@@ -91,6 +91,10 @@ apps/web/
 
 - `Card` (`components/ui/card.tsx`) stă în `.bt-grid`, o grilă de 12 coloane; `span` și `rows` îi dau locul. `Stat` e cardul cu o cifră mare, `Hero` cardul principal, unul pe ecran.
 - `Sculpture` e desenată pe canvas, la cel mult 30 de cadre pe secundă. Culorile vin din coperta piesei, mișcarea din reglajele variantei (tempo, reverb, bas), iar pulsul din volumul piesei. În cardul de pe Acasă și pe telefon, pulsul merge pe tempo-ul variantei. Se oprește când nu se vede.
+- Un singur lucru verde pe ecran: acțiunea principală. Verdele mai apare pe focus și pe „aprobat”. Ce e ales, pornit sau măsurat e alb, ce e neoficial sau modificat e chihlimbar. Excepțiile de la design system stau în `bento.css`, la „verdele”.
+- Aceeași cifră sau același buton nu apare de două ori: cifrele mari sunt pe Acasă, numărătorile din catalog sunt în filtre, iar căutarea e doar sus.
+- `Seal` desenează semnătura digitală (`lib/seal.ts`): aceeași semnătură dă același sigiliu pe laptop și pe telefon. E pentru ochi; verificarea o face API-ul.
+- În lista de variante, barele arată durata reală față de cea mai lungă variantă; basul le îngroașă, reverbul le lasă o coadă.
 - Lățimile se judecă după zona ecranului (`@container ecran`), nu după fereastră.
 - Cu „reducere mișcare” pornită în sistem, totul stă pe loc.
 

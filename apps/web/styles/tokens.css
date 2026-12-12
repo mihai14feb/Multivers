@@ -14,7 +14,7 @@
   --line-strong: #3A3A45;
   --ink: #F4F4F5;
   --ink-muted: #A1A1AA;
-  --ink-faint: #7C7C87;
+  --ink-faint: #8E8E9A;
 
   --accent: #CCFF00;
   --accent-hover: #DBFF4D;
@@ -48,7 +48,6 @@
   /* Cardul erou */
   --hero-top: #15121D;
   --hero-low: #0A090E;
-  --title-grad: linear-gradient(92deg, #E4FF6B 0%, #CCFF00 30%, #6FF2C8 62%, #A98BFF 100%);
 
   /* Sculptura sonoră: cinci culori, de sus în jos. Fiecare copertă are paleta ei (mai jos). */
   --tone-1: #CCFF00;
@@ -58,12 +57,12 @@
   --tone-5: #7A5CFF;
   --tone-ink: #0B0A10;
 
-  /* Harta cererii: o singură culoare, de la puțin la mult */
+  /* Harta cererii: chihlimbar, culoarea variantelor neoficiale, de la puțin la mult */
   --heat-0: #1D1D24;
-  --heat-1: color-mix(in srgb, var(--accent) 16%, var(--surface));
-  --heat-2: color-mix(in srgb, var(--accent) 34%, var(--surface));
-  --heat-3: color-mix(in srgb, var(--accent) 60%, var(--surface));
-  --heat-4: var(--accent);
+  --heat-1: color-mix(in srgb, var(--amber) 14%, var(--surface));
+  --heat-2: color-mix(in srgb, var(--amber) 30%, var(--surface));
+  --heat-3: color-mix(in srgb, var(--amber) 62%, var(--surface));
+  --heat-4: var(--amber);
 
   --space-1: 4px;
   --space-2: 8px;
