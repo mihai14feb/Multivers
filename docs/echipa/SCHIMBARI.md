@@ -20,6 +20,13 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 
 ## Intrări
 
+### 2026-12-12T21:40Z · video, scripts · Mihai
+- În `main`: #31 (Andrei: cadru fix 9:16 ales pe fețe și mișcare, `.plan.json` lângă clip, verificarea fișierului
+  randat, culori BT.709 cu reluare pe setarea veche). Verificat în cloud: video/clips 104 (+3 sărite), video/render 40
+  (+4 sărite); fără `onnxruntime`, detectorul întoarce None, importurile merg și testele clips trec (103 + 4 sărite).
+- `scripts/windows/workere-reale.ps1` încearcă să instaleze și `workers/video/clips[fete]` (onnxruntime). Dacă nu
+  merge, scrie o atenționare și continuă: încadrarea merge pe mișcare.
+
 ### 2026-12-12T20:40Z · radar, web · Mihai
 - În `main`: #30 (Iustin: lista din Radar la sute de videouri, panoul „Dovada”, Mina de aur și Acasă doar cu
   confirmate, reîncărcările originalului separat).

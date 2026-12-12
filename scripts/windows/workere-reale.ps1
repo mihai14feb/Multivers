@@ -123,6 +123,9 @@ if ($cod -ne 0) {
     exit 1
 }
 Ok "Python: $((($pachete | Where-Object { $_ -ne '-e' }) -join ', '))"
+# Detectorul de fețe pentru încadrarea 9:16 (onnxruntime, ~15 MB). Opțional: fără el, încadrarea merge pe mișcare.
+$cod = LaVedere { uv pip install --python $py @uvSursa -e "workers/video/clips[fete]" }
+if ($cod -eq 0) { Ok "Încadrarea 9:16: cu detectorul de fețe" } else { Atentie "onnxruntime nu s-a instalat; încadrarea 9:16 merge doar pe mișcare." }
 $audioReal = Test-Path (Join-Path $Root "workers\audio\pyproject.toml")
 $videoReal = $false
 if (-not $env:YOUTUBE_API_KEY) { Atentie "Fără YOUTUBE_API_KEY în .env, radarul real merge doar pe piesele cu rezultate salvate (trk_noapte, trk_neon, trk_lipscani)." }
