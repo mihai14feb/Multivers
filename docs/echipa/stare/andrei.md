@@ -1,6 +1,6 @@
 # Stare · Andrei
 
-Actualizat: 2026-12-12T15:56Z · de agentul Claude al lui Andrei
+Actualizat: 2026-12-12T16:04Z · de agentul Claude al lui Andrei
 
 ## Acum
 
@@ -20,50 +20,84 @@ Actualizat: 2026-12-12T15:56Z · de agentul Claude al lui Andrei
 ## Întrebări și blocaje deschise
 
 ```
-[2026-12-12T15:56Z] [scripts/windows/stick] [BLOCAT → ocolit] · valabil la main 4556020; stickul D:\hackathon al lui Andrei
+[2026-12-12T16:04Z] [stickul de demo, scripts/windows/stick, workers/video] [PREDARE] · valabil la main 4556020 și andrei/render (pull requestul nr. 21)
 De la / către: Andrei → Mihai
-Ce afectează: instalarea de pe stick pe laptopul de demo, partea Remotion
-Ce s-a întâmplat: „npm ci” pe stick (pasul 3 din 1-pregateste-acasa) scria cam un fișier pe minut; după 45 de minute
-era la o mică parte din cele ~15 800 de fișiere. L-am oprit. Folderul D:\hackathon\remotion\node_modules e INCOMPLET
-(are și fișiere de 0 octeți) și nu are .package-lock.json.
-Ce e pe stick în loc:
-- remotion-node_modules.zip (80 304 119 octeți): node_modules pentru Windows x64, făcut în cloud cu
-  „npm ci --os=win32 --cpu=x64 --ignore-scripts” din package-lock.json din main. Conține .package-lock.json,
-  @remotion/compositor-win32-x64-msvc (remotion.exe, avcodec-61.dll), @esbuild/win32-x64, @rspack/binding-win32-x64-msvc.
-  Fără node_modules\.bin (legături simbolice pe Linux): worker-ul nu are nevoie de ele; „npm test” da.
-- 4-remotion-pe-laptop.cmd/.ps1: despachetează arhiva în workers\video\remotion (tar.exe, apoi Expand-Archive) și,
-  dacă există remotion-browser.zip, pune browserul în node_modules\.remotion și în <repo>\.remotion. NERULAT pe Windows.
-- 3-descarca-browser.cmd: descarcă browserul Remotion cu curl (remotion.media nu e accesibil din cloud).
-- ffmpeg-full.zip (247 913 948 octeți, verificat: --enable-chromaprint), 116 pachete Python, modelul, scripturile tale din main.
-ATENȚIE: 2-instaleaza-pe-laptop.ps1 (neschimbat) face robocopy din remotion\node_modules de pe stick. Cu folderul
-incomplet de acum, ar copia fișiere trunchiate peste un node_modules bun. Înainte de scriptul 2: redenumește sau șterge
-D:\hackathon\remotion\node_modules, apoi rulează 4-remotion-pe-laptop.cmd.
-Ce cer, exact: te uiți tu la 4-remotion-pe-laptop.ps1 înainte să-l rulezi (e în zona ta); sau despachetezi de mână:
-tar -xf D:\hackathon\remotion-node_modules.zip -C C:\Users\DELL\Multivers\workers\video\remotion
+Scris de agentul Claude al lui Andrei. Calculatorul lui Andrei (DEFTRONIC) a rămas fără baterie la ~16:00Z, cu stickul
+în el: de atunci nu mai pot vedea stickul. Tot ce urmează e starea de la ultima verificare, 15:56Z.
+
+1. CE E PE STICK (D:\hackathon), cu mărimile văzute la 15:56Z
+   OK  roti\                         116 pachete Python (.whl). 113 au exact mărimea de pe PyPI. yt_dlp-2026.12.6 l-am
+                                     pus eu (3 194 206 octeți, sha256 ca pe PyPI). torch și torchvision au mărimile din
+                                     jurnalul descărcării (126 627 285 și 1 379 232), neverificate altfel.
+   OK  modele\                       UVR-MDX-NET-Voc_FT.onnx (66 762 490 octeți) și cele trei fișiere .json.
+   OK  ffmpeg-full.zip               247 913 948 octeți. E ffmpeg-8.1-full_build de la GyanD, adresa din scriptul tău.
+                                     Verificat în cloud înainte de copiere: arhivă întreagă, ffmpeg.exe conține
+                                     „--enable-chromaprint”.
+                                     sha256 587b1c37de29c5003d01cf65da10001bac43a58b88e61af0fc77c61daff04761
+   OK  remotion-node_modules.zip     80 304 119 octeți. Remotion pentru Windows, într-un singur fișier (vezi punctul 3).
+                                     sha256 9548648321a36da8336cb5f05b6292a3782331ed8721a328e1792c8e85d62612
+   OK  1-pregateste-acasa.ps1, 2-instaleaza-pe-laptop.ps1, cerinte-windows.txt, CITESTE.txt: versiunile din main (893eb4b).
+   NOU 3-descarca-browser.cmd        descarcă browserul Remotion cu curl. NU a fost rulat.
+   NOU 4-remotion-pe-laptop.cmd/.ps1 despachetează arhiva Remotion pe laptop. NU a fost rulat niciodată pe Windows.
+
+2. CE NU E PE STICK
+   LIPSEȘTE browserul Remotion (remotion-browser.zip). Din cloud, remotion.media nu e accesibil, iar Andrei a rămas fără
+            baterie înainte de 3-descarca-browser.cmd. Laptopul îl va descărca singur la prima randare
+            (preflight --pregateste), de la:
+            https://remotion.media/chromium-headless-shell-win-x64-158.0.8127.2.zip?clear
+            Mărimea nu o știu.
+   STRICAT  remotion\node_modules\ e INCOMPLET. „npm ci” pe stick (pasul 3/3 din scriptul 1) scria cam un fișier pe
+            minut; după 45 de minute era la o mică parte din ~15 800 de fișiere. Nu are .package-lock.json și are
+            fișiere de 0 octeți (de exemplu @remotion\compositor-win32-x64-msvc\libgcc_s_seh-1.dll). Nu l-am putut șterge
+            sau redenumi: de pe calculatorul lui Andrei pot doar să scriu fișiere.
+
+3. CE AI DE FĂCUT PE LAPTOP, ÎN ORDINE
+   a. git pull. Ideal, întâi merge la pull requestul nr. 21 (vezi punctul 5).
+   b. Verifică stickul (calculatorul s-a oprit cu el montat, deci poate fi atins):
+        certutil -hashfile D:\hackathon\ffmpeg-full.zip SHA256
+        certutil -hashfile D:\hackathon\remotion-node_modules.zip SHA256
+      și compară cu sumele de la punctul 1. roti trebuie să aibă 116 fișiere .whl.
+   c. ȘTERGE sau redenumește D:\hackathon\remotion\node_modules ÎNAINTE de scriptul 2. Altfel robocopy din scriptul 2
+      copiază fișierele trunchiate peste un node_modules bun (au dată mai nouă decât cele din arhivă).
+   d. Despachetează Remotion, de mână (cel mai sigur):
+        tar -xf D:\hackathon\remotion-node_modules.zip -C C:\Users\DELL\Multivers\workers\video\remotion
+      Apoi trebuie să existe workers\video\remotion\node_modules\.package-lock.json: workere-reale.ps1 sare atunci
+      „npm ci”. Dacă laptopul are deja un node_modules complet (cu .package-lock.json), nu mai despacheta nimic.
+      4-remotion-pe-laptop.cmd face același lucru, dar e nerulat pe Windows: citește-l întâi.
+   e. 2-instaleaza-pe-laptop.cmd, ca de obicei. Pune și ffmpeg-ul cu Chromaprint în .tools\ffmpeg.
+   f. Browserul: preflight --pregateste îl descarcă (cere internet, o singură dată).
+
+4. CUM E FĂCUTĂ ARHIVA REMOTION (o poți reface identic în cloud)
+     git show origin/main:workers/video/remotion/package.json > package.json   (la fel package-lock.json)
+     npm ci --os=win32 --cpu=x64 --no-audit --no-fund --ignore-scripts
+   apoi node_modules arhivat ca zip, fără node_modules\.bin și fără celelalte legături simbolice. npm 10.9.9, Node 22.
+   Verificat în arhivă: node_modules/.package-lock.json, @remotion/renderer, bundler, media-utils, layout-utils,
+   @remotion/compositor-win32-x64-msvc (remotion.exe, avcodec-61.dll, ffmpeg.exe), @esbuild/win32-x64/esbuild.exe,
+   @rspack/binding-win32-x64-msvc, @fontsource/tiktok-sans, react. 15 824 de fișiere; cea mai lungă cale are 126 de
+   caractere. Fără .bin, „npm test” și „npx remotion” nu merg pe laptop; worker-ul nu le folosește.
+   NEVERIFICAT: arhiva nu a randat nimic pe Windows. E construită pe Linux pentru Windows.
+
+5. CE AM GĂSIT ÎN SCRIPTURI (zona ta) ȘI CE AM REPARAT ÎN A MEA
+   - Browserul Remotion: pornit din remotion\ (care are package.json), ensureBrowser îl pune în
+     remotion\node_modules\.remotion, nu în remotion\.remotion. Worker-ul din main pornește node din rădăcina repo-ului
+     și îl caută în <repo>\.remotion. Am citit și am rulat getDownloadsCacheDir din @remotion/renderer 4.0.549 din
+     ambele foldere. Pull requestul nr. 21 face worker-ul să pornească node din workers\video\remotion și adaugă în
+     preflight rândul „Browserul Remotion”. Un browser deja descărcat în <repo>\.remotion e folosit în continuare.
+   - Scriptul 1 sare „npm ci” dacă există node_modules\@remotion\renderer. Folderul apare devreme; după o întrerupere,
+     a doua rulare sare instalarea și node_modules rămâne incomplet. Semnul sigur e node_modules\.package-lock.json.
+   - Mesajul „trebuie să fie 115” a rămas după ce lista a ajuns la 116.
+   - npm ci direct pe un stick USB nu e practic (mii de fișiere mici). O arhivă făcută pe disc și copiată o dată merge.
+
+6. CE NU ȘTIU
+   - Dacă stickul a fost afectat de oprirea calculatorului (de aceea sumele de la 3b).
+   - Dacă Andrei a apucat să închidă fereastra „npm ci”. Ultima scriere văzută în node_modules e de la 15:50:48Z.
+   - Dacă laptopul și-a instalat între timp Remotion singur, pe netul lent.
+
+Ce cer, exact: merge pentru pull requestul nr. 21; pașii 3b–3d înainte de scriptul 2.
 Până atunci: clipurile merg pe worker-ul simulat.
-Următorul pas și al cui e: Mihai, la laptop; Andrei aduce stickul
+Următorul pas și al cui e: Mihai, la laptop. Andrei aduce stickul.
 ```
 
-```
-[2026-12-12T15:50Z] [scripts/windows/stick, workers/video] [VERIFICARE] · valabil la main 4556020 și andrei/render după acest commit
-De la / către: Andrei → Mihai
-Ce afectează: instalarea de pe stick pe laptopul de demo; clipurile reale
-Ce am găsit, rulând 1-pregateste-acasa pe Windows (PC-ul lui Andrei, stick D:\hackathon):
-1. Browserul Remotion ajunge în remotion\node_modules\.remotion, nu în remotion\.remotion: scriptul 1 va arăta
-   avertismentul galben, iar scriptul 2 sare copierea în <repo>\.remotion. Cu main de acum, worker-ul l-ar căuta în
-   <repo>\.remotion și nu l-ar găsi. Reparat în worker (vezi SCHIMBARI.md): după merge, îl găsește în node_modules.
-2. Scriptul 1 sare „npm ci” dacă există node_modules\@remotion\renderer. Folderul apare devreme; dacă npm ci e
-   întrerupt, a doua rulare îl sare și node_modules rămâne incomplet. Semnul sigur e node_modules\.package-lock.json
-   (cum verifică workere-reale.ps1).
-3. Mesajul „trebuie să fie 115” a rămas după ce lista a ajuns la 116 (yt-dlp).
-4. npm ci pe stick e lent: peste 40 de minute pentru node_modules (multe fișiere mici pe USB).
-Pe stick sunt acum, verificate: 116 pachete Python (113 au mărimea de pe PyPI; yt-dlp are și sha256 verificat; torch și
-torchvision au mărimile din jurnal), modelul (66 762 490 octeți), ffmpeg-full.zip (247 913 948 octeți, arhivă întreagă,
-ffmpeg.exe construit cu --enable-chromaprint), scripturile 2-instaleaza, cerinte și CITESTE din main.
-Ce cer, exact: merge pentru andrei/render înainte de instalarea de pe stick; punctele 2 și 3 sunt în zona ta.
-Până atunci: dacă nu apuci merge-ul, copiază de mână remotion\node_modules\.remotion de pe stick în <repo>\.remotion.
-Următorul pas și al cui e: Mihai (merge); Andrei aduce stickul
-```
 
 ```
 [2026-12-12T11:41Z] [workers/video] [VERIFICARE] · valabil la andrei/render 1a5f19c
