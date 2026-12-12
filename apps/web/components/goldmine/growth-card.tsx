@@ -17,7 +17,7 @@ export function GrowthCard({ videos, now = new Date() }: { videos: RadarVideo[];
   const years = points.map((p, i) => ({ i, year: p.quarter.slice(0, 4) })).filter((p, n, all) => n === 0 || all[n - 1]!.year !== p.year);
   const last = points.at(-1)!;
   return (
-    <Card icon={TrendingUp} title="Cum a crescut cererea" span={12} className="gm-growth">
+    <Card icon={TrendingUp} title="Când au apărut variantele" span={12} className="gm-growth">
       <p className="gm-growth__sum">
         <b>{formatCompact(last.views)}</b> {viewsWord(last.views)} pe {plural(last.videos, "variantă confirmată", "variante confirmate")}, apărute din {points[0]!.quarter.slice(0, 4)}
         {recent.videos > 0 && <span> · <b>{recent.videos}</b> noi în ultimul an, cu {compactPlural(recent.views, "vizualizare", "vizualizări")}</span>}
