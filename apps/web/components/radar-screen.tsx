@@ -90,7 +90,7 @@ export function RadarScreen({ trackId }: { trackId: string | null }) {
               <div>
                 <p className="bt-hero__tag">{trackId ? (trackOf(trackId)?.title ?? "Piesa aleasă") : "Tot catalogul"}</p>
                 <h2 className="bt-hero__title"><Count value={open.length} format={(n) => plural(n, "video", "videouri")} /> de verificat</h2>
-                <p className="bt-sub">Au strâns {plural(open.reduce((s, v) => s + v.views, 0), "vizualizare", "vizualizări")}. Punctele din centru se potrivesc cel mai bine cu piesa.</p>
+                <p className="bt-sub">Variantele neoficiale au strâns {plural(open.filter((v) => v.variant_type !== "original").reduce((s, v) => s + v.views, 0), "vizualizare", "vizualizări")}; reîncărcările originalului nu sunt numărate. Punctele din centru se potrivesc cel mai bine cu piesa.</p>
               </div>
               <RadarDish videos={rows} selected={selected?.id} scanning={scans.length > 0} onSelect={setChoice} />
             </Hero>

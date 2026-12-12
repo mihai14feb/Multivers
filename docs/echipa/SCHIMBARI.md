@@ -20,6 +20,12 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 
 ## Intrări
 
+### 2026-12-12T18:25Z · api, web · Mihai
+- Mina de aur și cardul „Neoficiale” de pe Acasă nu mai adună reîncărcările piesei originale (`variant_type` =
+  `original`): ele nu sunt variante cerute de fani. Pe „Rampampam”: 2,1 mil. pe 36 de variante, în loc de 24,4 mil.
+  (o reîncărcare „Lyrics” are singură 22,4 mil.). În Radar videoul rămâne, de verificat ca înainte.
+- Web: `overview.ts` și `home-screen.tsx` (zona lui Iustin), la cererea lui Mihai, pentru demo.
+
 ### 2026-12-12 · Video: cadrul vertical se pune pe artist, nu la mijloc
 
 - **Ce s-a schimbat:** o filmare lată tăiată la 9:16 păstrează acum treimea în care e artistul (piele și mișcare, cu o preferință ușoară pentru mijloc), nu treimea din mijloc. Cadrul e fix pe tot clipul. Când nimic nu iese în evidență, rămâne mijlocul. Fără biblioteci noi.
