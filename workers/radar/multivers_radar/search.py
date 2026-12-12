@@ -3,6 +3,7 @@ from __future__ import annotations
 import html
 import json
 import os
+import re
 import sqlite3
 import time
 import urllib.error
@@ -26,6 +27,7 @@ SEARCH_TTL_SEC = 7 * 24 * 3600
 STATS_TTL_SEC = 24 * 3600
 MAX_RESULTS = 25
 BATCH = 50
+VIDEO_PARTS = "snippet,statistics,contentDetails"
 
 DEFAULT_CACHE_PATH = Path("data/radar/youtube_cache.sqlite")
 
@@ -51,6 +53,9 @@ class Candidate:
     published_at: str
     views: int | None = None
     channel_subscribers: int | None = None
+    duration_sec: float | None = None
+    tags: list[str] = field(default_factory=list)
+    category_id: str | None = None
     suffixes: list[str] = field(default_factory=list)
 
 
@@ -100,12 +105,37 @@ def parse_search(response: dict) -> list[dict]:
     return out
 
 
-def parse_counts(response: dict, key: str) -> dict[str, int | None]:
-    out: dict[str, int | None] = {}
+def to_int(raw: str | None) -> int | None:
+    return int(raw) if raw is not None else None
+
+
+def parse_duration(iso: str | None) -> float | None:
+    m = re.fullmatch(r"P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?", iso or "")
+    if not m or not iso or iso in ("P", "PT"):
+        return None
+    d, h, mi, sec = (float(x) if x else 0.0 for x in m.groups())
+    return d * 86400 + h * 3600 + mi * 60 + sec or None
+
+
+def parse_videos(response: dict) -> dict[str, dict]:
+    out = {}
     for item in response.get("items", []):
-        raw = item.get("statistics", {}).get(key)
-        out[item["id"]] = int(raw) if raw is not None else None
+        snippet = item.get("snippet", {})
+        out[item["id"]] = {
+            "views": to_int(item.get("statistics", {}).get("viewCount")),
+            "duration_sec": parse_duration(item.get("contentDetails", {}).get("duration")),
+            "tags": snippet.get("tags", []),
+            "category_id": snippet.get("categoryId"),
+            "description": snippet.get("description", ""),
+        }
     return out
+
+
+def parse_channels(response: dict) -> dict[str, dict]:
+    return {
+        item["id"]: {"subscribers": to_int(item.get("statistics", {}).get("subscriberCount"))}
+        for item in response.get("items", [])
+    }
 
 
 def merge(results: dict[str, list[dict]]) -> list[Candidate]:
@@ -228,24 +258,26 @@ class Searcher:
         self.cache.put(key, body, now)
         return parse_search(body), False
 
-    def _counts(self, endpoint: str, ids: list[str], stat: str) -> dict[str, int | None]:
+    def _lookup(
+        self, endpoint: str, ids: list[str], part: str, parse: Callable[[dict], dict[str, dict]]
+    ) -> dict[str, dict]:
         now = self.clock()
-        out: dict[str, int | None] = {}
+        out: dict[str, dict] = {}
         missing = []
         for i in dict.fromkeys(ids):
-            cached = self.cache.get(f"{endpoint}:{i}", STATS_TTL_SEC, now)
+            cached = self.cache.get(f"{endpoint}:{part}:{i}", STATS_TTL_SEC, now)
             if cached is None:
                 missing.append(i)
             else:
-                out[i] = cached["count"]
+                out[i] = cached
         for batch in chunks(missing):
             try:
-                counts = parse_counts(self._call(endpoint, {"part": "statistics", "id": ",".join(batch)}), stat)
+                found = parse(self._call(endpoint, {"part": part, "id": ",".join(batch)}))
             except QuotaExceeded:
                 break
             for i in batch:
-                out[i] = counts.get(i)
-                self.cache.put(f"{endpoint}:{i}", {"count": counts.get(i)}, now)
+                out[i] = found.get(i, {})
+                self.cache.put(f"{endpoint}:{part}:{i}", out[i], now)
         return out
 
     def search_track(
@@ -264,11 +296,18 @@ class Searcher:
 
         candidates = merge(results)
         if with_stats and candidates:
-            views = self._counts("videos", [c.youtube_id for c in candidates], "viewCount")
-            subs = self._counts("channels", [c.channel_id for c in candidates if c.channel_id], "subscriberCount")
+            videos = self._lookup("videos", [c.youtube_id for c in candidates], VIDEO_PARTS, parse_videos)
+            subs = self._lookup(
+                "channels", [c.channel_id for c in candidates if c.channel_id], "statistics", parse_channels
+            )
             for c in candidates:
-                c.views = views.get(c.youtube_id)
-                c.channel_subscribers = subs.get(c.channel_id)
+                v = videos.get(c.youtube_id, {})
+                c.views = v.get("views")
+                c.duration_sec = v.get("duration_sec")
+                c.tags = v.get("tags", [])
+                c.category_id = v.get("category_id")
+                c.description = v.get("description") or c.description
+                c.channel_subscribers = subs.get(c.channel_id, {}).get("subscribers")
         return SearchReport(candidates, from_cache, from_api, skipped)
 
 

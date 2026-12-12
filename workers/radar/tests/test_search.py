@@ -79,8 +79,25 @@ def test_parse_search_sare_canalele_si_decodeaza_html():
     assert videos[1]["title"] == "Noapte pe A2 'nightcore'"
 
 
-def test_parse_counts_abonati_ascunsi_sunt_none():
-    assert search.parse_counts(saved("channels"), "subscriberCount") == {"UCfastvibes": 182000, "UCnightcore": None}
+def test_abonati_ascunsi_sunt_none():
+    assert search.parse_channels(saved("channels")) == {
+        "UCfastvibes": {"subscribers": 182000},
+        "UCnightcore": {"subscribers": None},
+    }
+
+
+def test_parse_duration():
+    assert search.parse_duration("PT2M8S") == 128
+    assert search.parse_duration("PT1H0M0S") == 3600
+    assert search.parse_duration("P1DT1S") == 86401
+    assert search.parse_duration("P0D") is None
+    assert search.parse_duration(None) is None
+
+
+def test_parse_videos_aduce_durata_taguri_categorie():
+    v = search.parse_videos(saved("videos"))["aaaaaaaaaa1"]
+    assert v["views"] == 1284302 and v["duration_sec"] == 128 and v["category_id"] == "10"
+    assert "artist demo" in v["tags"] and "spotify" in v["description"]
 
 
 def test_merge_deduplica_si_pastreaza_sufixele():

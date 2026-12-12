@@ -71,7 +71,7 @@ def test_scan_trimite_radar_video_si_progres():
     state = parse_state(redis.hashes["job:job_1"])
     assert state["status"] == "done" and state["progress"] == 100
     assert state["result"]["kind"] == "radar" and len(state["result"]["data"]) == 2
-    assert [e["progress"] for e in redis.published] == [5, 40, 100]
+    assert [e["progress"] for e in redis.published] == [5, 40, 60, 85, 100]
 
 
 def test_cota_terminata_apare_in_pasul_final():
@@ -82,21 +82,20 @@ def test_cota_terminata_apare_in_pasul_final():
     assert "karaoke" in parse_state(redis.hashes["job:job_2"])["step"]
 
 
-def test_cu_audio_calculeaza_potrivirea_si_scoate_reurcarile(monkeypatch, tmp_path):
-    monkeypatch.setattr(worker, "match_pct", lambda ref, path: (97.0 if "vid1" in str(path) else 88.0, 1.0))
-    monkeypatch.setattr(worker, "fingerprint", lambda path, *a: [1, 2, 3] if "vid4" not in str(path) else [9, 9, 9])
-    monkeypatch.setattr(worker, "dedupe", lambda fps, views: {"vid1": ["vid3"], "vid4": []})
-    cands = CANDIDATES + [cand(4, "noapte pe a2 karaoke", 20)]
-    out = worker.run(
-        "job_2",
-        RadarScanJob(track=TRACK),
-        FakeRedis(),
-        FakeSearcher(cands),
-        Classifier(client=None),
-        reference=[1, 2, 3],
-        audio_for=lambda vid: tmp_path / f"{vid}.m4a",
-    )
-    assert {v.youtube_id: v.match_pct for v in out} == {"vid1": 97.0, "vid4": 88.0}
+def test_potrivirea_estimata_si_reurcarile():
+    track = TRACK.model_copy(update={"duration_sec": 160.0})
+    cands = [
+        cand(1, "Noapte pe A2 sped up", 1000, "a"),
+        cand(2, "noapte pe a2 (sped up)", 5000, "b"),
+        cand(3, "Noapte pe A2 slowed + reverb", 300, "c"),
+        cand(4, "Alta piesa sped up", 99, "d"),
+    ]
+    for c, sec in zip(cands, (128, 129, 200, 128)):
+        c.duration_sec = sec
+    out = worker.run("job_2", RadarScanJob(track=track), FakeRedis(), FakeSearcher(cands), Classifier(client=None))
+    by_id = {v.youtube_id: v for v in out}
+    assert set(by_id) == {"vid2", "vid3"}
+    assert by_id["vid2"].match_pct == by_id["vid3"].match_pct == 69.0
 
 
 def test_scan_raporteaza_eroarea(monkeypatch):

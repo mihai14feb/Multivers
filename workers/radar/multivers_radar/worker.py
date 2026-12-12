@@ -2,19 +2,17 @@ from __future__ import annotations
 
 import json
 import os
-from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
 from multivers_contracts import JobResult, RadarScanJob, RadarVideo, report
 
 from .classify import Classifier
-from .match import Fingerprint, dedupe, fingerprint, match_pct
+from .metadata import estimate_pct, reupload_groups
 from .search import QuotaExceeded, Searcher, YouTubeError
 
 FIXTURES = Path(__file__).parent.parent / "fixtures"
-
-AudioFor = Callable[[str], Path | None]
+MIN_PCT = 30.0
 
 
 def saved(track_id: str, fixtures: Path = FIXTURES) -> list[RadarVideo] | None:
@@ -36,8 +34,6 @@ def run(
     redis,
     searcher: Searcher | None = None,
     classifier: Classifier | None = None,
-    reference: Fingerprint | None = None,
-    audio_for: AudioFor | None = None,
     now: datetime | None = None,
 ) -> list[RadarVideo]:
     def step(progress: int, text: str) -> None:
@@ -62,17 +58,27 @@ def run(
     types = (classifier or Classifier()).classify(track.title, [(c.title, c.description) for c in found.candidates])
     kept = [(c, t) for c, t in zip(found.candidates, types) if t is not None]
 
-    pct: dict[str, float] = {}
-    if reference and audio_for:
-        step(60, "Compar amprentele")
-        fps: dict[str, Fingerprint] = {}
-        for c, _ in kept:
-            if path := audio_for(c.youtube_id):
-                pct[c.youtube_id] = match_pct(reference, path)[0]
-                fps[c.youtube_id] = fingerprint(path, 0, 30)
-        step(85, "Scot videourile reurcate")
-        drop = {d for dups in dedupe(fps, {c.youtube_id: c.views for c, _ in kept}).values() for d in dups}
-        kept = [(c, t) for c, t in kept if c.youtube_id not in drop]
+    step(60, "Estimez potrivirea din titlu, durată și descriere")
+    pct = {
+        c.youtube_id: estimate_pct(
+            t,
+            c.title,
+            c.description,
+            c.tags,
+            c.category_id,
+            c.duration_sec,
+            track.title,
+            track.artist,
+            track.duration_sec,
+        )
+        for c, t in kept
+    }
+    kept = [(c, t) for c, t in kept if pct[c.youtube_id] >= MIN_PCT]
+    step(85, "Scot videourile reurcate")
+    views = {c.youtube_id: c.views or 0 for c, _ in kept}
+    groups = reupload_groups([(c.youtube_id, t, c.title, c.duration_sec) for c, t in kept])
+    best = {max(g, key=lambda i: views[i]) for g in groups}
+    kept = [(c, t) for c, t in kept if c.youtube_id in best]
 
     when = now or datetime.now(UTC)
     videos = [
@@ -85,7 +91,7 @@ def run(
             channel=c.channel,
             channel_subscribers=c.channel_subscribers,
             variant_type=t,
-            match_pct=pct.get(c.youtube_id, 0.0),
+            match_pct=pct[c.youtube_id],
             views=c.views or 0,
             found_at=when,
         )

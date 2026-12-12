@@ -53,10 +53,19 @@ cd workers/radar && uv run --with pytest --with-editable ../../packages/contract
 
 - `goldmine(piese, videouri_radar, variante)` întoarce `GoldmineItem` pe piesă, sortate după vizualizări: vizualizările neoficiale adunate, varianta cea mai cerută (`top_variant` și `demand`), câte variante oficiale sunt gata, trendul față de perioada anterioară. Videourile ignorate nu se numără.
 
+## metadata.py
+
+Potrivirea estimată, fără audio, doar din ce dă YouTube Data API (`videos.list` cu `snippet,statistics,contentDetails`, tot 1 unitate):
+- **titlu și descriere (55 %):** cât din titlul piesei și din numele artistului apare, după ce scoatem sufixele (sped up, slowed, 1 hour, lyrics…) și diacriticele;
+- **durată (25 %):** durata piesei / durata videoului dă viteza (128 s față de 160 s = 1,25). Contează dacă se potrivește cu tipul: sped up 1,08–1,6, slowed 0,6–0,95, restul ~1. Buclele lungi (1 oră) nu se judecă;
+- **semnale (20 %):** link spre original (YouTube, Spotify, Apple Music, Deezer) cu artistul creditat, taguri cu titlul piesei, categoria Music.
+
+Reurcările: același tip, durată la ±2 s și titlu normalizat aproape identic. Ponderile sunt alese de noi, nu calibrate pe date reale.
+
 ## worker.py
 
 - `multivers_radar.worker.scan(job_id, payload)` pentru coada `radar`: caută, clasifică, apoi trimite `JobResult(kind="radar", data=[RadarVideo...])`. Progresul (5, 40, 60, 85, 100) merge în Redis prin `report`.
-- Nu descărcăm audio de pe YouTube: ar încălca termenii YouTube. `match_pct` și deduplicarea rulează doar pe audio primit pe o cale permisă (`audio_for`); altfel `match_pct` rămâne 0.
+- Nu descărcăm audio de pe YouTube (ar încălca termenii). `match_pct` e estimat din metadate de `metadata.py`, iar videourile sub 30 % se scot. Reurcările se grupează și rămâne cea cu cele mai multe vizualizări.
 - **Rezultatele salvate** (`fixtures/{track_id}.json`, liste de `RadarVideo`): worker-ul le întoarce când `YOUTUBE_API_KEY` lipsește, iar dacă YouTube cade sau cota e terminată, trece pe ele. Pentru demo: lași `YOUTUBE_API_KEY` gol și radarul întoarce videourile salvate pentru „Noapte pe A2” (`trk_noapte`), fără niciun apel YouTube.
 
 ## Biblioteci
