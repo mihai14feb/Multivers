@@ -1,6 +1,6 @@
 # workers/radar · variantele neoficiale
 
-**Responsabil:** Ana (Claude, contul 1) · YouTube Data API (cam 100 de căutări pe zi), Chromaprint, Claude Haiku pentru clasificare
+**Responsabil:** Ana (Claude, contul 1) · YouTube Data API (cam 100 de căutări pe zi), potrivire după metadate (titlu, durată, descriere), Claude Haiku pentru clasificare
 
 ```
 workers/radar/
@@ -75,7 +75,8 @@ Reurcările: același tip, durată la ±2 s și titlu normalizat aproape identic
 
 - `multivers_radar.worker.scan(job_id, payload)` pentru coada `radar`: caută, clasifică, apoi trimite `JobResult(kind="radar", data=[RadarVideo...])`. Progresul (5, 40, 60, 85, 100) merge în Redis prin `report`.
 - Nu descărcăm audio de pe YouTube (ar încălca termenii). `match_pct` e estimat din metadate de `metadata.py`, iar videourile sub 30 % se scot. Reurcările se grupează și rămâne cea cu cele mai multe vizualizări.
-- **Rezultatele salvate** (`fixtures/{track_id}.json`, liste de `RadarVideo`): worker-ul le întoarce când `YOUTUBE_API_KEY` lipsește, iar dacă YouTube cade sau cota e terminată, trece pe ele. Pentru demo: lași `YOUTUBE_API_KEY` gol și radarul întoarce videourile salvate pentru „Noapte pe A2” (`trk_noapte`), fără niciun apel YouTube.
+- **Rezultatele salvate** (`fixtures/{track_id}.json`, liste de `RadarVideo`): worker-ul le întoarce când `YOUTUBE_API_KEY` lipsește, iar dacă YouTube cade sau cota e terminată, trece pe ele. Pentru demo: lași `YOUTUBE_API_KEY` gol și radarul întoarce videourile salvate pentru „Noapte pe A2” (`trk_noapte`), fără niciun apel YouTube. Dacă piesa e încărcată din nou și are alt id, rezultatele se caută după titlul normalizat (fără diacritice, litere mici) și primesc id-ul piesei noi.
+- **Id-ul** unui `RadarVideo` e `rdr_` + 16 caractere hex din `sha256(track_id:youtube_id)`: același video găsit de două piese dă două rânduri, iar o scanare nouă a aceleiași piese îl regăsește.
 
 ## Biblioteci
 

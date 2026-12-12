@@ -103,6 +103,7 @@ export interface Multivers {
   Track?: Track;
   TrackCreate?: TrackCreate;
   TrackListItem?: TrackListItem;
+  TrackUpdate?: TrackUpdate;
   Variant?: Variant;
   VariantBrief?: VariantBrief;
   VariantParamsInput?: VariantParamsInput;
@@ -383,7 +384,7 @@ export interface RadarVideo {
   channel_subscribers: number | null;
   variant_type: VariantType;
   /**
-   * Potrivirea amprentei Chromaprint.
+   * Cât de sigur e că video-ul e o variantă a piesei, după titlu, durată și descriere.
    */
   match_pct: number;
   views: number;
@@ -516,6 +517,18 @@ export interface VariantBrief {
   type: VariantType;
   status: ProcessStatus;
   approval: ApprovalDecision;
+}
+/**
+ * Corectura datelor unei piese, după încărcare. Câmpurile lipsă rămân cum sunt; `isrc: null` îl șterge.
+ *
+ * This interface was referenced by `Multivers`'s JSON-Schema
+ * via the `definition` "TrackUpdate".
+ */
+export interface TrackUpdate {
+  title?: string | null;
+  artist?: string | null;
+  isrc?: string | null;
+  released_on?: string | null;
 }
 /**
  * This interface was referenced by `Multivers`'s JSON-Schema

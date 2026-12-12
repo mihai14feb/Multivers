@@ -85,6 +85,9 @@ def test_exportul_fara_isrc_spune_de_ce(empty):
     ctx.store.put("variant", v.model_copy(update={"status": "ready"}))
     r = client.post(f"/tracks/{tid}/release/export")
     assert r.status_code == 409 and r.json()["error"] == "missing_isrc"
+    assert "pagina de lansare" in r.json()["message"]  # ISRC-ul se adaugă cu PATCH /tracks/{id}, fără reîncărcare
+    client.patch(f"/tracks/{tid}", json={"isrc": "RO-A12-26-00900"})
+    assert client.post(f"/tracks/{tid}/release/export").json()["error"] == "not_approved"  # trece de ISRC
 
 
 # --------------------------------------------------------------------------- fișiere pe bucăți (Range)

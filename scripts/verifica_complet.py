@@ -63,6 +63,20 @@ def port_liber() -> int:
         return s.getsockname()[1]
 
 
+def citeste_env() -> dict[str, str]:
+    """Valorile din .env-ul din rădăcină. Variabilele deja setate în proces au întâietate."""
+    out: dict[str, str] = {}
+    path = ROOT / ".env"
+    if path.is_file():
+        for line in path.read_text(encoding="utf-8-sig").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                if v.strip():
+                    out[k.strip()] = v.strip()
+    return out
+
+
 def redis_url_de_test() -> str:
     """Același server Redis ca în .env, dar baza 15, ca să nu se amestece cu job-urile adevărate."""
     url = os.environ.get("REDIS_URL", "")
@@ -128,7 +142,8 @@ def main() -> int:
 
     port = port_liber()
     api = f"http://127.0.0.1:{port}"
-    env = {**os.environ, "REDIS_URL": rurl, "DATABASE_URL": f"sqlite:///{(tmp / 'test.db').as_posix()}",
+    # cheile din .env (Claude, YouTube) ajung și la worker-ele reale, care nu citesc .env singure
+    env = {**citeste_env(), **os.environ, "REDIS_URL": rurl, "DATABASE_URL": f"sqlite:///{(tmp / 'test.db').as_posix()}",
            "MULTIVERS_STORAGE": "local", "MULTIVERS_STORAGE_DIR": str(tmp / "obiecte"), "PYTHONIOENCODING": "utf-8",
            "PYTHONUTF8": "1"}
     api_log = open(tmp / "api.log", "w", encoding="utf-8")
@@ -185,7 +200,7 @@ def main() -> int:
 
         # 1. încărcare
         master = wav_sintetic(24.0)
-        rsp = c.post("/tracks", data={"title": "Piesă de verificare", "artist": "Quaternion", "isrc": "ro-a12-26-00900"},
+        rsp = c.post("/tracks", data={"title": "Noapte pe A2", "artist": "Artist Demo", "isrc": "ro-a12-26-00900"},
                      files={"master": ("master.wav", master, "audio/wav")})
         if rsp.status_code != 201:
             nu(f"Încărcarea masterului a răspuns {rsp.status_code}: {rsp.text[:200]}")

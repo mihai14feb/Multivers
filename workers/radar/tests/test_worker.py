@@ -66,7 +66,7 @@ def test_scan_trimite_radar_video_si_progres():
         "job_1", RadarScanJob(track=TRACK), redis, FakeSearcher(CANDIDATES), Classifier(client=None), now=NOW
     )
     assert [v.youtube_id for v in out] == ["vid1", "vid3"]
-    assert out[0].id == "rdr_vid1" and out[0].variant_type == "sped_up" and out[0].views == 1000
+    assert out[0].id == worker.radar_id(TRACK.id, "vid1") and out[0].variant_type == "sped_up" and out[0].views == 1000
     assert out[1].views == 0
     state = parse_state(redis.hashes["job:job_1"])
     assert state["status"] == "done" and state["progress"] == 100
@@ -128,7 +128,7 @@ def test_cota_terminata_trece_pe_rezultatele_salvate():
 
 def test_youtube_cazut_fara_rezultate_salvate_e_eroare(tmp_path, monkeypatch):
     monkeypatch.setattr(worker, "FIXTURES", tmp_path)
-    monkeypatch.setattr(worker, "saved", lambda track_id: None)
+    monkeypatch.setattr(worker, "saved", lambda track: None)
 
     class Broken:
         def search_track(self, title):
@@ -140,4 +140,26 @@ def test_youtube_cazut_fara_rezultate_salvate_e_eroare(tmp_path, monkeypatch):
 
 def test_rezultatele_salvate_respecta_contractul():
     for path in worker.FIXTURES.glob("*.json"):
-        assert worker.saved(path.stem)
+        assert worker.saved(TRACK.model_copy(update={"id": path.stem}))
+
+
+def test_piesa_incarcata_din_nou_gaseste_rezultatele_dupa_titlu(monkeypatch):
+    monkeypatch.delenv("YOUTUBE_API_KEY", raising=False)
+    track = TRACK.model_copy(update={"id": "trk_nou123", "title": "NOAPTE pe A2"})
+    out = worker.run("job_6", RadarScanJob(track=track), FakeRedis())
+    old = worker.saved(TRACK.model_copy(update={"id": "trk_noapte"}))
+    assert len(out) == len(old) > 0
+    assert all(v.track_id == "trk_nou123" and v.id == worker.radar_id("trk_nou123", v.youtube_id) for v in out)
+
+
+def test_titlu_necunoscut_fara_rezultate_salvate():
+    assert worker.saved(TRACK.model_copy(update={"id": "trk_altul", "title": "Altă piesă"})) is None
+
+
+def test_id_radar_depinde_de_piesa_si_video():
+    a, b = worker.radar_id("trk_a", "vid1"), worker.radar_id("trk_b", "vid1")
+    assert a != b and a == worker.radar_id("trk_a", "vid1") and a.startswith("rdr_") and len(a) == 20
+
+
+def test_normalizarea_titlului():
+    assert worker.norm("Neon pe Dâmbovița!") == "neon pe dambovita"
