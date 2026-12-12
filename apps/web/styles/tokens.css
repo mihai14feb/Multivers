@@ -1,18 +1,20 @@
-/* Multivers · tokenurile temei Studio (cea din canvas).
+/* Multivers · tokenurile temei Bento (cea din canvas, pagina „bento”).
    Singurul loc din aplicație unde se scriu culorile interfeței.
-   Pentru verdele din tema Neon: --accent: #2BFF88; --accent-hover: #5CFFA0. Restul se calculează din ele. */
+   Accentul rămâne #CCFF00. Restul nuanțelor lui se calculează din el. */
 :root {
   color-scheme: dark;
 
   --bg: #09090B;
-  --surface: #121216;
-  --surface-raised: #1A1A20;
+  --frame: #0B0B0E;
+  --panel: #0F0F13;
+  --surface: #16161B;
+  --surface-raised: #1D1D24;
   --surface-sunk: #0D0D10;
-  --line: #2A2A32;
-  --line-strong: #3F3F4A;
+  --line: #26262E;
+  --line-strong: #3A3A45;
   --ink: #F4F4F5;
   --ink-muted: #A1A1AA;
-  --ink-faint: #71717A;
+  --ink-faint: #7C7C87;
 
   --accent: #CCFF00;
   --accent-hover: #DBFF4D;
@@ -21,13 +23,47 @@
   --on-accent: #09090B;
 
   --amber: #FFB224;
-  --amber-soft: color-mix(in srgb, var(--amber) 10%, transparent);
+  --amber-soft: color-mix(in srgb, var(--amber) 14%, transparent);
   --danger: #FF5A4F;
   --danger-soft: color-mix(in srgb, var(--danger) 12%, transparent);
 
   --wave: #4A4A56;
   --hair: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  --veil: rgba(255, 255, 255, 0.055);
+  --veil-strong: rgba(255, 255, 255, 0.1);
+  --glass: rgba(9, 9, 11, 0.74);
+  --shade: rgba(0, 0, 0, 0.8);
   --shadow-pop: 0 12px 32px -8px rgba(0, 0, 0, 0.6);
+
+  /* Cadrul și fundalul cu textură */
+  --stage-top: #26272F;
+  --stage-low: #131418;
+  --bezel: #1F2026;
+  --bezel-edge: #34353E;
+  --aurora-1: rgba(204, 255, 0, 0.13);
+  --aurora-2: rgba(122, 92, 255, 0.24);
+  --aurora-3: rgba(255, 92, 120, 0.15);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 -.12'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  /* Cardul erou */
+  --hero-top: #15121D;
+  --hero-low: #0A090E;
+  --title-grad: linear-gradient(92deg, #E4FF6B 0%, #CCFF00 30%, #6FF2C8 62%, #A98BFF 100%);
+
+  /* Sculptura sonoră: cinci culori, de sus în jos. Fiecare copertă are paleta ei (mai jos). */
+  --tone-1: #CCFF00;
+  --tone-2: #FFE14A;
+  --tone-3: #FF8A3C;
+  --tone-4: #FF4F9A;
+  --tone-5: #7A5CFF;
+  --tone-ink: #0B0A10;
+
+  /* Harta cererii: o singură culoare, de la puțin la mult */
+  --heat-0: #1D1D24;
+  --heat-1: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  --heat-2: color-mix(in srgb, var(--accent) 34%, var(--surface));
+  --heat-3: color-mix(in srgb, var(--accent) 60%, var(--surface));
+  --heat-4: var(--accent);
 
   --space-1: 4px;
   --space-2: 8px;
@@ -38,11 +74,21 @@
   --space-7: 48px;
   --space-8: 64px;
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
   --radius-pill: 999px;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
   --font-sans: var(--font-geist-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  --font-display: "Sora", var(--font-geist-sans), system-ui, sans-serif;
 }
+
+/* Paleta sculpturii, după coperta piesei */
+[data-tone="buc"] { --tone-1: #FFE08A; --tone-2: #FFB224; --tone-3: #FF7A2E; --tone-4: #E8432E; --tone-5: #8E2BFF; }
+[data-tone="vara"] { --tone-1: #F3FF9C; --tone-2: #8FF0C4; --tone-3: #2FC7C0; --tone-4: #2F7BFF; --tone-5: #6A4BFF; }
+[data-tone="lips"] { --tone-1: #FFF0B8; --tone-2: #FFC27A; --tone-3: #E98A5B; --tone-4: #C2527A; --tone-5: #5E3FA8; }
+[data-tone="tura"] { --tone-1: #FFD36B; --tone-2: #FF7A4F; --tone-3: #FF3B55; --tone-4: #C41D6B; --tone-5: #4A1C9E; }
+[data-tone="neon"] { --tone-1: #7DF9FF; --tone-2: #6A9BFF; --tone-3: #A45CFF; --tone-4: #FF46D2; --tone-5: #FF5C7A; }
