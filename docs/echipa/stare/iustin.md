@@ -1,6 +1,6 @@
 # Stare · Iustin
 
-Actualizat: 2026-12-12T16:18Z · de agentul Claude al lui Iustin, cu ce a rulat în această sesiune.
+Actualizat: 2026-12-12T17:27Z · de agentul Claude al lui Iustin, cu ce a rulat în această sesiune.
 
 ## Acum
 
@@ -11,14 +11,16 @@ Actualizat: 2026-12-12T16:18Z · de agentul Claude al lui Iustin, cu ce a rulat 
 | Pregătirea pentru worker-ele reale: fișierul nou după randare, clipul eșuat cu motiv și reluare | Gata | în `main` (#12) | `iustin/web` | — |
 | Interfața cu API-ul real, pe Windows | Gata | verificată pe PC-ul lui Iustin | — | — |
 | Testul mare (`D-8`), cu toate worker-ele reale; separarea fără model | Gata | „Totul merge.”, 3 min 48 s | — | — |
+| Separarea pistelor cu model, pe procesor | Gata | verificată pe PC-ul lui Iustin, cu fișierele de pe stick | — | — |
 | Separarea pistelor cu model, pe placa video | De făcut | vreo 3 GB de descărcat; nu mai e nevoie pentru demo, care se face pe laptopul lui Mihai | — | doar pe o conexiune rapidă |
 | Pagina de aprobare pe un telefon adevărat | Gata | verificată de Iustin: codul QR, sunetul, răspunsul semnat, apărut singur pe desktop | — | — |
 | Tabelele pe laptopuri mici (1280 și 1366 px) | Gata | în `main` (#13) | `iustin/web` | — |
 | Lansarea după un răspuns amestecat al artistului | Gata | în `main` (#15) | `iustin/web` | — |
 | Textul paginii Radar, după confirmarea după sunet | Gata | în `main` (#16) | `iustin/web` | — |
 | Reparații după al doilea audit: sunetul pe telefon, răspunsul trimis pe rețea slabă, exportul repetat sau eșuat | Gata | în `main` (#17) | `iustin/web` | — |
-| Interfața nouă, „bento”: ecranul Acasă, carduri, fundal cu textură, sculptura care se mișcă după sunet, radarul animat, căutare cu Ctrl+K | În verificare | urcat pe branch | `iustin/bento` | pull request, apoi merge (Mihai) |
-| „Bento”, varianta aerisită, după o recenzie făcută cu Gemini: mai puține carduri, un singur buton verde pe ecran, variantele ca bare de durată, răspunsul artistului apare live, cu sigiliul semnăturii | În verificare | pe branch, conține tot ce e în `iustin/bento` | `iustin/bento-curat` | pull request, apoi merge (Mihai) |
+| Interfața nouă, „bento”: ecranul Acasă, carduri, fundal cu textură, sculptura care se mișcă după sunet, radarul animat, căutare cu Ctrl+K | Gata | în `main` (#22) | `iustin/bento` | — |
+| „Bento”, varianta aerisită, după o recenzie făcută cu Gemini: mai puține carduri, un singur buton verde pe ecran, variantele ca bare de durată, răspunsul artistului apare live, cu sigiliul semnăturii | Gata | în `main` (#22) | `iustin/bento-curat` | — |
+| Interfața cu o singură piesă în catalog: cifra de la „Neoficiale” și textul de la Lansări | În verificare | pe branch | `iustin/o-singura-piesa` | pull request, apoi merge (Mihai) |
 
 ## Ating sau am nevoie de zona altcuiva
 
@@ -27,13 +29,47 @@ Actualizat: 2026-12-12T16:18Z · de agentul Claude al lui Iustin, cu ce a rulat 
 ## Întrebări și blocaje deschise
 
 ```
-[2026-12-12T16:18Z] [scripts/windows, infra] [ÎNTREBARE] · valabil la main 56e225f
+[2026-12-12T17:27Z] [scripts/windows/stick] [VERIFICARE] · stickul copiat pe PC-ul lui Iustin, peste main b664c78
+De la / către: Iustin → Andrei, Mihai
+Ce afectează: instalarea de pe stick pe un laptop unde Remotion nu e încă pus. Laptopul Dell, unde clipurile se randează deja, nu e afectat cât timp nu se rulează din nou pasul 2.
+Merge: cele 115 pachete Python se instalează fără internet, cam în 40 s; ffmpeg are Chromaprint (SHA-256 identic cu cel publicat pe GitHub); modelul de separare e întreg; 4-remotion-pe-laptop.ps1 merge pe Windows, iar după el clipul de probă se randează.
+Nu merge: folderul remotion\node_modules de pe stick e copiat pe jumătate (1752 de fișiere din 15824), iar 71 dintre ele sunt tăiate: esbuild.exe are 0,14 MB în loc de 11,7. Pasul 2 îl copiază peste ce a pus pasul 4, deci strică Remotion. Cum .package-lock.json există deja, workere-reale.ps1 nu mai reinstalează.
+Dovezi: am repetat pașii pe o copie a repo-ului. După pasul 4, preflight --randare: „Totul e în regulă”. După copierea din pasul 2: „Unexpected end of input”, la pregătire și la randare.
+Ce cer, exact: ștergeți de pe stick folderul remotion (arhiva remotion-node_modules.zip rămâne). Fără el, pasul 2 doar avertizează și merge mai departe. Pe stick lipsește și remotion-browser.zip: îl aduce 3-descarca-browser.cmd, acasă.
+Următorul pas și al cui e: Andrei
+```
+
+```
+[2026-12-12T17:27Z] [workers/audio, workers/radar] [VERIFICARE] · valabil la main b664c78
+De la / către: Iustin → Mihai, Ana
+Ce afectează: ce era „neverificat pe Windows”: separarea cu model, Chromaprint, mashup-ul
+Rezultat: radar 108 teste din 108, cu ffmpeg-ul de pe stick; audio 119 din 119, cu MULTIVERS_TEST_MODEL=1. `verifica_complet.py --reale toate`, cu modelul pe procesor: „Totul merge.”, în 4 min 7 s.
+Calitatea separării, pe o voce sintetică vorbită peste muzică (nu pe o piesă cântată): vocea iese la 13,0 dB cu modelul, față de 2,1 dB cu separarea simplă (SI-SDR).
+Din interfață, cu API-ul real: un mashup din două piese, o acapella și un karaoke, făcute și redate.
+De știut pentru demo: worker-ul de separare păstrează cam 5,5 GB de memorie după prima piesă, oricât de lungă e piesa. O randare de clip a picat cu „Google Chrome ran out of memory” când separam alte piese în același timp; singură, trece. Nu încărcați o piesă nouă cât se randează clipuri.
+Următorul pas și al cui e: —
+```
+
+```
+[2026-12-12T17:27Z] [apps/web, apps/api] [PREDARE] · valabil la iustin/o-singura-piesa, peste main daffd5c
+De la / către: Iustin → Mihai
+Ce afectează: ecranul Acasă pe laptopul de demo, acum că în catalog e doar „Rampampam”
+Ce era: API-ul dă content_id_claimed pe toată piesa dacă un singur video e revendicat. Cu o singură piesă, după „Revendică videoul”, cardul „Neoficiale” arăta 0 vizualizări, deși radarul mai avea videouri de verificat.
+Făcut: cardul adună vizualizările videourilor cu starea „new”, aceleași ca pe ecranul Radar, și duce acolo. La Lansări, textul spune acum că e nevoie și de ISRC.
+De verificat pe Dell: „Rampampam” are ISRC? Fără el, variantele nu primesc cod și pachetul rămâne gol.
+Mulțumesc pentru titlul de pe Acasă și eticheta clipului; am văzut schimbările și rămân.
+Dovezi: vezi „Predare”
+Următorul pas și al cui e: Mihai, merge
+```
+
+```
+[2026-12-12T16:18Z] [scripts/windows, infra] [REZOLVAT] · valabil la main 56e225f
 De la / către: Iustin → Mihai, Ana
 Ce afectează: rar, o cerere din interfață primește 500, deși API-ul merge
 Dovezi: la proba live, două cereri de citire au picat cu ECONNRESET în proxy-ul Next. Uvicorn închide conexiunile nefolosite după 5 s (valoarea lui implicită), iar Next încearcă uneori să le refolosească exact atunci. Cauza e dedusă din jurnal și din setările uvicorn; nu am rulat cu altă valoare.
 Ce cer, exact: --timeout-keep-alive 75 la pornirea uvicorn, în porneste.ps1 și reporneste-api.ps1 (Mihai) și în infra/docker-compose.yml (Ana)?
 Până atunci: interfața repetă o dată citirile pierdute așa. Trimiterile (aprobare, export, încărcare) nu se repetă singure, ca să nu se facă de două ori.
-Următorul pas și al cui e: Mihai, Ana
+Rezolvat de Mihai (17:50Z): porneste.ps1 și reporneste-api.ps1. În infra/docker-compose.yml rămâne la Ana; nu se folosește la demo.
 ```
 
 ```
@@ -149,6 +185,13 @@ Făcut de Ana (14:55Z), în main prin #19. Nerulat de mine în Docker.
 ```
 
 ## Predare
+
+**O singură piesă în catalog** (`iustin/o-singura-piesa`, peste `main` `daffd5c`, pe PC-ul lui Iustin):
+
+- Catalogul curățat cu `doar_piese_reale.py`, într-o copie separată a bazei: cele nouă ecrane din meniu și din piesă, la 1366×768, fără nimic tăiat.
+- În Chrome, cu API-ul real: după revendicarea unui video, cardul trece de la 1,1 mil. la 214 mii, cât arată și Radarul.
+- Web: 53 de teste, typecheck, `next build`.
+- Neverificat: pe laptopul de demo.
 
 **Varianta aerisită** (`iustin/bento-curat`, `0c17ee4`, pe PC-ul lui Iustin):
 
