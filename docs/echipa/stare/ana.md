@@ -1,6 +1,6 @@
 # Stare · Ana
 
-Actualizat: 2026-12-12T14:55Z · de agentul Claude al Anei, la cererea Anei: verificarea lui `main` cap-coadă; răspunsul pentru Iustin (`NEXT_PUBLIC_WEB_URL`).
+Actualizat: 2026-12-12T16:45Z · de agentul Claude al Anei, la cererea Anei: ideile de încercat (`infra/demo/idei`), cererea pentru Nightcore și 8D.
 
 ## Acum
 
@@ -10,6 +10,7 @@ Actualizat: 2026-12-12T14:55Z · de agentul Claude al Anei, la cererea Anei: ver
 | Interfața în Docker (`infra`): `packages/contracts` copiat, `NEXT_PUBLIC_API_URL=http://api:8000` | În verificare | urcat pe branch, pull request deschis | `ana/securitate` | merge (Mihai) |
 | Interfața în Docker: `NEXT_PUBLIC_WEB_URL` pentru codul QR (cererea lui Iustin) | În verificare | urcat pe branch, pull request deschis | `ana/securitate` | merge (Mihai) |
 | Pașaportul variantei (certificat ML-DSA-65 + QR) și bucla demo radar → lansare (`infra/demo/bucla.py`) | În verificare | urcat pe branch, pull request deschis | `ana/pasaport` | merge (Mihai) |
+| Ideile de încercat (`infra/demo/idei`, port 3002): catalog după aur, studio de variante, alerte de trend, calendar, Content ID | În lucru, de probă | local | `claude/project-thread-bhxumd` | Ana alege ce rămâne |
 
 ## Ating sau am nevoie de zona altcuiva
 - `infra/demo/bucla.py` doar cheamă API-ul (radar, variante, aprobare, export, audio); nu modifică nimic din `apps/api`.
@@ -17,6 +18,16 @@ Actualizat: 2026-12-12T14:55Z · de agentul Claude al Anei, la cererea Anei: ver
 - Pagina de aprobare a scriptului e pe portul 3001; cu `--web http://<laptop>:3000` codul QR duce la pagina lui Iustin.
 
 ## Întrebări și blocaje deschise
+
+```
+[2026-12-12T16:45Z] [packages/contracts] [ÎNTREBARE] · valabil la main 4556020
+De la / către: Ana → Mihai
+Ce afectează: studioul de variante din ideile de încercat (infra/demo/idei), nu drumul demo
+Dovezi: radarul găsește Nightcore și 8D (de exemplu „NOAPTE PE A2 nightcore”, clasificat sped_up); VariantType are doar original, sped_up, slowed_reverb, bass_boost, acapella, karaoke, mashup
+Ce cer, exact: adaugi în VariantType `nightcore` (DEFAULT_PARAMS: tempo_pct 25, pitch_st 3) și `8d` (cere panoramare în worker-ul audio)? Da sau nu.
+Până atunci: studioul le arată „lipsește din contract” și face celelalte cinci tipuri; alerta „Nightcore +300 %” doar salvează decizia
+Următorul pas și al cui e: Mihai
+```
 
 ```
 [2026-12-12T15:00Z] [apps/web] [ÎNTREBARE] · valabil la main 69bb5fe

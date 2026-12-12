@@ -10,6 +10,7 @@ workers/radar/
 │   ├── audio.py       ~30 s descărcate cu yt-dlp, confirmate cu amprenta
 │   ├── classify.py    ce tip de variantă e (Claude Haiku)
 │   ├── goldmine.py    vizualizări neoficiale pe piesă → mina de aur
+│   ├── idei.py        de probă: catalog după aur, alerte de trend, calendar, Content ID (infra/demo/idei)
 │   └── worker.py      consumă coada radar
 └── tests/
 ```
