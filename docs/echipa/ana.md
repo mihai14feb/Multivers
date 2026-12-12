@@ -52,8 +52,14 @@ Lucrezi în repo-ul Multivers. Citește AGENTS.md, docs/echipa/README.md, docs/e
    - manifestul pachetului de lansare.
 3. **`keys.py`:** generarea și încărcarea cheilor (calea din `MULTIVERS_MASTER_KEY_PATH`).
 4. **Testele:** și cazurile care trebuie să eșueze, adică o cheie greșită, un fișier modificat sau o semnătură modificată.
-5. **`infra/docker-compose.yml`:** web, api, worker-ele (audio, video, radar), postgres, redis, minio, caddy.
-6. **`infra/caddy/Caddyfile`:** HTTPS cu schimb de chei X25519MLKEM768, în fața web și api.
+5. **`infra/docker-compose.yml`:** web, api, worker-ele (audio, video, radar), postgres, redis, minio.
+   - Totul rulează **local**, pe un singur calculator. Interfața se deschide în browser la `http://localhost:3000`.
+   - Fără deploy, tunel sau domeniu.
+   - Interfața ascultă pe `0.0.0.0:3000`. Așa, un telefon din același Wi-Fi deschide pagina de aprobare la adresa laptopului din rețea, de exemplu `http://192.168.x.x:3000/aprobare/...`.
+   - Worker-ul audio folosește GPU-ul dacă există (NVIDIA, CUDA). Fără GPU merge pe CPU, cu Demucs, doar mai încet.
+6. **`infra/caddy/Caddyfile`, ultimul pas, doar dacă rămâne timp:**
+   - Caddy local, cu HTTPS și schimb de chei X25519MLKEM768, în fața web și api, pe `https://localhost`.
+   - Dacă nu iese, demo-ul merge și fără el.
 
 **Reguli:**
 - fără criptografie scrisă de mână, doar biblioteci verificate (de exemplu liboqs-python sau cryptography), trecute în README cu motivul;
@@ -69,6 +75,6 @@ Lucrezi în repo-ul Multivers. Citește AGENTS.md, docs/echipa/README.md, docs/e
 1. **Până sâmbătă seara, pentru demo:**
    - radarul întoarce videourile salvate pentru „Noapte pe A2”;
    - `encrypt`/`decrypt` și `sign`/`verify` merg și au teste;
-   - `docker compose up` pornește postgres, redis și minio.
-2. Caddy cu HTTPS post-cuantic; mina de aur.
+   - `docker compose up` pornește postgres, redis și minio, local.
+2. Mina de aur; apoi Caddy cu HTTPS post-cuantic, dacă rămâne timp.
 3. **Duminică dimineața:** Mihai verifică totul cu Mythos. Repari ce găsește.
