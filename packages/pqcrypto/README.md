@@ -9,7 +9,8 @@ packages/pqcrypto/
 ├── multivers_pqcrypto/
 │   ├── envelope.py   criptare în plic: AES-256-GCM pentru fișier, cheia lui încapsulată cu ML-KEM-768 + X25519
 │   ├── sign.py       semnături ML-DSA-65: aprobările artistului și manifestul de lansare
-│   └── keys.py       generarea și încărcarea cheilor
+│   ├── keys.py       generarea și încărcarea cheilor
+│   └── passport.py   pașaportul unei variante oficiale, semnat ML-DSA-65
 └── tests/
 ```
 
@@ -61,3 +62,15 @@ signature, key_id = sign.sign(message)          # 3309 octeți, "mldsa65:<16 hex
 sign.verify(message, signature, key_id)         # False la mesaj, semnătură sau cheie greșită
 sign.public_key()                               # cheia publică, pentru verificare în afara aplicației
 ```
+
+## Pașaportul unei variante (`passport`)
+
+Un certificat JSON pentru fiecare variantă oficială: piesa, varianta, titlul, ISRC, lansarea, hash-ul SHA-256 al fișierului audio și al manifestului, plus aprobarea artistului (mesajul și semnătura ei ML-DSA-65). Totul e semnat ML-DSA-65 cu cheia label-ului.
+
+```python
+from multivers_pqcrypto import passport
+p = passport.issue(info, audio, approval, manifest)   # info: track_id, track_title, variant_id, variant_type, title, isrc, release_id
+v = passport.verify(p, audio)                          # v.ok, v.checks: (verificare, ok, detaliu)
+```
+
+`verify` pică dacă: s-a schimbat orice câmp, semnătura e modificată, cheia nu e a label-ului, aprobarea nu e semnată sau nu spune „approved” pentru varianta asta, ori fișierul audio diferă.

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pașaport · Multivers</title>
+<style>
+:root{--bg:#0f1012;--card:#1a1c20;--line:#2c2f35;--text:#f2f2f2;--muted:#9aa0a8;--accent:#3ddc84;--error:#ff5a5f}
+*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
+main{max-width:440px;margin:0 auto;padding:24px 16px 40px}h1{font-size:22px;margin:4px 0}p{color:var(--muted);margin:4px 0}
+.verdict{border-radius:14px;padding:16px;margin:16px 0;font-weight:600;border:1px solid var(--line)}
+.verdict.ok{color:var(--accent);border-color:var(--accent)}.verdict.nu{color:var(--error);border-color:var(--error)}
+ul{list-style:none;padding:0;margin:0}li{display:grid;grid-template-columns:24px 1fr;gap:2px 8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}
+li span{grid-row:span 2;font-weight:700}li.ok span{color:var(--accent)}li.nu span,li.nu b{color:var(--error)}
+small{color:var(--muted);word-break:break-all;font-size:12px}dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}dt{color:var(--muted)}dd{margin:0;word-break:break-all}
+</style>
+</head>
+<body>
+<main>
+<p>Multivers · pașaportul variantei</p>
+<h1>{{titlu}}</h1>
+<p>{{piesa}} · ISRC {{isrc}}</p>
+<div class="verdict {{stare}}">{{verdict}}</div>
+<ul>{{verificari}}</ul>
+<dl><dt>Pașaport</dt><dd>{{id}}</dd><dt>Emis</dt><dd>{{emis}}</dd><dt>Cheia</dt><dd>{{cheie}}</dd></dl>
+</main>
+</body>
+</html>

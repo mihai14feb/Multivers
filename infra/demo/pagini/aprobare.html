@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aprobare · Multivers</title>
+<style>
+:root{--bg:#0f1012;--card:#1a1c20;--line:#2c2f35;--text:#f2f2f2;--muted:#9aa0a8;--accent:#3ddc84;--error:#ff5a5f}
+*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
+main{max-width:440px;margin:0 auto;padding:24px 16px 40px}h1{font-size:22px;margin:4px 0}p{color:var(--muted);margin:4px 0 18px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{background:none;border:0;color:var(--muted);padding:9px 12px;font:inherit}
+.seg button.on{background:var(--line);color:var(--text)}.seg button.on.da{color:var(--accent)}
+.main{width:100%;margin-top:18px;padding:15px;border:0;border-radius:12px;background:var(--accent);color:#06210f;font:600 17px system-ui}
+.main:disabled{opacity:.5}button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.err{color:var(--error)}.ok{color:var(--accent)}code{font-size:12px;color:var(--muted);word-break:break-all}
+</style>
+</head>
+<body>
+<main>
+<p>Multivers · cerere de la <span id="cine">label</span></p>
+<h1 id="titlu">Se încarcă…</h1>
+<p>Alege ce variante oficiale aprobi. Răspunsul se semnează post-cuantic (ML-DSA-65).</p>
+<div id="lista"></div>
+<button class="main" id="trimite" disabled>Semnează aprobarea</button>
+<p id="stare" aria-live="polite"></p>
+</main>
+<script>
+const NUME={sped_up:"Sped Up",slowed_reverb:"Slowed + Reverb",bass_boost:"Bass Boost",acapella:"Acapella",karaoke:"Karaoke",mashup:"Mashup"};
+const token=location.pathname.split("/").pop(),url="/api/approvals/"+token,alege={};
+const $=id=>document.getElementById(id),stare=(t,c)=>{$("stare").className=c||"";$("stare").textContent=t};
+function gata(a){$("trimite").remove();$("lista").querySelectorAll("button").forEach(b=>b.disabled=true);
+ stare("Aprobarea e semnată (ML-DSA-65). Poți închide pagina.","ok");$("stare").insertAdjacentHTML("beforeend","<br><code>"+a.signer_key_id+"</code>")}
+fetch(url).then(r=>r.ok?r.json():r.json().then(e=>Promise.reject(e.detail))).then(a=>{
+ $("titlu").textContent=a.track_title;$("cine").textContent=a.requested_by;
+ for(const i of a.items){alege[i.variant_id]=i.decision==="pending"?"approved":i.decision;
+  const r=document.createElement("div");r.className="row";
+  r.innerHTML=`<b>${NUME[i.variant_type]||i.variant_type}</b><div class="seg"><button data-d="approved" class="da">Aprobă</button><button data-d="rejected">Respinge</button></div>`;
+  const paint=()=>r.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.d===alege[i.variant_id]));
+  r.querySelectorAll("button").forEach(b=>b.onclick=()=>{alege[i.variant_id]=b.dataset.d;paint()});paint();$("lista").append(r)}
+ if(a.submitted_at)return gata(a);$("trimite").disabled=false}).catch(e=>stare(String(e||"Linkul nu merge."),"err"));
+$("trimite").onclick=()=>{$("trimite").disabled=true;stare("Semnez…");
+ fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({decisions:Object.entries(alege).map(([variant_id,decision])=>({variant_id,decision}))})})
+ .then(r=>r.ok?r.json():r.json().then(e=>Promise.reject(e.detail))).then(gata).catch(e=>{stare(String(e||"Nu s-a trimis. Încearcă din nou."),"err");$("trimite").disabled=false})};
+</script>
+</body>
+</html>
