@@ -394,14 +394,26 @@ def export_release(ctx: Ctx, track: Track) -> Job:
 # --------------------------------------------------------------------------- mina de aur
 
 
+AUDIO_CONFIRMED_PCT = 40.0  # același prag ca în workers/radar (AUDIO_MIN_PCT)
+
+
+def radar_confirmed(video: RadarVideo) -> bool:
+    """Confirmat după sunet: de amprenta audio sau de al doilea ascultător."""
+    return video.audio_judge == "listener" or (video.audio_pct is not None and video.audio_pct >= AUDIO_CONFIRMED_PCT)
+
+
 def goldmine(ctx: Ctx) -> list[GoldmineItem]:
     stored = ctx.store.list("goldmine", GoldmineItem)
     if stored:
         return sorted(stored, key=lambda g: g.unofficial_views, reverse=True)
     by_track: dict[str, list[RadarVideo]] = defaultdict(list)
-    for r in ctx.store.list("radar", RadarVideo):
+    radar = ctx.store.list("radar", RadarVideo)
+    # Piesele din care radarul a ascultat măcar un video: la ele intră în cifre doar ce e confirmat după sunet.
+    # Restul (alte piese cu titlu asemănător, remixuri) rămân candidați în Radar până sunt ascultate.
+    heard = {r.track_id for r in radar if r.audio_pct is not None or r.audio_judge}
+    for r in radar:
         # o reîncărcare a piesei originale nu e o variantă cerută de fani: rămâne în Radar, nu intră în Mina de aur
-        if r.status != RadarStatus.ignored and r.variant_type != "original":
+        if r.status != RadarStatus.ignored and r.variant_type != "original" and (r.track_id not in heard or radar_confirmed(r)):
             by_track[r.track_id].append(r)
     out = []
     for track_id, videos in by_track.items():

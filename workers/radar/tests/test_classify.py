@@ -94,3 +94,10 @@ def test_raspunsurile_se_tin_minte_intre_scanari():
     assert Claude.calls == 1 and len(memo) == 2
     assert Classifier(client=Claude).classify("Piesa", videos, memo=memo) == [VariantType.sped_up, VariantType.sped_up]
     assert Claude.calls == 1  # a doua oară, fără Claude
+
+
+def test_claude_primeste_si_artistul():
+    claude = FakeClaude({0: "altceva"})
+    out = Classifier(client=claude).classify("Rampampam", [("Natti Natasha x Becky G - Ram Pam Pam (slowed)", "")], artist="Minelli")
+    assert out == [None]  # altă piesă cu titlu asemănător: Claude o scoate, deși regulile ar fi zis „slowed”
+    assert "de Minelli" in claude.calls[0]["messages"][0]["content"] and "alt artist" in claude.calls[0]["system"]

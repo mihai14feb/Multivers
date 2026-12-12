@@ -19,6 +19,7 @@ import { ChipGroup } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import { formatAgo, formatCompact, formatNumber, formatPercent, plural } from "@/lib/format";
+import { counted, isCandidate } from "@/lib/radar";
 import { useQuery, useTrackJobs } from "@/lib/hooks";
 import type { RadarAction, RadarStatus, RadarVideo, Track } from "@/lib/types";
 import { VARIANT_LABEL } from "@/lib/variants";
@@ -92,7 +93,7 @@ export function RadarScreen({ trackId }: { trackId: string | null }) {
               <div>
                 <p className="bt-hero__tag">{trackId ? (trackOf(trackId)?.title ?? "Piesa aleasă") : "Tot catalogul"}</p>
                 <h2 className="bt-hero__title">{searching ? "Căutăm pe YouTube" : open.length === 0 ? "Nimic de verificat" : <><Count value={open.length} format={(n) => plural(n, "video", "videouri")} /> de verificat</>}</h2>
-                <p className="bt-sub">{searching ? "Videourile găsite apar aici singure." : open.length === 0 ? (data.length === 0 ? "Niciun video neoficial găsit până acum." : "Ai hotărât pentru toate videourile găsite.") : `Variantele neoficiale au strâns ${plural(open.filter((v) => v.variant_type !== "original").reduce((s, v) => s + v.views, 0), "vizualizare", "vizualizări")}; reîncărcările originalului nu sunt numărate. Punctele din centru se potrivesc cel mai bine cu piesa.`}</p>
+                <p className="bt-sub">{searching ? "Videourile găsite apar aici singure." : open.length === 0 ? (data.length === 0 ? "Niciun video neoficial găsit până acum." : "Ai hotărât pentru toate videourile găsite.") : `${plural(counted(open).length, "variantă confirmată", "variante confirmate")} după sunet, cu ${plural(counted(open).reduce((s, v) => s + v.views, 0), "vizualizare", "vizualizări")}. ${plural(open.filter(isCandidate).length, "candidat", "candidați")} de ascultat. Punctele din centru se potrivesc cel mai bine cu piesa.`}</p>
               </div>
               <RadarDish videos={rows} selected={selected?.id} scanning={scans.length > 0} onSelect={setChoice} />
             </Hero>
