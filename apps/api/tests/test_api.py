@@ -81,7 +81,7 @@ def test_failed_job_marks_variant_failed(empty):
     client, ctx, rec = empty
     track = upload(client)
     job = client.post(f"/tracks/{track['id']}/variants", json={"types": ["bass_boost"], "generate_clips": False}).json()[0]
-    report(ctx.redis, job["id"], status="failed", progress=0, error="Pistele separate lipsesc din MinIO.")
+    report(ctx.redis, job["id"], status="failed", progress=0, error="Pistele separate lipsesc din stocare.")
     body = client.get(f"/jobs/{job['id']}").json()
     assert body["status"] == "failed" and "lipsesc" in body["error"]
     assert client.get(f"/variants/{job['target_id']}").json()["status"] == "failed"

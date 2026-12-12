@@ -61,7 +61,8 @@ python -m pytest packages/contracts/tests
 
 - Id-urile au prefix: `trk_`, `var_`, `clp_`, `job_`, `apv_`, `rdr_`, `rel_`.
 - Timpii sunt ISO 8601 în UTC; duratele în secunde.
-- Fișierele sunt chei MinIO (`tracks/{track_id}/...`), niciodată URL-uri. API-ul face linkuri semnate.
+- Fișierele sunt chei de stocare (`tracks/{track_id}/...`), niciodată URL-uri. API-ul le servește.
+- Stocarea: `make_client()` din `multivers_contracts.storage`. Implicit pe disc, în `data/obiecte` (`MULTIVERS_STORAGE=local`); `MULTIVERS_STORAGE=s3` pentru un server compatibil S3.
 - Câmpurile necunoscute sunt refuzate (`extra="forbid"`).
 
 ## Endpoint-uri

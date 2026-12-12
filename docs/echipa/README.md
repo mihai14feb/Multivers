@@ -19,7 +19,7 @@ Claude Code citește singur `CLAUDE.md`, Gemini CLI citește `GEMINI.md`, iar Co
 
 ## Deciziile comune (aceleași pentru toți)
 
-**Fișierele în MinIO, toate criptate prin `packages/pqcrypto`:**
+**Fișierele, toate criptate prin `packages/pqcrypto`.** Stau pe disc, în `data/obiecte` din rădăcina repo-ului. Le citești și le scrii doar prin `multivers_contracts.storage` (MinIO nu mai are binare open-source, deci nu-l folosim):
 
 ```
 tracks/{track_id}/master.wav
@@ -62,12 +62,15 @@ rq worker audio --url $REDIS_URL        # sau gpu, video, radar
 **Un worker tipic:**
 ```python
 from multivers_contracts import VariantJob, JobResult, report
-from multivers_contracts.storage import get_bytes, put_bytes
+from multivers_contracts.storage import bucket_name, get_bytes, make_client, put_bytes
+
+store, bucket = make_client(), bucket_name()  # o dată, la pornirea worker-ului
 
 def render_variant(job_id: str, payload: dict) -> None:
     job = VariantJob.model_validate(payload)
     report(redis, job_id, status="running", progress=10, step="Schimb tempo-ul")
-    ...  # citești din MinIO cu get_bytes, scrii cu put_bytes la job.variant.audio_key
+    master = get_bytes(store, bucket, job.track.master_key)  # sau pistele din job.stems
+    ...  # procesezi, apoi put_bytes(store, bucket, job.variant.audio_key, wav, "audio/wav")
     done = job.variant.model_copy(update={"status": "ready", "lufs": -14.0, "bpm": 154.0, "duration_sec": 160.0})
     report(redis, job_id, status="done", progress=100, step="Gata",
            result=JobResult(kind="variant", data=done.model_dump(mode="json")))

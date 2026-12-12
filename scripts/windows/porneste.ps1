@@ -1,4 +1,5 @@
-﻿# Multivers pe Windows: instalează ce lipsește și pornește Redis, MinIO și API-ul.
+﻿# Multivers pe Windows: instalează ce lipsește și pornește Redis și API-ul.
+# Fișierele stau pe disc, în data\obiecte (MULTIVERS_STORAGE=local), fără alt server.
 # Se poate rula de oricâte ori: ce e deja instalat sau pornit e sărit.
 # Pornire: dublu-click pe scripts\windows\porneste.cmd
 
@@ -10,7 +11,9 @@ if (-not $Root) { throw "Nu găsesc rădăcina repo-ului Multivers (folderul cu 
 $Tools = Join-Path $Root ".tools"
 $Data = Join-Path $Root "data"
 Set-Location $Root
-Start-Transcript -Path (Join-Path $PSScriptRoot "porneste.log") -Force | Out-Null
+# jurnalul: dacă o fereastră veche îl ține deschis, scriem în altul
+try { Start-Transcript -Path (Join-Path $PSScriptRoot "porneste.log") -Force | Out-Null }
+catch { Start-Transcript -Path (Join-Path $PSScriptRoot ("porneste-{0:HHmmss}.log" -f (Get-Date))) -Force | Out-Null }
 
 function Pas($text) { Write-Host ""; Write-Host "==> $text" -ForegroundColor Cyan }
 function Ok($text) { Write-Host "    $text" -ForegroundColor Green }
@@ -20,7 +23,7 @@ function PortOcupat($port) {
     try { $c.Connect("127.0.0.1", $port); return $true } catch { return $false } finally { $c.Dispose() }
 }
 
-New-Item -ItemType Directory -Force -Path $Tools, $Data, (Join-Path $Data "minio"), (Join-Path $Data "keys") | Out-Null
+New-Item -ItemType Directory -Force -Path $Tools, $Data, (Join-Path $Data "obiecte"), (Join-Path $Data "keys") | Out-Null
 
 # ----------------------------------------------------------------- 1. codul la zi
 Pas "Iau ultima versiune din GitHub"
@@ -33,9 +36,8 @@ if (-not (Test-Path $envPath)) { Copy-Item (Join-Path $Root ".env.example") $env
 $valori = [ordered]@{
     "DATABASE_URL"              = "sqlite:///./data/multivers.db"
     "REDIS_URL"                 = "redis://localhost:6379/0"
-    "MINIO_ENDPOINT"            = "localhost:9000"
-    "MINIO_ACCESS_KEY"          = "multivers"
-    "MINIO_SECRET_KEY"          = "multivers-secret"
+    "MULTIVERS_STORAGE"         = "local"
+    "MULTIVERS_STORAGE_DIR"     = "data/obiecte"
     "MINIO_BUCKET"              = "multivers"
     "MULTIVERS_MASTER_KEY_PATH" = "./data/keys/multivers_master_key"
     "NEXT_PUBLIC_API_URL"       = "http://localhost:8000"
@@ -72,22 +74,9 @@ if (PortOcupat 6379) {
     if (PortOcupat 6379) { Ok "Redis pornit." } else { throw "Redis nu a pornit. Uită-te în fereastra lui minimizată." }
 }
 
-# ----------------------------------------------------------------- 4. MinIO
-Pas "MinIO (fișierele audio și video)"
-$minioExe = Join-Path $Tools "minio.exe"
-if (PortOcupat 9000) {
-    Ok "MinIO rulează deja pe portul 9000."
-} else {
-    if (-not (Test-Path $minioExe)) {
-        Ok "Descarc MinIO..."
-        Invoke-WebRequest "https://dl.min.io/server/minio/release/windows-amd64/minio.exe" -OutFile $minioExe
-    }
-    $env:MINIO_ROOT_USER = "multivers"
-    $env:MINIO_ROOT_PASSWORD = "multivers-secret"
-    Start-Process -FilePath $minioExe -ArgumentList "server ""$Data\minio"" --address 127.0.0.1:9000 --console-address 127.0.0.1:9001" -WindowStyle Minimized
-    for ($i = 0; $i -lt 15 -and -not (PortOcupat 9000); $i++) { Start-Sleep -Seconds 1 }
-    if (PortOcupat 9000) { Ok "MinIO pornit. Consola: http://localhost:9001 (multivers / multivers-secret)" } else { throw "MinIO nu a pornit." }
-}
+# ----------------------------------------------------------------- 4. Stocarea
+Pas "Stocarea fișierelor"
+Ok ("Pe disc, în {0}" -f (Join-Path $Data "obiecte"))
 
 # ----------------------------------------------------------------- 5. Python și pachetele
 Pas "Python 3.12 și pachetele API-ului"
