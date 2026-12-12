@@ -1,0 +1,68 @@
+# Schimbări și decizii pentru toată echipa
+
+Aici intră doar ce îl obligă pe altcineva să facă sau să știe ceva: contractul, stocarea, cozile, cheile, pașii de pornire, regulile, deciziile care rămân. Restul se vede în istoricul git.
+
+**Cum adaugi o intrare:** o pui sus, în același commit cu schimbarea, după șablonul din [SABLOANE.md](SABLOANE.md). Nu scrii hash-ul propriului commit; se găsește cu `git log -- docs/echipa/SCHIMBARI.md`. O decizie înlocuită nu se șterge: primește rândul „Înlocuită de: …”.
+
+**Tot ce s-a schimbat, din git** (comenzi doar de citire):
+
+```
+git fetch origin
+git log --oneline 81c62cf..origin/main          # pune în locul lui 81c62cf ultimul commit pe care l-ai văzut
+git diff --stat 81c62cf..origin/main            # ce fișiere s-au atins
+git log --oneline origin/main -- packages/contracts   # istoricul unei zone
+git status --short                              # ce ai tu local, neurcat
+```
+
+Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu apare nicăieri.
+
+---
+
+## Intrări
+
+Ultimele patru intrări sunt reconstituite din istoricul git și din documente, la înființarea paginii (2026-12-12). Motivele sunt cele scrise în commit-uri și documente; ce nu scrie acolo e marcat „Necunoscut”.
+
+### 2026-12-12 · Propunerile de comunicare se aplică în `workers/video`
+
+- **Ce s-a schimbat:** cele zece propuneri `P-*` din prima versiune a [DIRECTIVE.md](DIRECTIVE.md) se aplică în `workers/video`. Pentru restul echipei rămân propuneri.
+- **Pe cine afectează:** Andrei și agenții lui. Pe ceilalți, doar dacă le adoptă.
+- **Unde e:** secțiunea „Aplicate în `workers/video`” din DIRECTIVE.md; urcat pe branch (`andrei/hub`).
+- **Decis de:** Andrei, pentru zona lui.
+
+### 2026-12-12 · Rezultatul unui worker schimbă doar câmpurile calculate de el
+
+- **Ce s-a schimbat:** API-ul ia din `JobResult` doar: `Track`: `bpm`, `key`, `duration_sec`; `Variant`: `status`, `audio_key`, `bpm`, `lufs`, `duration_sec`; `Clip`: `status`, `start_sec`, `video_key`, `thumb_key`; `Release`: `package_key`.
+- **De ce:** un clip randat nu trebuie să șteargă hook-ul editat între timp; separarea nu trebuie să șteargă tempo-ul găsit de analiză.
+- **Pe cine afectează:** toate worker-ele.
+- **Ce ai de făcut:** nu te baza că schimbi alte câmpuri prin rezultat.
+- **Cum a fost verificat:** `apps/api/tests/test_worker_results.py`.
+- **Unde e:** `WORKER_FIELDS` în `apps/api/app/services/jobs.py`; commit `1a34b8e`, în `main`.
+- **Cum se întoarce:** se scoate filtrul din `Jobs._apply`.
+
+### 2026-12-12 · Filmările artistului: `track.footage_keys`
+
+- **Ce s-a schimbat:** filmările urcate stau la `tracks/{track_id}/footage/{nume}`, iar lista lor e în `track.footage_keys`. `clip.source_file` e doar numele; cheia se ia din listă, cea care se termină în `/{source_file}`.
+- **De ce:** worker-ul video nu avea de unde să ia filmarea; contractul avea doar numele pentru afișare.
+- **Pe cine afectează:** `workers/video`, `apps/web` (încărcarea filmărilor).
+- **Ce ai de făcut:** nu construi cheia; ia-o din `footage_keys`.
+- **Cum a fost verificat:** `test_filmarea_se_incarca_la_cheia_din_track` în `apps/api/tests/test_worker_results.py`.
+- **Unde e:** `packages/contracts/multivers_contracts/models.py`, `POST /tracks/{id}/footage`; în `main`.
+- **Decis de:** Mihai (responsabilul contractului), la cererea lui Andrei.
+
+### 2026-12-12 · Fișierele pe disc, fără MinIO
+
+- **Ce s-a schimbat:** fișierele stau în `data/obiecte`, prin `make_client()`, `get_bytes` și `put_bytes` din `multivers_contracts.storage`. Cheile au rămas aceleași. `MULTIVERS_STORAGE=s3` rămâne pentru un server compatibil S3.
+- **De ce:** MinIO nu mai publică binare open-source (scris în README și în `docs/echipa/README.md`).
+- **Pe cine afectează:** API-ul și toate worker-ele.
+- **Ce ai de făcut:** înlocuiești `minio.Minio` și `MINIO_ENDPOINT` cu `make_client()`. API-ul și worker-ele trebuie să ruleze pe același calculator.
+- **Cum a fost verificat:** `packages/contracts/tests/test_storage.py`, `apps/api/tests/test_files_local.py`.
+- **Unde e:** commit `6844a7a`, în `main`.
+- **Cum se întoarce:** `MULTIVERS_STORAGE=s3`, cu un server S3 pornit.
+
+### 2026-12-12 · Rulare locală, fără deploy
+
+- **Ce s-a schimbat:** proiectul rulează local; pe Windows pornește cu `scripts/windows/porneste.cmd`, care pune Redis 8 și Python. Redis trebuie să fie 6.2 sau mai nou; pe Windows, worker-ele RQ pornesc cu `-w rq.worker.SimpleWorker`.
+- **De ce:** Necunoscut dincolo de mesajele commit-urilor (`0e167bb`, `81c62cf`, `f1a5320`).
+- **Pe cine afectează:** toți.
+- **Ce ai de făcut:** `git pull` și dublu-click pe script. La demo, totul rulează pe un singur laptop.
+- **Unde e:** `scripts/README.md`, `docs/echipa/README.md`; în `main`.
