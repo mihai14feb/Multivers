@@ -2,9 +2,12 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import html
 import io
 import json
+import math
+import re
 import shutil
 import sys
 import threading
@@ -157,6 +160,10 @@ def chip(text: str, cls: str = "") -> str:
     return f'<span class="chip {cls}">{e(text)}</span>'
 
 
+def numar(n: int, k: str = "", pre: str = "", suf: str = "") -> str:
+    return f'<span class="n" data-n="{n}" data-k="{e(k)}" data-pre="{e(pre)}" data-suf="{e(suf)}">{pre}{nr(n)}{suf}</span>'
+
+
 def buton(action: str, text: str, cls: str = "", **campuri) -> str:
     inputs = "".join(f'<input type="hidden" name="{k}" value="{e(str(v))}">' for k, v in campuri.items())
     return f'<form method="post" action="{action}">{inputs}<button class="btn {cls}">{e(text)}</button></form>'
@@ -167,13 +174,19 @@ def selector(cale: str, piese: list[TrackListItem], activ: str, toate: bool = Fa
     return '<nav class="piese">' + "".join(f'<a class="{"on" if k == activ else ""}" href="{cale}?piesa={k}">{e(t)}</a>' for k, t in opt) + "</nav>"
 
 
-def layout(titlu: str, cale: str, corp: str, refresh: int | None = None) -> bytes:
-    sursa = chip("API live", "live") if D.live() else chip("date demo")
+def ton(tid: str) -> str:
+    return {"trk_bucuresti": "buc", "trk_vara": "vara", "trk_lipscani": "lips", "trk_tura": "tura", "trk_neon": "neon"}.get(tid, "")
+
+
+def layout(titlu: str, cale: str, corp: str, live: int | None = None) -> bytes:
+    sursa = '<span class="chip live"><i class="led"></i>API live</span>' if D.live() else chip("date demo")
     tabs = "".join(f'<a class="{"on" if h == cale else ""}" href="{h}">{t}</a>' for h, t in TABURI)
-    meta = f'<meta http-equiv="refresh" content="{refresh}">' if refresh else ""
-    return f"""<!doctype html><html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">{meta}
-<title>{e(titlu)} · Multivers</title><link rel="stylesheet" href="/stil/tokens.css"><link rel="stylesheet" href="/stil/idei.css"></head>
-<body><header><b>Multivers</b><small>idei de încercat</small>{sursa}<nav class="tabs">{tabs}</nav></header><main>{corp}</main></body></html>""".encode()
+    return f"""<!doctype html><html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e(titlu)} · Multivers</title><link rel="stylesheet" href="/stil/tokens.css"><link rel="stylesheet" href="/stil/bento.css"><link rel="stylesheet" href="/stil/idei.css">
+<script src="/stil/idei.js" defer></script></head>
+<body><div class="bt-backdrop" aria-hidden="true"><i></i><i></i><i></i></div>
+<header><a class="marca" href="/"><span class="logo"><i></i><i></i><i></i><i></i></span><b>Multivers</b></a><small>idei de încercat</small>{sursa}<nav class="tabs">{tabs}</nav></header>
+<main{f' data-live="{live}"' if live else ""}>{corp}</main></body></html>""".encode()
 
 
 def pagina_catalog(q: dict) -> bytes:
@@ -184,15 +197,23 @@ def pagina_catalog(q: dict) -> bytes:
     lines = []
     for i, r in enumerate(rows, 1):
         lipsa = "".join(chip(f"{nume(k)} · {nr(n)}", "fara" if k in idei.FARA_CONTRACT else "") for k, n in r["lipsa"]) or '<span class="aprobat">Acoperită: toate variantele cerute sunt oficiale</span>'
-        lines.append(f"""<tr><td class="rank">{i}</td><td><b>{e(r['title'])}</b><small>{e(r['artist'])} · {r['videos']} videouri neoficiale</small></td>
-<td><div class="bar"><i style="width:{r['aur'] / top * 100:.0f}%"></i></div><b>{nr(r['aur'])}</b><small>din {nr(r['total'])} vizualizări neoficiale · acoperire {r['acoperire_pct']} %</small></td>
+        lines.append(f"""<tr class="in" style="--i:{i}" data-tone="{ton(r['track_id'])}"><td class="rank"><span class="disc"></span>{i}</td><td><b>{e(r['title'])}</b><small>{e(r['artist'])} · {r['videos']} videouri neoficiale</small></td>
+<td><div class="bar"><i style="--w:{r['aur'] / top:.3f}"></i></div><b>{numar(r['aur'], 'aur-' + r['track_id'])}</b><small>din {nr(r['total'])} vizualizări neoficiale · acoperire {r['acoperire_pct']} %</small></td>
 <td class="chips">{lipsa}</td><td><a class="btn" href="/studio?piesa={r['track_id']}">Deschide studioul</a></td></tr>""")
     corp = f"""<h1>Tot catalogul, ordonat după aur</h1>
 <p class="lead">Aurul unei piese = vizualizările variantelor neoficiale pentru care încă nu există o variantă oficială. Reurcările piesei originale nu intră aici, ci în Content ID.</p>
-<div class="kpis"><div><small>Aur în tot catalogul</small><b>{nr(total)}</b></div><div><small>Piese cu aur</small><b>{sum(r['aur'] > 0 for r in rows)} din {len(rows)}</b></div>
-<div><small>Videouri găsite de radar</small><b>{len(idei.numarate(videos))}</b></div></div>
+<div class="kpis"><div class="in erou" style="--i:0"><small>Aur în tot catalogul</small><b>{numar(total, 'total')}</b><span class="spark">{''.join(f'<i style="--i:{j};--h:{r["aur"] / top:.2f}"></i>' for j, r in enumerate(rows))}</span></div>
+<div class="in" style="--i:1"><small>Piese cu aur</small><b>{numar(sum(r['aur'] > 0 for r in rows), 'cu')}<span class="din"> din {len(rows)}</span></b></div>
+<div class="in" style="--i:2"><small>Videouri găsite de radar</small><b>{numar(len(idei.numarate(videos)), 'vid')}</b></div></div>
 <table><thead><tr><th>#</th><th>Piesa</th><th>Aur (vizualizări fără variantă oficială)</th><th>Ce lipsește</th><th></th></tr></thead><tbody>{''.join(lines)}</tbody></table>"""
-    return layout("Catalog", "/", corp)
+    return layout("Catalog", "/", corp, 8000 if D.live() else None)
+
+
+def progres(tid: str) -> dict[str, dict]:
+    if not D.live():
+        return {}
+    jobs = sorted(bucla.api("GET", f"/tracks/{tid}/jobs"), key=lambda j: j["created_at"])
+    return {j["target_id"]: j for j in jobs if j["kind"] == "variant"}
 
 
 def pagina_studio(q: dict) -> bytes:
@@ -205,39 +226,58 @@ def pagina_studio(q: dict) -> bytes:
     vs = {str(v.type): v for v in D.variante(tid)} if live or tid == "trk_noapte" else {}
     brief = {str(v.type): v for v in item.variants}
     psp = pasapoarte()
+    jobs = progres(tid)
     bars = dict(idei.cerere([v for v in D.radar() if v.track_id == tid]))
     cards, lucru = [], False
-    for t in STUDIO:
+    for n, t in enumerate(STUDIO):
         cer = f"<small>cerere neoficială: {nr(bars[t])} vizualizări</small>" if bars.get(t) else "<small>fără cerere în radar</small>"
         if t in idei.FARA_CONTRACT:
-            cards.append(f'<div class="card dim"><b>{nume(t)}</b>{cer}{chip("lipsește din contract", "fara")}<small>Tipul nu există încă în VariantType. L-am cerut lui Mihai în hub.</small></div>')
+            cards.append(f'<div class="card dim in" style="--i:{n}" data-k="v-{t}"><b>{nume(t)}</b>{cer}{chip("lipsește din contract", "fara")}<small>Tipul nu există încă în VariantType. L-am cerut lui Mihai în hub.</small></div>')
             continue
         v, b = vs.get(t), brief.get(t)
         status = str(v.status if v else b.status) if (v or b) else None
         approval = str(v.approval if v else b.approval) if (v or b) else None
-        lucru |= status in ("queued", "processing")
-        stare = chip(STARI.get(status, status)) if status else chip("negenerată")
-        aprob = f'<span class="{"aprobat" if approval == "approved" else "muted"}">{APROBARI.get(approval, "")}</span>' if approval else ""
-        pas = psp.get(v.id) if v else None
+        merge = status in ("queued", "processing")
+        lucru |= merge
+        j = jobs.get(v.id) if v else None
+        p = 100 if status == "ready" else (j["progress"] if j else 0)
+        pas_job = (j.get("step") if j else None) or STARI.get(status or "", "")
+        stare = f'<span class="chip {"lucru" if merge else ""}">{"<i class=led></i>" if merge else ""}{e(STARI.get(status, status) if status else "negenerată")}</span>'
+        aprob = f'<span class="{"aprobat bifa" if approval == "approved" else "muted"}">{APROBARI.get(approval, "")}</span>' if approval else ""
+        pas = psp.get(v.id) if v and status == "ready" and approval == "approved" else None
         pasap = (f'<a class="psp {"ok" if pas[1] else "nu"}" href="/pasaport/{pas[0]}">{qr(f"{BASE}/pasaport/{pas[0]}", 72)}<span>Pașaport {"valid" if pas[1] else "invalid"}</span></a>'
                  if pas else "<small>fără pașaport încă</small>")
-        cards.append(f'<div class="card"><b>{nume(t)}</b>{cer}<div class="row">{stare}{aprob}</div>{pasap}</div>')
+        prog = f'<div class="prog{" merge" if merge else ""}"><i style="--w:{p / 100:.2f}"></i></div><small class="pas">{e(pas_job)} · {p} %</small>' if status else ""
+        cards.append(f'<div class="card in{" activ" if merge else ""}" style="--i:{n}" data-k="v-{t}-{status}-{approval}-{pas[0] if pas else ""}"><b>{nume(t)}</b>{cer}<div class="row">{stare}{aprob}</div>{prog}{pasap}</div>')
     st = EMITERI.get(tid)
     panou = ""
     if st:
+        faza = 3 if st.get("gata") and not st.get("eroare") else (1 if "pachet" in st["pas"] else 0)
+        pasi = "".join(f'<li class="{"gata" if k < faza else "acum" if k == faza else ""}"><i></i>{t}</li>' for k, t in enumerate(["Artistul semnează pe telefon", "Pachetul de lansare semnat", "Pașapoartele cu QR"]))
         if st.get("eroare"):
-            panou = f'<div class="panou eroare"><b>Emiterea s-a oprit</b><p>{e(st["eroare"])}</p></div>'
+            panou = f'<div class="panou eroare in"><b>Emiterea s-a oprit</b><p>{e(st["eroare"])}</p></div>'
         elif st.get("gata"):
-            panou = f'<div class="panou"><b class="aprobat">{e(st["pas"])}</b><p>Scanează codul de pe fiecare variantă: verificarea se face pe telefon.</p></div>'
+            panou = f'<div class="panou in" data-k="gata"><ol class="pasi">{pasi}</ol><b class="aprobat">{e(st["pas"])}</b><p>Scanează codul de pe fiecare variantă: verificarea se face pe telefon.</p></div>'
         else:
             url = f"{BASE}/aprobare/{st['token']}"
-            panou = f'<div class="panou qrpanou">{qr(url, 180)}<div><b>{e(st["pas"])}</b><p>Artistul scanează codul și semnează de pe telefon (ML-DSA-65). Apoi pachetul și pașapoartele ies singure.</p><a href="{e(url)}">{e(url)}</a></div></div>'
+            panou = f'<div class="panou qrpanou in" data-k="emit-{faza}"><div class="qrpuls">{qr(url, 180)}</div><div><ol class="pasi">{pasi}</ol><b>{e(st["pas"])}</b><p>Artistul scanează codul și semnează de pe telefon (ML-DSA-65). Apoi pachetul și pașapoartele ies singure.</p><a href="{e(url)}">{e(url)}</a></div></div>'
     actiuni = (buton("/studio/genereaza", "Generează toate variantele", "main", piesa=tid) + buton("/studio/emite", "Cere aprobarea și emite pașapoartele", piesa=tid)
                if live else '<p class="muted">Pornește API-ul și worker-ul (de exemplu scripts/worker_demo.py) ca să generezi și să emiți pașapoarte. Acum vezi datele demo.</p>')
     corp = f"""<h1>Studio de variante · {e(item.track.title)}</h1>{selector('/studio', piese, tid)}
 <p class="lead">Un click face toate variantele oficiale deodată (separarea pistelor pentru Acapella și Instrumental o face worker-ul audio). După aprobarea semnată a artistului, fiecare variantă primește pașaportul ei cu cod QR.</p>
 <div class="actiuni">{actiuni}</div>{panou}<div class="grid">{''.join(cards)}</div>"""
-    return layout("Studio", "/studio", corp, 2 if lucru or (st and not st.get("gata")) else None)
+    return layout("Studio", "/studio", corp, 1200 if lucru or (st and not st.get("gata")) else (5000 if live else None))
+
+
+def radar_dish(videos: list[RadarVideo], noi: set[str]) -> str:
+    dots = []
+    for v in videos[:24]:
+        h = int(hashlib.sha1(v.id.encode()).hexdigest()[:6], 16)
+        a = (h % 360) / 360
+        r = 0.18 + (1 - v.match_pct / 100) * 2.4 + (h >> 9) % 100 / 400
+        x, y = 50 + 44 * min(r, 0.95) * math.cos(a * 2 * math.pi), 50 + 44 * min(r, 0.95) * math.sin(a * 2 * math.pi)
+        dots.append(f'<span class="bt-dish__dot{" is-new" if v.youtube_id in noi else ""}" style="left:{x:.1f}%;top:{y:.1f}%;--turn:{a:.2f}" title="{e(v.title)}"></span>')
+    return f'<div class="bt-dish"><span class="bt-dish__sweep" aria-hidden="true"></span>{"".join(dots)}</div>'
 
 
 def pagina_alerte(q: dict) -> bytes:
@@ -245,20 +285,26 @@ def pagina_alerte(q: dict) -> bytes:
     titluri = {i.track.id: i.track.title for i in piese}
     baza, sursa = D.ieri(videos)
     dec = D.decizii()["alerte"]
-    cards = []
-    for a in idei.alerte(videos, baza):
+    cards, noi = [], set()
+    for n, a in enumerate(idei.alerte(videos, baza)):
         k = f"{a['track_id']}:{a['eticheta']}"
-        crestere = f"+{a['pct']} %" if a["pct"] is not None else "nou"
         if dec.get(k) == "ignorat":
             continue
-        actiune = ('<b class="aprobat">Aprobat · varianta oficială e în lucru</b>' if dec.get(k) == "aprobat" else
+        noi |= {v.youtube_id for v in videos if v.track_id == a["track_id"] and idei.eticheta(v) == a["eticheta"]}
+        crestere = numar(a["pct"], "p-" + k, "+", " %") if a["pct"] is not None else "nou"
+        aprobat = dec.get(k) == "aprobat"
+        actiune = ('<b class="aprobat bifa">Aprobat · varianta oficială e în lucru</b>' if aprobat else
                    buton("/alerte/decide", "Aprobă lansarea", "main", cheie=k, decizie="aprobat") + buton("/alerte/decide", "Ignoră alerta", cheie=k, decizie="ignorat"))
-        cards.append(f"""<div class="alerta"><small>{e(titluri.get(a['track_id'], a['track_id']))}</small><h2>{nume(a['eticheta'])} {crestere} azi, lansăm?</h2>
-<p>{nr(a['acum'])} vizualizări neoficiale acum, {nr(a['inainte'])} ieri (+{nr(a['crestere'])}).</p><div class="actiuni">{actiune}</div></div>""")
+        top = max(a["acum"], 1)
+        cards.append(f"""<div class="alerta in{" aprobata" if aprobat else ""}" style="--i:{n}" data-k="a-{k}-{dec.get(k, '')}" data-tone="{ton(a['track_id'])}"><div class="cap"><span class="chip live"><i class="led"></i>trend</span><small>{e(titluri.get(a['track_id'], a['track_id']))}</small></div>
+<h2>{nume(a['eticheta'])} {crestere} azi, lansăm?</h2>
+<div class="duel"><span>ieri</span><div class="bar"><i style="--w:{a['inainte'] / top:.3f}"></i></div><b>{nr(a['inainte'])}</b><span>azi</span><div class="bar cald"><i style="--w:1"></i></div><b>{numar(a['acum'], 'acum-' + k)}</b></div>
+<p>+{nr(a['crestere'])} vizualizări neoficiale într-o zi.</p><div class="actiuni">{actiune}</div></div>""")
     corp = f"""<div class="split"><div><h1>Alerte de trend</h1>
 <p class="lead">Când o variantă neoficială crește cu peste 100 % într-o zi (și cu cel puțin 10.000 de vizualizări), artistul primește alerta cu butonul de aprobare. Comparăm cu {e(sursa)}.</p>
-{''.join(cards) or '<p>Nicio alertă azi.</p>'}</div><aside class="card">{qr(f"{BASE}/alerte", 180)}<b>Deschide alertele pe telefon</b><small>Același Wi-Fi. Pagina e făcută pentru ecranul telefonului.</small></aside></div>"""
-    return layout("Alerte", "/alerte", corp)
+{''.join(cards) or '<p>Nicio alertă azi.</p>'}</div><aside class="card radar in" style="--i:1">{radar_dish(idei.numarate(videos), noi)}<b>Radarul ascultă</b><small>{len(idei.numarate(videos))} videouri urmărite · punctele aprinse sunt în alertă</small>
+<div class="tel">{qr(f"{BASE}/alerte", 120)}<small>Deschide alertele pe telefon (același Wi-Fi)</small></div></aside></div>"""
+    return layout("Alerte", "/alerte", corp, 6000 if D.live() else None)
 
 
 def evenimente(tid: str) -> tuple[TrackListItem | None, list[dict]]:
@@ -274,13 +320,14 @@ def pagina_calendar(q: dict) -> bytes:
     zile: dict[date, list[dict]] = {}
     for x in ev:
         zile.setdefault(x["cand"].date(), []).append(x)
-    rows = "".join(f'<div class="zi"><div class="data"><b>{d.day} {LUNI[d.month - 1]}</b><small>{ZILE[d.weekday()]}</small></div><div>'
+    rows = "".join(f'<div class="zi in" style="--i:{n}"><div class="data"><b>{d.day} {LUNI[d.month - 1]}</b><small>{ZILE[d.weekday()]}</small></div><div>'
                    + "".join(f'<div class="ev {x["ce"]}">{"<b>" + e(x["titlu"]) + "</b><small>toată ziua · vineri e ziua lansărilor</small>" if x["ce"] == "lansare" else "<span>" + x["cand"].strftime("%H:%M") + "</span>" + e(x["titlu"])}</div>' for x in xs)
-                   + "</div></div>" for d, xs in zile.items())
-    cote = "".join(chip(f"{nume(x['eticheta'])} · {x['cota_pct']} % din cerere") for x in ev if x["ce"] == "lansare")
+                   + "</div></div>" for n, (d, xs) in enumerate(zile.items()))
+    lans = [x for x in ev if x["ce"] == "lansare"]
+    cote = "".join(f'<div class="cota in" style="--i:{n}"><span>{nume(x["eticheta"])}</span><div class="bar"><i style="--w:{x["cota_pct"] / 100:.2f}"></i></div><b>{numar(x["cota_pct"], "c-" + x["eticheta"], suf=" %")}</b></div>' for n, x in enumerate(lans))
     corp = f"""<h1>Calendar de lansare · {e(item.track.title if item else tid)}</h1>{selector('/calendar', piese, tid)}
 <p class="lead">Ordinea variantelor și câte clipuri primește fiecare vin din cererea găsită de radar. Fiecare variantă iese vinerea, una pe săptămână; clipurile ei urmează zilnic la 19:00 și 21:00, ora României. Orele sunt implicite: radarul nu știe încă la ce oră au fost publicate videourile.</p>
-<div class="actiuni"><a class="btn main" href="/calendar.ics?piesa={tid}">Descarcă calendarul (.ics)</a>{cote}</div>
+<div class="actiuni"><a class="btn main" href="/calendar.ics?piesa={tid}">Descarcă calendarul (.ics)</a></div><div class="cote">{cote}</div>
 <div class="cal">{rows or '<p>Radarul n-a găsit cerere pentru variante pe care le putem face.</p>'}</div>"""
     return layout("Calendar", "/calendar", corp)
 
@@ -290,12 +337,12 @@ def pagina_content_id(q: dict) -> bytes:
     titluri = {i.track.id: i.track.title for i in piese}
     rows = idei.content_id([v for v in D.radar() if not tid or v.track_id == tid])
     de = [r for r in rows if not r["revendicat"]]
-    lines = "".join(f"""<tr><td><a href="{e(r['url'])}" target="_blank" rel="noopener">{e(r['title'])}</a><small>{e(titluri.get(r['track_id'], ''))} · {e(r['channel'])}</small></td>
-<td>{chip(nume(r['eticheta']))}</td><td class="num">{nr(r['views'])}</td><td class="num">{r['match_pct']:.0f} %</td>
-<td>{'<span class="aprobat">revendicat</span>' if r['revendicat'] else buton('/content-id/revendica', 'Revendică videoul', id=r['id'], piesa=tid)}</td></tr>""" for r in rows)
+    lines = "".join(f"""<tr class="in{' revendicat' if r['revendicat'] else ''}" style="--i:{n}" data-k="c-{r['id']}-{r['revendicat']}"><td><a href="{e(r['url'])}" target="_blank" rel="noopener">{e(r['title'])}</a><small>{e(titluri.get(r['track_id'], ''))} · {e(r['channel'])}</small></td>
+<td>{chip(nume(r['eticheta']))}</td><td class="num">{nr(r['views'])}</td><td class="num"><span class="potrivire" style="--p:{r['match_pct'] / 100:.2f}"></span>{r['match_pct']:.0f} %</td>
+<td>{'<span class="aprobat bifa">revendicat</span>' if r['revendicat'] else buton('/content-id/revendica', 'Revendică videoul', id=r['id'], piesa=tid)}</td></tr>""" for n, r in enumerate(rows))
     corp = f"""<h1>Lista pentru Content ID</h1>{selector('/content-id', piese, tid, toate=True)}
 <p class="lead">Videourile găsite de radar cu potrivire de cel puțin 85 %, gata de revendicat, ca veniturile din reclame să meargă la artist. Cele trecute la parteneriat sau ignorate nu apar.</p>
-<div class="kpis"><div><small>De revendicat</small><b>{len(de)}</b></div><div><small>Vizualizări de monetizat</small><b>{nr(sum(r['views'] for r in de))}</b></div><div><small>Deja revendicate</small><b>{len(rows) - len(de)}</b></div></div>
+<div class="kpis"><div class="in" style="--i:0"><small>De revendicat</small><b>{numar(len(de), 'de')}</b></div><div class="in erou" style="--i:1"><small>Vizualizări de monetizat</small><b>{numar(sum(r['views'] for r in de), 'mon')}</b></div><div class="in" style="--i:2"><small>Deja revendicate</small><b>{numar(len(rows) - len(de), 'rev')}</b></div></div>
 <div class="actiuni"><a class="btn main" href="/content-id.csv?piesa={tid}">Descarcă lista (CSV)</a></div>
 <table><thead><tr><th>Video</th><th>Tip</th><th>Vizualizări</th><th>Potrivire</th><th></th></tr></thead><tbody>{lines}</tbody></table>"""
     return layout("Content ID", "/content-id", corp)
@@ -342,8 +389,12 @@ class Idei(bucla.Pagini):
                 return self.send(200, GET[u.path](q))
             if u.path == "/stil/tokens.css":
                 return self.send(200, TOKENS.read_bytes(), "text/css; charset=utf-8")
-            if u.path == "/stil/idei.css":
-                return self.send(200, (AICI / "idei.css").read_bytes(), "text/css; charset=utf-8")
+            if u.path in ("/stil/idei.css", "/stil/idei.js"):
+                return self.send(200, (AICI / u.path[6:]).read_bytes(), "text/css; charset=utf-8" if u.path.endswith("css") else "text/javascript; charset=utf-8")
+            if u.path == "/stil/bento.css":
+                return self.send(200, (TOKENS.parent / "bento.css").read_bytes(), "text/css; charset=utf-8")
+            if m := re.fullmatch(r"/stil/fonts/(sora-[a-z-]+\.woff2)", u.path):
+                return self.send(200, (TOKENS.parent / "fonts" / m[1]).read_bytes(), "font/woff2")
             if u.path == "/qr.svg" and q.get("u", "").startswith(BASE):
                 out = io.BytesIO()
                 segno.make(q["u"], error="m").save(out, kind="svg", scale=6, border=2)
