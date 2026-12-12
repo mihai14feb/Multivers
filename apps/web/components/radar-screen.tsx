@@ -21,6 +21,7 @@ import { api } from "@/lib/api";
 import { formatAgo, formatCompact, formatNumber, formatPercent, plural } from "@/lib/format";
 import { useQuery, useTrackJobs } from "@/lib/hooks";
 import type { RadarAction, RadarStatus, RadarVideo, Track, VariantType } from "@/lib/types";
+import { norm, unique } from "@/lib/radar";
 import { GENERATED_TYPES, VARIANT_LABEL } from "@/lib/variants";
 
 const STATUS: Record<RadarStatus, string> = {
@@ -51,7 +52,7 @@ export function RadarScreen({ trackId }: { trackId: string | null }) {
   const toast = useToast();
 
   const trackOf = (id: string) => tracks.data?.find((t) => t.track.id === id)?.track;
-  const videos = unique(data ?? [], trackOf);
+  const videos = unique(data ?? [], (id) => trackOf(id)?.title);
   const base = videos.filter((v) => filter === "all" || (filter === "new") === (v.status === "new")).sort((a, b) => b.views - a.views);
   const types = Object.entries(base.reduce<Record<string, number>>((m, v) => ({ ...m, [v.variant_type]: (m[v.variant_type] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1]) as [VariantType, number][];
   const all = base.filter((v) => !kind || v.variant_type === kind);
@@ -249,7 +250,6 @@ const KEYS: Record<VariantType, string[]> = {
   original: [], sped_up: ["sped up", "speed up", "nightcore", "fast"], slowed_reverb: ["slowed", "reverb"], bass_boost: ["bass"],
   acapella: ["acapella", "a capella", "vocals"], karaoke: ["karaoke", "instrumental"], mashup: ["mashup", " x "],
 };
-const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 function why(video: RadarVideo, track: Track | undefined): [boolean, string][] {
   const title = norm(video.title);
@@ -282,15 +282,3 @@ function Launch({ video }: { video: RadarVideo }) {
   return <Button block icon={WandSparkles} busy={busy} disabled={!variants.data} onClick={() => void go()}>Lansează varianta oficială</Button>;
 }
 
-function unique(videos: RadarVideo[], trackOf: (id: string) => Track | undefined): RadarVideo[] {
-  const fits = (v: RadarVideo) => {
-    const t = trackOf(v.track_id);
-    return t ? norm(v.title).includes(norm(t.title)) : false;
-  };
-  const best = new Map<string, RadarVideo>();
-  for (const v of videos) {
-    const had = best.get(v.youtube_id);
-    if (!had || (fits(v) && !fits(had)) || (fits(v) === fits(had) && v.match_pct > had.match_pct)) best.set(v.youtube_id, v);
-  }
-  return [...best.values()];
-}

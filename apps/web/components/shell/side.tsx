@@ -6,7 +6,9 @@ import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
 import { Cover } from "@/components/ui/cover";
 import { Icon } from "@/components/ui/icon";
-import { USES_MOCKS } from "@/lib/api";
+import { api, USES_MOCKS } from "@/lib/api";
+import { useQuery } from "@/lib/hooks";
+import { unique } from "@/lib/radar";
 import type { TrackListItem } from "@/lib/types";
 
 interface Entry {
@@ -69,7 +71,8 @@ export function Side({ tracks }: { tracks: TrackListItem[] | undefined }) {
     nav.current?.querySelectorAll(".bt-nav").forEach((el) => watch.observe(el));
     return () => watch.disconnect();
   }, [pathname]);
-  const unofficial = tracks?.reduce((sum, t) => sum + t.unofficial_count, 0);
+  const radar = useQuery("radar:null", () => api.radar(), 15_000);
+  const unofficial = radar.data && tracks ? unique(radar.data, (id) => tracks.find((t) => t.track.id === id)?.track.title).filter((v) => v.status === "new").length : tracks?.reduce((sum, t) => sum + t.unofficial_count, 0);
   const recent = [...(tracks ?? [])].sort((a, b) => b.track.updated_at.localeCompare(a.track.updated_at)).slice(0, RECENT);
 
   const link = ({ href, label, icon }: Entry, i: number) => (

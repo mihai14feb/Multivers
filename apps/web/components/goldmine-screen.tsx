@@ -16,11 +16,15 @@ import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import { formatCompact, formatSigned, plural } from "@/lib/format";
 import { useQuery } from "@/lib/hooks";
+import { withoutDuplicates } from "@/lib/radar";
 import type { GoldmineItem, VariantType } from "@/lib/types";
 import { GENERATED_TYPES, VARIANT_LABEL } from "@/lib/variants";
 
 export function GoldmineScreen() {
-  const { data, error, reload } = useQuery("goldmine", api.goldmine);
+  const { data: raw, error, reload } = useQuery("goldmine", api.goldmine);
+  const radar = useQuery("radar:null", () => api.radar(), 15_000);
+  const tracks = useQuery("tracks", api.tracks);
+  const data = raw && radar.data && tracks.data ? withoutDuplicates(raw, radar.data, (id) => tracks.data!.find((t) => t.track.id === id)?.track.title) : raw;
   const [choice, setChoice] = useState<string | null>(null);
   const selected = data?.find((g) => g.track_id === choice) ?? data?.[0];
 
