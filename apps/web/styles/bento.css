@@ -328,7 +328,8 @@ a.bt-event:hover { transform: translateX(3px); box-shadow: inset 0 0 0 1px var(-
 
 /* ---------- căutarea de sus ---------- */
 .bt-searchbox { position: relative; z-index: 30; min-width: 0; }
-.bt-hits { position: absolute; left: 0; right: 0; top: calc(100% + 8px); max-width: 560px; padding: 6px; border-radius: 18px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow-pop); animation: bt-rise 0.25s var(--ease-out); }
+.bt-hits { position: absolute; left: 0; right: 0; top: calc(100% + 8px); padding: 6px; border: 1px solid var(--accent); border-radius: 22px; background: var(--panel); box-shadow: 0 0 0 4px var(--accent-soft), 0 28px 60px -12px var(--shade); animation: bt-rise 0.25s var(--ease-out); }
+/* Meniul căutării ține de câmpul cu focus: aceeași margine și aceeași lățime, ca să nu se piardă în cardurile de dedesubt. */
 .bt-hits ul { margin: 0; padding: 0; list-style: none; }
 .bt-hits li { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 12px; cursor: pointer; }
 .bt-hits li[aria-selected="true"] { background: var(--surface-raised); }
