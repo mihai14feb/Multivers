@@ -89,12 +89,15 @@ export const api = {
 };
 
 /** Adresele fișierelor servite de API, gata de pus în `<audio>` și `<video>`. */
+/** API-ul lasă fișierele 60 s în cache, sub aceeași adresă. După o randare nouă, `version` aduce fișierul nou, nu pe cel vechi. */
+const versioned = (url: string, version?: string) => (version ? `${url}?v=${enc(version)}` : url);
+
 export const fileUrl = {
   master: (trackId: string) => `${BASE}/tracks/${enc(trackId)}/master`,
   variant: (id: string) => `${BASE}/variants/${enc(id)}/audio`,
-  clip: (id: string) => `${BASE}/clips/${enc(id)}/video`,
-  clipThumb: (id: string) => `${BASE}/clips/${enc(id)}/thumb`,
-  release: (trackId: string) => `${BASE}/tracks/${enc(trackId)}/release/download`,
+  clip: (id: string, version?: string) => versioned(`${BASE}/clips/${enc(id)}/video`, version),
+  clipThumb: (id: string, version?: string) => versioned(`${BASE}/clips/${enc(id)}/thumb`, version),
+  release: (trackId: string, version?: string) => versioned(`${BASE}/tracks/${enc(trackId)}/release/download`, version),
 };
 
 /** Progresul unui job, prin SSE. Întoarce funcția de oprire. */

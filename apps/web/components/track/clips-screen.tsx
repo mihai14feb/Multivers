@@ -85,7 +85,7 @@ export function ClipsScreen() {
                   <ClipPreview
                     clip={clip} template={shown.template_style} hook={hookIn(shown, lang)} caption={shown.caption_cta}
                     handle={handleOf(track.artist)} sound={variant?.title_at_distributor ?? track.title}
-                    selected={clip.id === selected.id} showSafe={safe} rendering={job?.progress} onSelect={() => setChoice(clip.id)}
+                    selected={clip.id === selected.id} showSafe={safe} draft={clip.id in drafts} rendering={job?.progress} onSelect={() => setChoice(clip.id)}
                     audio={{
                       playing: heard && preview.playing,
                       loading: heard && preview.loading,

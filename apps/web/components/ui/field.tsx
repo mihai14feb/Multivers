@@ -34,7 +34,7 @@ export function TextArea({ label, aside, error, ...rest }: Labelled & TextareaHT
   );
 }
 
-function FieldError({ id, children }: { id: string; children: ReactNode }) {
+export function FieldError({ id, children }: { id?: string; children: ReactNode }) {
   return <span id={id} className="mv-help mv-help--error" role="alert"><Icon as={CircleAlert} />{children}</span>;
 }
 
