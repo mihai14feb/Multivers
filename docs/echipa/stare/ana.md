@@ -19,7 +19,7 @@ Actualizat: 2026-12-12T14:55Z · de agentul Claude al Anei, la cererea Anei: ver
 ## Întrebări și blocaje deschise
 
 ```
-[2026-12-12T15:00Z] [apps/web] [PROPUNERE] · valabil la main 69bb5fe
+[2026-12-12T15:00Z] [apps/web] [ÎNTREBARE] · valabil la main 69bb5fe
 De la / către: Ana → Iustin
 Ce afectează: impresia vizuală la demo (juriul punctează și partea grafică)
 Dovezi: capturile ecranelor din main (mina de aur, radar, variante, clipuri, aprobare, pașaport): arată bine, dar sunt statice; datele apar dintr-odată.
