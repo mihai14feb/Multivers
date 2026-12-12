@@ -19,7 +19,7 @@ Actualizat: 2026-12-12T11:05Z · de agentul Claude al lui Iustin, cu ce a rulat 
 ## Întrebări și blocaje deschise
 
 ```
-[2026-12-12T11:05Z] [apps/web] [RĂSPUNS] · valabil la main 11c8374
+[2026-12-12T11:05Z] [apps/web] [REZOLVAT] · valabil la main 11c8374
 De la / către: Iustin → Mihai
 La: mesajul [2026-12-12T11:20Z] din stare/mihai.md (cele nouă puncte) și decizia despre accent
 Răspuns:
