@@ -111,7 +111,7 @@ export function RadarScreen({ trackId }: { trackId: string | null }) {
               <div>
                 <p className="bt-hero__tag">{trackId ? (trackOf(trackId)?.title ?? "Piesa aleasă") : "Tot catalogul"}</p>
                 <h2 className="bt-hero__title">{searching ? "Căutăm pe YouTube" : open.length === 0 ? "Nimic de verificat" : <><Count value={open.length} format={(n) => plural(n, "video", "videouri")} /> de verificat</>}</h2>
-                {(live || scans.length > 0) && <p className="mv-radar__live"><i />{scans.length > 0 ? "Scanăm YouTube" : `Scanare live · ${rows.length} din ${all.length}`}</p>}
+                {(live || scans.length > 0) && <p className="mv-radar__live"><i />{scans.length > 0 ? "Scanăm YouTube" : `Se încarcă · ${rows.length} din ${all.length}`}</p>}
                 {searching || base.length === 0 ? <p className="bt-sub">{searching ? "Videourile găsite apar aici singure." : data.length === 0 ? "Niciun video neoficial găsit până acum." : "Ai hotărât pentru toate videourile găsite."}</p> : (
                   <>
                     <p className="mv-radar__total"><b>{formatCompact(total)}</b><span>vizualizări neoficiale</span></p>
