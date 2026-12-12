@@ -1,6 +1,6 @@
 # Stare · Andrei
 
-Actualizat: 2026-12-12T18:03Z · de agentul Claude al lui Andrei
+Actualizat: 2026-12-12T18:25Z · de agentul Claude al lui Andrei
 
 ## Acum
 
@@ -10,6 +10,7 @@ Actualizat: 2026-12-12T18:03Z · de agentul Claude al lui Andrei
 | Verificarea laptopului (`preflight`), limita de timp, erori clare, hook în română, variante scurte | În verificare | urcat pe branch | `andrei/render` | merge |
 | „Versuri pe ecran”, „Înainte / după”, „Reacție” | În verificare | urcat pe branch | `andrei/render` | merge; Andrei se uită la clipuri pe o filmare reală |
 | Rezerva Pixabay: căutare, descărcare dinainte, autorul pe clip, filmarea aleasă | În verificare | căutarea în `main` (#21); restul urcat pe branch | `andrei/render` | cheia în `.env` pe Dell, `rezerva`, `preflight` |
+| Încadrarea pe artist (cadrul 9:16 pe artist, nu la mijloc) | În verificare | urcat pe branch | `andrei/render` | un clip din „Rampampam” randat din nou pe Dell |
 | Spotify Canvas | De făcut | — | — | după demo |
 
 ## Ating sau am nevoie de zona altcuiva
@@ -19,6 +20,19 @@ Actualizat: 2026-12-12T18:03Z · de agentul Claude al lui Andrei
 - „Înainte / după” citește masterul piesei (`track.master_key`) din stocare, pe lângă variantă.
 
 ## Întrebări și blocaje deschise
+
+```
+[2026-12-12T18:25Z] [workers/video] [VERIFICARE] · valabil la andrei/render după acest commit (pull requestul nr. 25)
+De la / către: Andrei → Mihai
+Ce afectează: clipurile din demo cu filmarea artistului („Rampampam”)
+Ce s-a schimbat: cadrul vertical se pune pe artist, nu la mijloc (SCHIMBARI.md, „cadrul vertical se pune pe artist”).
+Dovezi: 10 teste pe filmări sintetice; randare reală în cloud. Nimic verificat pe filmări reale.
+Ce cer, exact: după merge, pe Dell, randează din nou UN clip din „Rampampam” și uită-te dacă artistul e în cadru.
+  Dacă e mai rău decât înainte: MULTIVERS_INCADRARE=mijloc în .env și worker-ele repornite (înapoi la mijloc).
+  Spune-mi rezultatul aici, cu numele clipului; dacă poți, pune 2 cadre undeva unde le văd (nu în git).
+Până atunci: clipurile deja randate pe Dell rămân cum sunt.
+Următorul pas și al cui e: Mihai, pe Dell
+```
 
 ```
 [2026-12-12T18:03Z] [workers/video, laptopul de demo] [CERERE] · valabil la andrei/render după acest commit

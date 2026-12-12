@@ -96,6 +96,7 @@ clipuri/          clipurile care au fișier în stocare
 | `REDIS_URL` | implicit `redis://127.0.0.1:6379/0` |
 | `MULTIVERS_STORAGE`, `MULTIVERS_STORAGE_DIR` | stocarea, citite de `make_client()` |
 | `MULTIVERS_REMOTION_DIR` | opțional: alt folder pentru proiectul Remotion |
+| `MULTIVERS_INCADRARE` | opțional: `mijloc` oprește încadrarea pe artist (implicit `artist`) |
 | `PIXABAY_API_KEY` | rezerva de filmări; fără ea se folosesc filmările descărcate deja |
 | `MULTIVERS_STOC_DIR` | opțional: unde se păstrează filmările de rezervă (implicit `data/stoc`) |
 | `MULTIVERS_RENDER_TIMEOUT` | opțional: după câte secunde e oprită o randare blocată (implicit 600) |

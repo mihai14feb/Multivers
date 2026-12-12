@@ -20,6 +20,16 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 
 ## Intrări
 
+### 2026-12-12 · Video: cadrul vertical se pune pe artist, nu la mijloc
+
+- **Ce s-a schimbat:** o filmare lată tăiată la 9:16 păstrează acum treimea în care e artistul (piele și mișcare, cu o preferință ușoară pentru mijloc), nu treimea din mijloc. Cadrul e fix pe tot clipul. Când nimic nu iese în evidență, rămâne mijlocul. Fără biblioteci noi.
+- **De ce:** la tăierea la mijloc, un artist filmat într-o parte a cadrului ieșea din clip.
+- **Pe cine afectează:** clipurile cu filmarea artistului și cele cu filmare de stoc. Nimic în contract, API sau interfață.
+- **Ce ai de făcut:** nimic. Dacă pe o filmare reală cadrul arată prost: `MULTIVERS_INCADRARE=mijloc` în `.env`, worker-ele repornite.
+- **Cum a fost verificat:** `workers/video/clips/tests/test_framing.py` (10 teste pe filmări sintetice: artist în dreapta, mișcare fără piele, doi oameni, fundal în culoarea pielii, filmare verticală); o randare reală cu Remotion. Neverificat pe filmări reale și pe Windows.
+- **Unde e:** `workers/video/clips/multivers_clips/framing.py`, `cut.py`; urcat pe branch (`andrei/render`, pull requestul nr. 25).
+- **Cum se întoarce:** `MULTIVERS_INCADRARE=mijloc`, sau `git revert`.
+
 ### 2026-12-12 · Video: rezerva Pixabay descărcată dinainte, autorul pe clip, filmarea aleasă de om
 
 - **Ce s-a schimbat:**

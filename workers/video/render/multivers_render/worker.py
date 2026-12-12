@@ -34,6 +34,11 @@ def stock_dir() -> Path:
     return Path(env) if env else repo_root(Path(__file__).parent) / "data" / "stoc"
 
 
+def follow_subject() -> bool:
+    """Încadrarea pe artist (implicit). MULTIVERS_INCADRARE=mijloc o oprește: tăiere la mijloc, ca înainte."""
+    return os.environ.get("MULTIVERS_INCADRARE", "artist").strip().lower() != "mijloc"
+
+
 def make_stock() -> Stock:
     return Stock(stock_dir())
 
@@ -169,7 +174,7 @@ def _render_clip(redis: Any, job_id: str, payload: dict):
             report(redis, job_id, status="running", progress=14, step="Tai clipul la 9:16")
             source = work / f"sursa{Path(key).suffix or '.mp4'}"
             source.write_bytes(footage)
-            cut_video(source, work / "video.mp4", duration)
+            cut_video(source, work / "video.mp4", duration, follow_subject=follow_subject())
             video_name = "video.mp4"
         elif clip.source == VideoSource.pexels:
             # clipul fără filmarea artistului: o filmare gratuită de pe Pixabay (Pexels nu mai dă chei noi)
@@ -181,7 +186,7 @@ def _render_clip(redis: Any, job_id: str, payload: dict):
                 stock, _note = pool.find(str(variant.type), clip.id, min_sec=min(duration, 10.0))
             if stock is not None:
                 report(redis, job_id, status="running", progress=14, step="Tai clipul la 9:16")
-                cut_video(stock.path, work / "video.mp4", duration)
+                cut_video(stock.path, work / "video.mp4", duration, follow_subject=follow_subject())
                 video_name = "video.mp4"
                 stock_update = {"source_file": stock.file_name,
                                 "license": ClipLicense(provider=stock.provider, author=stock.author, url=stock.url)}

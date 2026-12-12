@@ -184,6 +184,13 @@ def test_filmarea_artistului_are_prioritate_fata_de_pixabay(redis, media, payloa
     assert fake_stock == [] and fake_render["props"]["videoUrl"] == "video.mp4"
 
 
+def test_incadrarea_se_poate_opri_din_env(monkeypatch):
+    monkeypatch.delenv("MULTIVERS_INCADRARE", raising=False)
+    assert worker.follow_subject() is True
+    monkeypatch.setenv("MULTIVERS_INCADRARE", "mijloc")
+    assert worker.follow_subject() is False
+
+
 def test_cheia_filmarii_vine_din_footage_keys():
     keys = ["tracks/trk_1/footage/a.mp4", "tracks/trk_1/footage/clip b.mov"]
     assert worker.footage_key(keys, "clip b.mov") == "tracks/trk_1/footage/clip b.mov"
