@@ -55,6 +55,24 @@ def test_rescanarea_radar_pastreaza_decizia_omului(demo):
     assert v.status == "partner" and v.views == video.views + 10
 
 
+def test_rescanarea_radar_scoate_ce_nu_mai_gaseste(demo):
+    """De exemplu videourile scoase după sunet; cele la care omul a hotărât ceva rămân."""
+    client, ctx, _ = demo
+    old = ctx.store.list("radar", RadarVideo, track_id="trk_noapte")
+    assert len(old) >= 3
+    kept, decided, gone = old[0], old[1], old[2:]
+    ctx.store.put("radar", decided.model_copy(update={"status": "claimed"}))
+    other = ctx.store.list("radar", RadarVideo)
+    others = [v.id for v in other if v.track_id != "trk_noapte"]
+    job = ctx.jobs.create("radar_scan", track_id="trk_noapte", target_id="trk_noapte", payload=None, defer=True)
+    _finish(ctx, job.id, "radar", [kept.model_dump(mode="json")])
+    left = {v.id for v in ctx.store.list("radar", RadarVideo, track_id="trk_noapte")}
+    untouched = [g for g in gone if g.status == "new"]
+    assert untouched and left == {kept.id, decided.id} | {g.id for g in gone if g.status != "new"}
+    assert all(ctx.store.get("radar", g.id, RadarVideo) is None for g in untouched)
+    assert all(ctx.store.get("radar", i, RadarVideo) is not None for i in others)
+
+
 def test_numele_filmarii_e_curatat():
     from app.routers.tracks import footage_name
 

@@ -14,6 +14,7 @@ from multivers_contracts import (
     JobResult,
     JobStatus,
     ProcessStatus,
+    RadarStatus,
     RadarVideo,
     Release,
     Track,
@@ -120,7 +121,7 @@ class Jobs:
             if just_failed:
                 self._fail_dependents(job)
             if state.get("result") and state.get("applied") != "1":
-                self._apply(JobResult.model_validate(state["result"]))
+                self._apply(JobResult.model_validate(state["result"]), job)
                 self.redis.hset(job_key(job_id), "applied", "1")
             if changed:
                 self.store.put("job", job)
@@ -135,7 +136,7 @@ class Jobs:
 
     # ----------------------------------------------------------------------- interne
 
-    def _apply(self, result: JobResult) -> None:
+    def _apply(self, result: JobResult, job: Job | None = None) -> None:
         """Salvează rezultatul. Peste o entitate existentă, ia de la worker doar câmpurile pe care le calculează el.
 
         Worker-ul primește entitatea când intră în coadă. Între timp, utilizatorul sau alt job o poate schimba:
@@ -154,6 +155,17 @@ class Jobs:
                 elif result.kind == "radar":  # ce a decis omul (revendicat, partener) rămâne
                     obj = obj.model_copy(update={"status": existing.status})
             self.store.put(result.kind, obj)
+        if result.kind == "radar" and job is not None and job.kind == JobKind.radar_scan and job.track_id:
+            self._drop_stale_radar(job.track_id, {model.model_validate(i).id for i in items})
+
+    def _drop_stale_radar(self, track_id: str, found: set[str]) -> None:
+        """Scanarea nouă e lista la zi: ce nu mai găsește (de pildă scos după sunet) iese din listă.
+
+        Rămân videourile la care omul a hotărât ceva (revendicat, partener, ignorat).
+        """
+        for old in self.store.list("radar", RadarVideo, track_id=track_id):
+            if old.id not in found and old.status == RadarStatus.new:
+                self.store.delete("radar", old.id)
 
     def _update_target(self, job: Job) -> None:
         """Ține starea variantei sau a clipului în pas cu job-ul care lucrează la ea."""

@@ -1,6 +1,6 @@
 # Stare · Mihai
 
-Actualizat: 2026-12-12T14:55Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
+Actualizat: 2026-12-12T15:10Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
 
 ## Acum
 
@@ -20,6 +20,21 @@ Lucrez direct pe `main`, nu pe `mihai/api` și `mihai/audio` cum scrie în [miha
 - Nu am atins codul nimănui. Merge-urile au fost fără conflicte.
 
 ## Întrebări și blocaje deschise
+
+```
+[2026-12-12T15:10Z] [workers/radar, apps/api] [REZOLVAT] · valabil la main după acest commit
+De la / către: Mihai → Ana, Iustin
+Ce afectează: radarul pe o piesă reală („Rampampam”, Minelli), pe Dell
+Dovezi (Dell, Windows, toate worker-ele reale): prima scanare 56 de variante, 1 confirmată după sunet; a doua 55, 3
+confirmate. Videoclipul oficial al lui Minelli (448 mil.) apărea ca variantă neoficială; o bucată .webm ruptă dădea
+eroare de amprentă la fiecare scanare; videourile scoase după sunet rămâneau în /radar, fiindcă API-ul doar adăuga.
+Ce am schimbat, la cererea lui Mihai, înainte de demo:
+- worker.own_channel: canalul artistului, „- Topic” și VEVO nu intră în listă;
+- audio.confirm ascultă tot ce e descărcat deja plus cel mult 10 videouri noi; bucata ruptă se șterge și se ia din nou;
+- API: scanarea nouă înlocuiește lista piesei, păstrând ce a hotărât omul (SCHIMBARI.md).
+Teste: radar 87, API 60, scripts/teste.py toate OK.
+Iustin: lista radar poate scădea după o scanare; nu e nevoie de nimic în interfață, doar să știi.
+```
 
 ```
 [2026-12-12T14:55Z] [workers/radar] [REZOLVAT] · valabil la main după acest commit

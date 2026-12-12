@@ -124,6 +124,7 @@ def confirm_one(target: Target, reference: Fingerprint, folder: Path, deadline: 
     try:
         return match_pct(reference, path, 0, CLIP_SEC, rates_near(target.speed))[0]
     except FingerprintError:
+        path.unlink(missing_ok=True)  # descărcare ruptă: la scanarea următoare se ia din nou
         return None
 
 
@@ -143,8 +144,12 @@ def confirm(
     except Exception:
         return {}
     folder = folder or audio_dir()
+    # Ce e deja descărcat se ascultă mereu (durează o clipă); din rest se descarcă cel mult MAX_VIDEOS.
+    # Așa fiecare scanare mai ascultă zece videouri noi, până le aude pe toate.
+    ready = [t for t in targets if cached_clip(folder, t.youtube_id)]
+    fresh = [t for t in targets if not cached_clip(folder, t.youtube_id)][:MAX_VIDEOS]
     pool = ThreadPoolExecutor(max_workers=WORKERS)
-    jobs = {pool.submit(confirm_one, t, reference, folder, deadline, fetch): t.youtube_id for t in targets[:MAX_VIDEOS]}
+    jobs = {pool.submit(confirm_one, t, reference, folder, deadline, fetch): t.youtube_id for t in ready + fresh}
     done, _ = wait(jobs, timeout=max(0.0, deadline - time.monotonic()))
     pool.shutdown(wait=False, cancel_futures=True)
     return {jobs[f]: r for f in done if not f.exception() and (r := f.result()) is not None}

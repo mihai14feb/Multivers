@@ -211,3 +211,14 @@ def test_confirmate_dupa_sunet_numara_doar_ce_seamana(monkeypatch):
     out = worker.run("job_9", RadarScanJob(track=track), redis, FakeSearcher(cands), Classifier(client=None))
     assert {v.youtube_id: v.match_pct for v in out} == {"vid1": 59.0, "vid3": 80.0}
     assert "2 variante neoficiale, 1 confirmate după sunet" in parse_state(redis.hashes["job:job_9"])["step"]
+
+
+def test_canalul_artistului_nu_e_varianta_neoficiala():
+    assert worker.own_channel("Minelli", "Minelli")
+    assert worker.own_channel("Minelli - Topic", "Minelli")
+    assert worker.own_channel("MinelliVEVO", "Minelli")
+    assert worker.own_channel("Carla's Dreams", "Carla’s Dreams")
+    assert not worker.own_channel("Nightcore Minelli Fan", "Minelli")
+    assert not worker.own_channel("chouko", "Minelli")
+    assert not worker.own_channel(None, "Minelli")
+
