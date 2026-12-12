@@ -20,6 +20,16 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 
 ## Intrări
 
+### 2026-12-12 · Video: rezerva de filmări vine de pe Pixabay, nu de pe Pexels
+
+- **Ce s-a schimbat:** clipul fără filmarea artistului (`clip.source` = `pexels`) primește o filmare gratuită de pe Pixabay, aleasă după varianta (de exemplu „night city rain” pentru slowed + reverb), cu autorul și pagina sursei. Filmările descărcate rămân în `data/stoc` și se refolosesc fără internet. `preflight` are rândul „Rezerva Pixabay”.
+- **De ce:** pe pexels.com/api scrie „New API key issuance is currently paused”: Pexels nu mai dă chei noi. Pixabay dă cheia imediat, cu cont gratuit.
+- **Pe cine afectează:** cine pregătește `.env` pe laptopul de demo; API-ul și contractul (Mihai); textul „Stoc Pexels” din interfață (Iustin).
+- **Ce ai de făcut:** pune `PIXABAY_API_KEY=...` în `.env` pe laptop (cheia: cont pe pixabay.com, apoi pixabay.com/api/docs). Restul e în cererile din [stare/andrei.md](stare/andrei.md).
+- **Cum a fost verificat:** teste cu răspunsuri simulate după documentația Pixabay (`workers/video/clips/tests/test_stock.py`, `workers/video/render/tests`); din cloud, pixabay.com nu e accesibil. Neverificat pe Pixabay real.
+- **Unde e:** `workers/video/clips/multivers_clips/stock.py`, `workers/video/render`; urcat pe branch (`andrei/render`, pull requestul nr. 21).
+- **Cum se întoarce:** fără `PIXABAY_API_KEY` și cu `data/stoc` gol, clipurile fără filmare ies pe fundalul simplu, ca înainte.
+
 ### 2026-12-12T18:30Z · demo, api, web · Mihai
 - Pe laptopul de demo rămân doar piesele reale („Rampampam”): `scripts/doar_piese_reale.py` scoate piesele demo din
   bază (cu copie înainte). Mina de aur, ecranul Acasă și calendarul arată deci doar date reale.

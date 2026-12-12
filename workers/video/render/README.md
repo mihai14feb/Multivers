@@ -54,6 +54,7 @@ Fiecare rând spune `OK`, `ATENȚIE` sau `LIPSEȘTE`, cu ce ai de făcut. Prinde
 
 - **Stocarea:** doar prin `multivers_contracts.storage` (`make_client()`, `bucket_name()`, `get_bytes`, `put_bytes`). Fișierele de lucru stau într-un folder temporar și se șterg la final.
 - **Clipul artistului:** cheia se ia din `job.track.footage_keys`, cea care se termină în `/{clip.source_file}` (nu se construiește). Dacă nu e acolo sau fișierul lipsește, clipul se randează pe fundalul de rezervă.
+- **Filmarea de rezervă:** când `clip.source` e `pexels` (clipul fără filmarea artistului) și nu există filmare în `footage_keys`, worker-ul ia una de pe Pixabay (`multivers_clips.Stock`, pas „Caut o filmare de rezervă”), în `data/stoc` (`MULTIVERS_STOC_DIR`). Fără cheie și fără nimic descărcat, clipul iese pe fundalul simplu. În rezultat trimite și `source_file` și `license` (furnizorul, autorul, pagina); API-ul le păstrează după ce intră în `WORKER_FIELDS`.
 - **Hook-ul:** cel în română, dacă există; altfel primul din `clip.hooks`. Limba lui ajunge în `lang`.
 - **Varianta mai scurtă decât clipul:** clipul se oprește odată cu ea. Sub 3 secunde, jobul e refuzat cu un mesaj clar.
 - **Programe lipsă:** fără Node sau ffmpeg, eroarea spune ce să instalezi.
@@ -83,6 +84,8 @@ clipuri/          clipurile care au fișier în stocare
 | `REDIS_URL` | implicit `redis://127.0.0.1:6379/0` |
 | `MULTIVERS_STORAGE`, `MULTIVERS_STORAGE_DIR` | stocarea, citite de `make_client()` |
 | `MULTIVERS_REMOTION_DIR` | opțional: alt folder pentru proiectul Remotion |
+| `PIXABAY_API_KEY` | rezerva de filmări; fără ea se folosesc filmările descărcate deja |
+| `MULTIVERS_STOC_DIR` | opțional: unde se păstrează filmările de rezervă (implicit `data/stoc`) |
 | `MULTIVERS_RENDER_TIMEOUT` | opțional: după câte secunde e oprită o randare blocată (implicit 600) |
 | `MULTIVERS_RENDER_CONCURRENCY` | opțional: câte fire de randare (implicit toate nucleele) |
 | (fără variabilă) browserul Remotion | stă în `workers/video/remotion/node_modules/.remotion`; worker-ul pornește `node` din proiectul Remotion, ca să-l găsească acolo oriunde ar fi pornit |
