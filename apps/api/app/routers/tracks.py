@@ -1,5 +1,6 @@
 """Piesele: catalogul, încărcarea, variantele, clipurile, aprobarea și lansarea unei piese."""
 
+import re
 from datetime import date
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, UploadFile
@@ -30,6 +31,13 @@ router = APIRouter(tags=["piese"])
 
 AUDIO_TYPES = {".wav": "audio/wav", ".flac": "audio/flac"}
 VIDEO_TYPES = {".mp4": "video/mp4", ".mov": "video/quicktime"}
+
+
+def footage_name(filename: str | None, default: str) -> str:
+    """Numele fișierului, fără cale și fără caractere pe care stocarea le refuză (\\, :, ..)."""
+    base = (filename or "").replace("\\", "/").rsplit("/", 1)[-1]
+    base = re.sub(r"[^\w.\- ()]+", "_", base).strip(" .")
+    return base or default
 
 
 def _ext(name: str | None, allowed: dict[str, str], what: str) -> str:
@@ -90,7 +98,7 @@ async def upload_footage(track_id: str, files: list[UploadFile] = File(..., desc
     for f in files:
         ext = _ext(f.filename, VIDEO_TYPES, "Clipul")
         data = await _read_limited(ctx, f)
-        name = (f.filename or f"clip{len(keys) + 1}{ext}").replace("/", "_")
+        name = footage_name(f.filename, f"clip{len(keys) + 1}{ext}")
         key = f"tracks/{track_id}/footage/{name}"
         await run_in_threadpool(ctx.files.put, key, data, VIDEO_TYPES[ext])
         if key not in keys:

@@ -81,4 +81,12 @@ La eroare: `report(redis, job_id, status="failed", progress=0, error="Mesaj în 
 **Reguli:**
 - Fișierele se citesc și se scriu doar cu `get_bytes` și `put_bytes` din `multivers_contracts.storage`: ele criptează și decriptează la fel peste tot.
 - Worker-ul nu atinge baza de date. API-ul salvează rezultatul trimis.
+- Din rezultat, API-ul ia doar câmpurile calculate de worker. Restul rămân cum le-a lăsat omul între timp:
+  - `Track`: `bpm`, `key`, `duration_sec`;
+  - `Variant`: `status`, `audio_key`, `bpm`, `lufs`, `duration_sec`;
+  - `Clip`: `status`, `start_sec`, `video_key`, `thumb_key`;
+  - `Release`: `package_key`;
+  - `RadarVideo`: tot, mai puțin `status` (decizia omului).
+- Filmările artistului sunt în `track.footage_keys` (`tracks/{track_id}/footage/{nume}`). Clipul are în `source_file` doar numele: cheia o iei din `footage_keys`, cea care se termină în `/{source_file}`.
+- Până e gata worker-ul tău, `scripts/worker_demo.py` face job-urile cozii tale cu date de test (`--cozi video`, de exemplu).
 - Textele din `step` și `error` sunt în română: interfața le arată ca atare.

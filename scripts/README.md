@@ -3,4 +3,9 @@
 **Responsabil:** Mihai
 
 - `seed_demo.py`: încarcă piesa demo, variantele și rezultatele radar salvate.
-- Comenzi utile pentru dezvoltare.
+- `worker_demo.py`: worker simulat. Ia job-urile din cozile `gpu`, `audio`, `video` și `radar` și le termină cu date de test, cu progres live. Interfața vede tot drumul (încărcare → variante → clipuri → aprobare → pachet) înainte de worker-ele reale. E și planul B la demo.
+  - Pornire: `python scripts/worker_demo.py`, sau doar unele cozi: `--cozi video,radar`.
+  - Pe Windows: dublu-click pe `windows/worker-demo.cmd`.
+  - Sped up și slowed se aud diferit. Clipurile au hook-ul pe ecran și sunetul variantei când există ffmpeg; altfel, un clip de rezervă „Clip simulat”.
+  - Nu-l porni pe aceeași coadă cu un worker real: și-ar împărți job-urile.
+- `windows/porneste.cmd`: instalează Redis 8 și Python, completează `.env` și pornește API-ul.
