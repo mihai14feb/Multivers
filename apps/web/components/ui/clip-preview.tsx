@@ -95,7 +95,8 @@ function ClipVideo({ clip, onBroken }: { clip: Clip; onBroken: () => void }) {
       />
       <button
         type="button" className="mv-clip__ctrl" aria-label={playing ? "Oprește clipul" : "Redă clipul"} style={{ opacity: playing ? 0.35 : 1 }}
-        onClick={() => void (playing ? video.current?.pause() : video.current?.play())}
+        // O pauză rapidă anulează pornirea; un fișier stricat ajunge oricum la onError.
+        onClick={() => void (playing ? video.current?.pause() : video.current?.play().catch(() => undefined))}
       >
         <Icon as={playing ? Pause : Play} fill />
       </button>

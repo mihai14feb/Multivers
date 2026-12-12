@@ -14,11 +14,11 @@ export function EmptyState({ icon, title, children, action }: { icon: LucideIcon
   );
 }
 
-export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
+export function ErrorState({ title = "Datele nu s-au încărcat", message, onRetry }: { title?: string; message: string; onRetry?: () => void }) {
   return (
     <div className="mv-drop mv-empty" role="alert">
       <span className="mv-thumb mv-thumb--error"><Icon as={CircleAlert} /></span>
-      <div><b>Datele nu s-au încărcat</b><p>{message}</p></div>
+      <div><b>{title}</b><p>{message}</p></div>
       {onRetry && <Button icon={RotateCw} onClick={onRetry}>Reîncarcă datele</Button>}
     </div>
   );

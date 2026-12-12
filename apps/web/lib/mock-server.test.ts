@@ -104,6 +104,18 @@ test("„Fără Canvas” rămâne ales", () => {
   expect(next.items.every((i) => i.canvas_clip_id === null)).toBe(true);
 });
 
+test("un clip gata după ce ai completat distribuitorul devine Canvas", () => {
+  db.releases.delete("trk_noapte");
+  const [clip, ...others] = db.clips.filter((c) => c.variant_id === "var_noapte_sped_up");
+  db.clips = db.clips.filter((c) => !others.includes(c));
+  const canvas = () => mock.getRelease(db, "trk_noapte").items.find((i) => i.variant_id === "var_noapte_sped_up")!.canvas_clip_id;
+  clip!.status = "processing";
+  mock.updateRelease(db, "trk_noapte", { distributor: "Distribuitor" });
+  expect(canvas()).toBeNull();
+  clip!.status = "ready";
+  expect(canvas()).toBe(clip!.id);
+});
+
 test("fără ISRC, exportul spune exact ce lipsește", () => {
   const { id } = mock.createTrack(db, { title: "Test", artist: "Artist", isrc: null, released_on: null, fileName: "a.wav", duration_sec: 200 }, NOW);
   mock.startVariants(db, id, { types: ["sped_up"], generate_clips: false, hook_langs: ["ro"] }, NOW);
