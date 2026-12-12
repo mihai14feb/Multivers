@@ -129,6 +129,36 @@ Fișiere: `apps/web/components/radar/evidence.tsx` (nou) și stilurile lui, `gol
    „cine câștigă în locul tău”: primele canale după vizualizări. Merge cu trei piese.
 3. **Acasă:** cardul „Neoficiale” spune câte sunt confirmate după sunet și câți candidați mai sunt de ascultat.
 
+## Prompturile de început
+
+Fiecare om lipește promptul lui în agentul lui, deschis în rădăcina repo-ului.
+
+**Ana → Claude**
+
+```
+Citește AGENTS.md și docs/echipa/RADAR.md (git fetch întâi). Sarcina ta e nr. 2, „Claude al Anei · ascultarea”, pe branch-ul ana/radar-sunet. Începe cu ascultătorul continuu (python -m multivers_radar.asculta), apoi viteza și înălțimea găsite în audio_speed și audio_pitch. Date reale: python scripts/radar_date_reale.py. Pull request mic după fiecare punct terminat.
+```
+
+**Iustin → Claude**
+
+```
+Citește AGENTS.md și docs/echipa/RADAR.md (git fetch întâi). Sarcina ta e nr. 4, „Claude al lui Iustin · lista din Radar”, pe branch-ul iustin/radar-lista. Date reale: python scripts/radar_date_reale.py (235 de videouri). Nu atinge goldmine-screen.tsx și home-screen.tsx: sunt ale lui Gemini. Pull request mic după fiecare punct terminat.
+```
+
+**Iustin → Gemini**
+
+```
+Citește AGENTS.md și docs/echipa/RADAR.md (git fetch întâi). Sarcina ta e nr. 5, „Gemini al lui Iustin · dovada și Mina de aur”, pe branch-ul iustin/radar-dovada. Începe cu panoul „Dovada” (apps/web/components/radar/evidence.tsx). Nu atinge radar-screen.tsx: e al lui Claude. Date reale: python scripts/radar_date_reale.py. Pull request mic după fiecare punct terminat.
+```
+
+**Mihai → GPT Astra** (în Codex, pe laptopul de demo, în `C:\Users\DELL\Multivers`)
+
+```
+Citește AGENTS.md și docs/echipa/RADAR.md (git pull întâi). Sarcina ta e nr. 3, „GPT Astra · al doilea ascultător”, pe branch-ul mihai/radar-astra. Ascultă direct bucățile audio din data\radar\audio și compară-le cu data\rampampam\Minelli - Rampampam.flac. Scrie verdictele în data\radar\verdicte\trk_2d80dc925ac6.json, în formatul din RADAR.md. Nu opri și nu reporni nimic pe laptop, nu deschide .env. Dacă nu poți asculta audio din acest mediu, spune-mi din primul minut.
+```
+
+**Mihai → Claude:** sarcina nr. 1; lucrează direct pe `main`.
+
 ## Cum ne sincronizăm
 
 - Înainte de lucru: `git fetch origin "+refs/heads/*:refs/remotes/origin/*"`, citești acest fișier și `SCHIMBARI.md`.
