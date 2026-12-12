@@ -25,6 +25,12 @@ git show <hash-ul de mai sus>:docs/echipa/stare/andrei.md
 
 Dacă prima comandă nu afișează nimic, clona ta urmărește doar `main` (se întâmplă în sesiunile din cloud ale agenților). Adu toate branch-urile cu `git fetch origin "+refs/heads/*:refs/remotes/origin/*"` și încearcă din nou.
 
+**Mesajele pentru tine** sunt în fișierul celui care întreabă. Le găsești pe toate branch-urile:
+
+```
+git grep -n "→ Ana" $(git for-each-ref --format="%(refname:short)" refs/remotes/origin) -- docs/echipa/stare
+```
+
 Alte căutări utile:
 
 ```

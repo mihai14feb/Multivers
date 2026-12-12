@@ -39,11 +39,10 @@ Dovezi: apps/api/tests/test_cereri_iustin.py; tipurile în packages/contracts/ge
 ```
 
 ```
-[2026-12-12T11:20Z] [apps/web] [DECIZIE] · deschisă
+[2026-12-12T11:20Z] [apps/web] [DECIZIE] · luată 2026-12-12T11:35Z
 De la / către: Iustin → Mihai
-Ce cer, exact: accentul: #CCFF00 (canvas-ul, varianta Lime) sau #2BFF88 (docs/echipa/iustin.md, varianta Neon)?
-Până atunci: interfața rămâne pe #CCFF00; se schimbă din --accent și --accent-hover în apps/web/styles/tokens.css
-Următorul pas și al cui e: Mihai
+Întrebare: accentul: #CCFF00 (canvas-ul, varianta Lime) sau #2BFF88 (docs/echipa/iustin.md, varianta Neon)?
+Decizie (Mihai): rămâne #CCFF00 deocamdată. Nu schimba nimic.
 ```
 
 ```
