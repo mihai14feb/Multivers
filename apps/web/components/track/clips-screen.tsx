@@ -1,9 +1,10 @@
 "use client";
 
-import { Clapperboard, Download } from "lucide-react";
+import { Clapperboard } from "lucide-react";
 import { useState } from "react";
 import { StageBadge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
+import { Card, place } from "@/components/ui/card";
 import { ClipPreview } from "@/components/ui/clip-preview";
 import { Switch } from "@/components/ui/field";
 import { EmptyState } from "@/components/ui/state";
@@ -21,11 +22,6 @@ import { TrackHeader } from "./track-header";
 
 /** Hook-ul în limba cerută; dacă lipsește, primul existent. */
 const hookIn = (clip: Pick<Clip, "hooks">, lang: Lang) => (clip.hooks.find((h) => h.lang === lang) ?? clip.hooks[0])?.text ?? "";
-
-function footageName(clip: Clip): string {
-  if (clip.source === "pexels") return `Pexels${clip.license?.author ? ` · ${clip.license.author}` : ""}`;
-  return clip.source_file ?? "Clipul artistului";
-}
 
 export function ClipsScreen() {
   const { track, variants, clips, jobs } = useTrack();
@@ -62,14 +58,17 @@ export function ClipsScreen() {
 
   return (
     <>
-      <TrackHeader actions={<><ButtonLink icon={Download} href={`/piese/${track.id}/lansare`}>Exportă pachetul</ButtonLink><ApprovalButton /></>} />
-      <div className="mv-split mv-split--clips">
-        <div className="mv-stack">
-          <div className="mv-toolbar">
-            <ChipGroup label="Limba hook-ului" value={lang} onChange={setLang} options={LANGS.map((value) => ({ value, label: LANG_LABEL[value] }))} />
-            <span className="mv-spacer" />
-            <Switch compact label="Zone sigure" checked={safe} onChange={setSafe} />
-          </div>
+      <TrackHeader actions={<ApprovalButton />} />
+      <div className="bt-grid bt-grid--clips">
+        <Card
+          icon={Clapperboard} title="Clipuri 9:16" span={8}
+          aside={
+            <div className="mv-row">
+              <ChipGroup label="Limba hook-ului" value={lang} onChange={setLang} options={LANGS.map((value) => ({ value, label: LANG_LABEL[value] }))} />
+              <Switch compact label="Zone sigure" checked={safe} onChange={setSafe} />
+            </div>
+          }
+        >
           <div className="mv-cliprow">
             {clips.map((clip) => {
               const variant = variantOf(clip);
@@ -95,16 +94,17 @@ export function ClipsScreen() {
                       },
                     }}
                   />
-                  <span className="mv-file-tag">{footageName(clip)}</span>
                 </article>
               );
             })}
           </div>
-        </div>
+        </Card>
+        <div className="bt-col" style={place(4)}>
         <ClipEditor
           key={selected.id} clip={selected} lang={lang} draft={drafts[selected.id] ?? draftOf(selected)} dirty={selected.id in drafts}
           variantName={VARIANT_LABEL[variantOf(selected)?.type ?? "original"]} onDraft={(draft) => setDraft(selected.id, draft)}
         />
+        </div>
       </div>
     </>
   );

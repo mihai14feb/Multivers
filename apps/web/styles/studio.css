@@ -224,7 +224,6 @@
 .mv-cliprow .mv-clip__rail .mv-av { width: 20px; height: 20px; }
 .mv-cliprow .mv-clip__zone { font-size: 8px; padding: 4px; }
 .mv-cliprow .mv-clip__live { left: 8px; top: 18px; }
-.mv-file-tag { color: var(--ink-muted); font: 400 11px/16px var(--font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- încărcare compactă ---------- */
 .mv-upgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-5); align-items: start; }

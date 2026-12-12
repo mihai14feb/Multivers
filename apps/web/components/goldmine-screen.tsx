@@ -6,7 +6,10 @@ import { useState } from "react";
 import { PageHead } from "@/components/shell/page-head";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { CardHead, place } from "@/components/ui/card";
+import { Count } from "@/components/ui/count";
 import { Cover } from "@/components/ui/cover";
+import { Hero } from "@/components/ui/hero";
 import { ProgressBar } from "@/components/ui/readout";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/state";
 import { useToast } from "@/components/ui/toast";
@@ -27,7 +30,9 @@ export function GoldmineScreen() {
       {error && !data ? <ErrorState message={error} onRetry={() => void reload()} /> : !data ? <Skeleton rows={5} /> : !selected ? (
         <EmptyState icon={TrendingUp} title="Încă nu știm ce se cere">Scanează piesele în Radar și aici apare cererea pentru fiecare.</EmptyState>
       ) : (
-        <div className="mv-split">
+        <div className="bt-grid">
+          <section className="bt-card" style={place(8)} aria-label="Piese cerute">
+          <CardHead icon={TrendingUp} title="Piese cerute" aside={<span className="bt-pill">{plural(data.length, "piesă", "piese")}</span>} />
           <div className="mv-tablewrap">
             <table className="mv-table">
               <thead><tr><th scope="col">Piesă</th><th scope="col" className="mv-num">Vizualizări</th><th scope="col" className="mv-num">Trend</th><th scope="col">Cea mai cerută</th><th scope="col" className="mv-num">Oficiale</th></tr></thead>
@@ -43,12 +48,13 @@ export function GoldmineScreen() {
                     <td className="mv-num">{formatCompact(g.unofficial_views)}</td>
                     <td className="mv-num">{formatSigned(Math.round(g.trend_pct), "%")}</td>
                     <td className="mv-nowrap">{VARIANT_LABEL[g.top_variant]}</td>
-                    <td className="mv-num">{g.official_variants} / 6</td>
+                    <td className={`mv-num${g.official_variants === 0 ? " is-gold" : ""}`}>{g.official_variants} / 6</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          </section>
           <Demand key={selected.track_id} item={selected} />
         </div>
       )}
@@ -79,10 +85,11 @@ function Demand({ item }: { item: GoldmineItem }) {
   };
 
   return (
-    <section className="mv-panel mv-detail mv-sticky" aria-label={`Cererea pentru ${item.title}`}>
+    <Hero trackId={item.track_id} span={4} className="bt-hero--side" label={`Cererea pentru ${item.title}`}>
       <div>
-        <h2 className="mv-h2">{item.title}</h2>
-        <p className="mv-sub">{plural(item.videos_count, "video neoficial", "videouri neoficiale")} pe {plural(item.channels_count, "canal", "canale")}</p>
+        <p className="bt-hero__tag">{item.title}</p>
+        <h2 className="bt-hero__title"><Count value={item.unofficial_views} format={formatCompact} /></h2>
+        <p className="bt-sub">vizualizări, din {plural(item.videos_count, "video neoficial", "videouri neoficiale")} pe {plural(item.channels_count, "canal", "canale")}</p>
       </div>
       <div className="mv-demand">
         {item.demand.map((d) => (
@@ -103,6 +110,6 @@ function Demand({ item }: { item: GoldmineItem }) {
         <ButtonLink block icon={Radar} href={`/radar?piesa=${item.track_id}`}>Vezi videourile</ButtonLink>
       </div>
       {missing.length > 0 && <p className="mv-sub">Generăm: {missing.map((t) => VARIANT_LABEL[t].toLowerCase()).join(", ")}.</p>}
-    </section>
+    </Hero>
   );
 }

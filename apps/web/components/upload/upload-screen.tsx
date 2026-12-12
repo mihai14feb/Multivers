@@ -1,13 +1,16 @@
 "use client";
 
-import { ChevronDown, Clapperboard, FileAudio, LockKeyhole, Trash2, Upload, WandSparkles } from "lucide-react";
+import { ChevronDown, Clapperboard, FileAudio, Layers, LockKeyhole, Route, Trash2, Upload, WandSparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { PageHead } from "@/components/shell/page-head";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { CardHead } from "@/components/ui/card";
 import { SelectField, Switch, TextField } from "@/components/ui/field";
+import { Hero } from "@/components/ui/hero";
 import { Icon, VARIANT_ICON } from "@/components/ui/icon";
 import { Readout } from "@/components/ui/readout";
+import { Sculpture } from "@/components/ui/sculpture";
 import { useToast } from "@/components/ui/toast";
 import { analyzeFile, type LocalAnalysis } from "@/lib/analyze";
 import { api, USES_MOCKS } from "@/lib/api";
@@ -117,9 +120,9 @@ export function UploadScreen() {
     <form style={{ display: "contents" }} onSubmit={(e) => { e.preventDefault(); void generate(); }}>
       <PageHead title="Încarcă o piesă" lead="Trimite masterul. Detectăm tempo-ul, tonalitatea și durata, iar tu alegi ce variante oficiale generăm." />
       <div className="mv-upgrid">
-        <div className="mv-stack">
-          <section className="mv-box2" aria-label="Master">
-            <div className="mv-box2__head"><h2 className="mv-h2">Masterul</h2><p className="mv-sub">WAV sau FLAC</p></div>
+        <div className="bt-col">
+          <section className="bt-card" aria-label="Master">
+            <CardHead icon={FileAudio} title="Masterul" aside={<span className="bt-pill">WAV sau FLAC</span>} />
             {master ? (
               <MasterCard master={master} disabled={busy !== null} onRemove={() => { setMaster(null); created.current = null; }} />
             ) : (
@@ -142,11 +145,10 @@ export function UploadScreen() {
               </div>
             </details>
           </section>
-          <p className="mv-secure"><Icon as={LockKeyhole} /><span><b>Masterul rămâne al tău.</b> E criptat cu ML-KEM-768 + X25519 înainte de salvare, iar fiecare aprobare e semnată cu ML-DSA-65.</span></p>
         </div>
-        <div className="mv-stack">
-          <section className="mv-box2" aria-label="Variante">
-            <div className="mv-box2__head"><h2 className="mv-h2">Variantele</h2><p className="mv-sub">{plural(count, "aleasă", "alese")}</p></div>
+        <div className="bt-col">
+          <section className="bt-card" aria-label="Variante">
+            <CardHead icon={Layers} title="Variante de generat" aside={<span className="bt-pill">{plural(count, "aleasă", "alese")}</span>} />
             <div className="mv-picks">
               {GENERATED_TYPES.map((type) => (
                 <label key={type} className="mv-pick">
@@ -159,8 +161,8 @@ export function UploadScreen() {
               </label>
             </div>
           </section>
-          <section className="mv-box2" aria-label="Clipuri">
-            <div className="mv-box2__head"><h2 className="mv-h2">Clipurile 9:16</h2><p className="mv-sub">Câte unul pe variantă</p></div>
+          <section className="bt-card" aria-label="Clipuri">
+            <CardHead icon={Clapperboard} title="Clipuri 9:16" aside={<span className="bt-pill">Câte unul pe variantă</span>} />
             <Switch label="Generează clipuri pentru variante" checked={clips} onChange={setClips} />
             {clips && (
               <>
@@ -173,18 +175,23 @@ export function UploadScreen() {
           </section>
         </div>
       </div>
-      <ol className="mv-pipe" aria-label="Ce urmează">
-        <li>Separare piste (BS-RoFormer)</li><li>Variantele alese</li><li>Mastering la −14 LUFS</li><li>Clipuri UGC 9:16</li><li>Link de aprobare către artist</li>
-      </ol>
-      <section className="mv-generate" aria-label="Generează">
-        <p role="status">
-          {busy ?? (master ? `${plural(count, "variantă", "variante")}${clips ? ` și ${plural(count, "clip", "clipuri")}` : ""}` : "Alege masterul ca să continui")}
-          <span>{master ? "Vezi progresul live pe pagina piesei" : "Durează câteva minute, în funcție de piesă"}</span>
-        </p>
-        <div className="mv-row">
-          <ButtonLink variant="ghost" href="/piese">Anulează încărcarea</ButtonLink>
-          <Button type="submit" variant="primary" icon={WandSparkles} busy={busy !== null} disabled={!ready}>Generează variantele</Button>
+      <Hero className="bt-hero--generate" label="Generează">
+        <Sculpture trackId={master?.file.name ?? "trk_noapte"} />
+        <div>
+          <h2 className="bt-hero__title" role="status">{busy ?? (master ? `${plural(count, "variantă", "variante")}${clips ? ` și ${plural(count, "clip", "clipuri")}` : ""}` : "Alege masterul")}</h2>
+          <p className="bt-hero__tag">{master ? "Vezi progresul live pe pagina piesei." : "Generarea durează câteva minute, în funcție de piesă."}</p>
         </div>
+        <div className="mv-row">
+          <Button type="submit" variant="primary" icon={WandSparkles} busy={busy !== null} disabled={!ready}>Generează variantele</Button>
+          <ButtonLink variant="ghost" href="/piese">Anulează încărcarea</ButtonLink>
+        </div>
+      </Hero>
+      <section className="bt-card" aria-label="Ce urmează">
+        <CardHead icon={Route} title="După ce apeși Generează" />
+        <ol className="mv-pipe">
+          <li>Separare piste (BS-RoFormer)</li><li>Variantele alese</li><li>Mastering la −14 LUFS</li><li>Clipuri UGC 9:16</li><li>Link de aprobare către artist</li>
+        </ol>
+        <p className="mv-secure"><Icon as={LockKeyhole} /><span><b>Masterul rămâne al tău.</b> E criptat cu ML-KEM-768 + X25519 înainte de salvare, iar fiecare aprobare e semnată cu ML-DSA-65.</span></p>
       </section>
     </form>
   );
