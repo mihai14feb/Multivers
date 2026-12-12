@@ -17,8 +17,8 @@ interface TrackData {
   jobs: Job[];
   approval: Approval | undefined;
   requestApproval: () => Promise<Approval>;
-  /** Toate variantele gata sunt aprobate de artist. */
-  allApproved: boolean;
+  /** Artistul a răspuns la toate variantele și a aprobat cel puțin una. Cele respinse nu intră în pachet. */
+  releasable: boolean;
   refresh: () => Promise<void>;
   setClips: (clips: Clip[]) => void;
 }
@@ -54,7 +54,7 @@ export function TrackProvider({ id, children }: { id: string; children: ReactNod
     return {
       track: track.data, variants: official, clips: clips.data, jobs, approval, requestApproval: request, refresh, setClips,
       radarCount: radar.data?.filter((r) => r.status === "new").length ?? 0,
-      allApproved: official.length > 0 && official.every((v) => stageOf(v) === "approved"),
+      releasable: official.some((v) => stageOf(v) === "approved") && official.every((v) => ["approved", "rejected"].includes(stageOf(v))),
     };
   }, [track.data, variants.data, clips.data, radar.data, jobs, approval, request, refresh, setClips]);
 

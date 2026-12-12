@@ -67,7 +67,7 @@ test("linkul expirat nu mai primește răspuns", () => {
 });
 
 test("pachetul se exportă doar cu toate aprobările", () => {
-  expect(() => mock.exportRelease(db, "trk_noapte", NOW)).toThrow(/nu sunt aprobate/);
+  expect(() => mock.exportRelease(db, "trk_noapte", NOW)).toThrow(/răspunsul artistului/);
   mock.advance(db, NOW + 600_000);
   const { token } = mock.requestApproval(db, "trk_noapte", NOW + 600_000);
   mock.submitApproval(db, token, answer(token, "approved"), NOW + 600_000);
@@ -140,4 +140,24 @@ test("ISRC-ul adăugat după încărcare ajunge la variante și deblochează pac
   expect(mock.getRelease(db, id).items[0]).toMatchObject({ isrc: "RO-B34-26-00101", title_at_distributor: "Titlu nou (Sped Up)" });
   expect(() => mock.updateTrack(db, id, { isrc: "greșit" }, NOW)).toThrow(/isrc/);
   expect(() => mock.updateTrack(db, id, { title: null }, NOW)).toThrow(/nu pot rămâne goale/);
+});
+
+test("variantele respinse ies din pachet, iar cele aprobate pot pleca", () => {
+  const { id } = mock.createTrack(db, { title: "Test", artist: "Artist", isrc: "RO-B34-26-00200", released_on: null, fileName: "a.wav", duration_sec: 200 }, NOW);
+  mock.startVariants(db, id, { types: ["sped_up", "bass_boost"], generate_clips: false, hook_langs: ["ro"] }, NOW);
+  const later = NOW + 600_000;
+  mock.advance(db, later);
+  const answer = (decisions: ("approved" | "rejected")[]) => {
+    const { token, items } = mock.requestApproval(db, id, later);
+    mock.submitApproval(db, token, { decisions: decisions.map((decision, i) => ({ variant_id: items[i]!.variant_id, decision })) as ApprovalSubmit["decisions"] }, later);
+  };
+  answer(["approved"]);
+  expect(() => mock.exportRelease(db, id, later)).toThrow(/1 variantă așteaptă/);
+  answer(["approved", "rejected"]);
+  const release = mock.getRelease(db, id);
+  expect(release.items.map((i) => i.approval)).toEqual(["approved"]);
+  expect(release.checklist.find((c) => c.key === "approval")).toMatchObject({ done: true, detail: "1 / 1 · 1 respinsă, în afara pachetului" });
+  expect(mock.exportRelease(db, id, later).kind).toBe("release_export");
+  answer(["rejected", "rejected"]);
+  expect(() => mock.exportRelease(db, id, later)).toThrow(/a respins toate variantele/);
 });

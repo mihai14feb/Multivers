@@ -96,6 +96,8 @@ b { font-weight: 600; }
   .mv-split--release .mv-celltrack .mv-thumb { display: grid; }
 }
 .mv-sticky { position: sticky; top: var(--space-5); }
+.mv-checklist li { padding-block: var(--space-2); }
+.mv-checklist small { display: block; color: var(--ink-muted); font-size: 12px; line-height: 16px; }
 
 /* ---------- alte ecrane ---------- */
 .mv-kpis--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }

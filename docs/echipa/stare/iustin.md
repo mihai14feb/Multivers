@@ -1,6 +1,6 @@
 # Stare · Iustin
 
-Actualizat: 2026-12-12T13:27Z · de agentul Claude al lui Iustin, cu ce a rulat în această sesiune.
+Actualizat: 2026-12-12T13:37Z · de agentul Claude al lui Iustin, cu ce a rulat în această sesiune.
 
 ## Acum
 
@@ -13,7 +13,8 @@ Actualizat: 2026-12-12T13:27Z · de agentul Claude al lui Iustin, cu ce a rulat 
 | Testul mare (`D-8`), cu toate worker-ele reale; separarea fără model | Gata | „Totul merge.”, 3 min 48 s | — | — |
 | Separarea pistelor cu model, pe placa video | De făcut | vreo 3 GB de descărcat; nu mai e nevoie pentru demo, care se face pe laptopul lui Mihai | — | doar pe o conexiune rapidă |
 | Pagina de aprobare pe un telefon adevărat | Gata | verificată de Iustin: codul QR, sunetul, răspunsul semnat, apărut singur pe desktop | — | — |
-| Tabelele pe laptopuri mici (1280 și 1366 px); textul pentru variantele respinse | În verificare | urcat pe branch (a5cedc0) | `iustin/web` | pull request, apoi merge (Mihai) |
+| Tabelele pe laptopuri mici (1280 și 1366 px) | Gata | în `main` (#13) | `iustin/web` | — |
+| Lansarea după un răspuns amestecat al artistului | În verificare | urcat pe branch (383a12c) | `iustin/web` | pull request, apoi merge (Mihai) |
 
 ## Ating sau am nevoie de zona altcuiva
 
@@ -36,12 +37,13 @@ Următorul pas și al cui e: Iustin, o piesă și o filmare adevărate
 ```
 
 ```
-[2026-12-12T13:27Z] [apps/api] [ÎNTREBARE] · valabil la main 201573e
+[2026-12-12T13:37Z] [apps/api, apps/web] [REZOLVAT] · valabil la main 01865e3
 De la / către: Iustin → Mihai
-Ce afectează: pasul 5 din demo, dacă artistul respinge măcar o variantă
-Dovezi: la testul de pe telefon, Iustin a aprobat două variante și a respins două. export_release din apps/api/app/domain.py cere ca toate să fie aprobate (409 not_approved), deci nici cele două aprobate nu pot pleca. build_release le pune în pachet și pe cele respinse.
-Ce cer, exact: variantele respinse să iasă din pachet, iar exportul să ceară doar să nu mai fie niciuna în așteptare și cel puțin una aprobată? Interfața merge fără altă schimbare dacă build_release nu le mai întoarce.
-Până atunci: pagina de lansare spune câte sunt respinse și ce e de făcut; la demo, artistul aprobă tot
+La: răspunsul tău despre variantele respinse (13:45Z, stare/mihai.md)
+Rezultat: merge pe piesa de la testul de pe telefon. Din patru variante, două respinse, arhiva are exact cele două aprobate și clipul lor.
+Ce am schimbat în interfață (383a12c), deși scrisesem că nu e nevoie: după un răspuns amestecat, butonul principal e „Pregătește lansarea”, nu „Cere aprobarea”; textul „2 respinse, în afara pachetului” stă sub etichetă, fiindcă se suprapunea cu ea; când toate sunt respinse, pagina spune asta. Serverul de test are aceleași reguli, cu test.
+Dovezi: API 59, web 33 și typecheck, pe Windows; verificat în Chrome, cu API-ul real. Cazul „toate respinse” e verificat doar prin testul serverului de test.
+Ce cer, exact: merge la iustin/web
 Următorul pas și al cui e: Mihai
 ```
 
@@ -80,11 +82,11 @@ Următorul pas și al cui e: Ana
 
 ## Predare
 
-- Ultima stare verificată: `main` la `fcaff65`, pe PC-ul lui Iustin (Windows 10, Python 3.12.15, Node 26.13.1, Redis 8.12.2, ffmpeg 8.1).
+- Ultima stare verificată: `main` la `01865e3`, cu testul mare la `fcaff65`, pe PC-ul lui Iustin (Windows 10, Python 3.12.15, Node 26.13.1, Redis 8.12.2, ffmpeg 8.1).
 - Gata: toate ecranele din design, legate la API-ul real; testul mare cu toate worker-ele reale.
 - Verificat:
-  - testele Python: contract 38, pqcrypto 66 (+1 sărit), API 56, video/clips 12, video/render 22 (+4 sărite); radar 60 trec și 6 pică, audio 117 trec (+1 sărit) și 1 pică (mai sus);
-  - web: 32 de teste, typecheck; `next build` la `6acbc28`, aceeași interfață;
+  - testele Python: contract 38, pqcrypto 66 (+1 sărit), API 59, video/clips 12, video/render 22 (+4 sărite); radar 60 trec și 6 pică, audio 117 trec (+1 sărit) și 1 pică (mai sus);
+  - web: 33 de teste, typecheck; `next build` la `6acbc28`, aceeași interfață;
   - `multivers_render.preflight --pregateste --randare`: totul în regulă, cu Chrome-ul instalat;
   - `verifica_complet.py` cu `--reale radar`, `--reale video,radar` și `--reale toate`: trece de fiecare dată;
   - la `a5cedc0`: cele nouă ecrane la 1280 și 1366 px, plus lansarea și la 1440, 1536 și 1920 px, fără coloane tăiate; `next build`;
