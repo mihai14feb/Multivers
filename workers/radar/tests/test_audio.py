@@ -159,3 +159,22 @@ def test_pragul_dupa_sunet():
     assert rejected_by_audio(0.0) and rejected_by_audio(49.9) and not rejected_by_audio(50.0)
     assert confirmed_by_audio(50.0) and not confirmed_by_audio(49.9)
     assert not rejected_by_audio(None) and not confirmed_by_audio(None)  # neascultat: decid metadatele
+
+
+def test_yt_dlp_primeste_node_cand_nu_are_deno(monkeypatch):
+    """Fără motor JavaScript, YouTube răspunde 403 (văzut pe laptopul de demo, care are Node, nu Deno)."""
+    from multivers_radar import audio as a
+
+    tools = {"node": "/usr/bin/node"}
+    monkeypatch.setattr(a.shutil, "which", lambda name: tools.get(name))
+    monkeypatch.setattr(a.importlib.util, "find_spec", lambda name: None if name == "yt_dlp_ejs" else object())
+    assert a.js_args() == ["--js-runtimes", "node", "--remote-components", "ejs:github"]
+    assert a.ytdlp_cmd()[-4:] == ["--js-runtimes", "node", "--remote-components", "ejs:github"]
+
+    monkeypatch.setattr(a.importlib.util, "find_spec", lambda name: object())
+    assert a.js_args() == ["--js-runtimes", "node"]
+    tools["deno"] = "/usr/bin/deno"
+    assert a.js_args() == []
+    tools.clear()
+    assert a.js_args() == []
+

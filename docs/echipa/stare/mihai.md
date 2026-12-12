@@ -1,6 +1,6 @@
 # Stare · Mihai
 
-Actualizat: 2026-12-12T14:45Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
+Actualizat: 2026-12-12T14:55Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
 
 ## Acum
 
@@ -20,6 +20,18 @@ Lucrez direct pe `main`, nu pe `mihai/api` și `mihai/audio` cum scrie în [miha
 - Nu am atins codul nimănui. Merge-urile au fost fără conflicte.
 
 ## Întrebări și blocaje deschise
+
+```
+[2026-12-12T14:55Z] [workers/radar] [REZOLVAT] · valabil la main după acest commit
+De la / către: Mihai → Ana
+Ce afectează: descărcarea pentru confirmarea după sunet
+Dovezi: pe Dell (Windows, yt-dlp 2026.12.6, Node 26, fără Deno), descărcarea videoclipului oficial „Rampampam”:
+„No supported JavaScript runtime could be found… HTTP Error 403: Forbidden”. Radarul ar fi primit același 403 la fiecare
+video, fără să spună nimic.
+Ce am schimbat: audio.js_args() îi dă lui yt-dlp „--js-runtimes node” când nu e Deno și „--remote-components ejs:github”
+când lipsește pachetul yt-dlp-ejs; ytdlp_cmd() le adaugă singur. Un test nou; radar 84; README actualizat.
+Următorul pas: Mihai reîncearcă pe Dell
+```
 
 ```
 [2026-12-12T14:45Z] [workers/radar] [REZOLVAT] · valabil la main după acest commit
