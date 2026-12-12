@@ -92,7 +92,9 @@ def test_vocea_lui_a_rămâne_iar_fundalul_se_schimbă():
 def test_mashup_ul_se_termină_lin_când_piesa_b_e_mai_scurtă():
     vocals, own, other = sine(1500, 20, 0.1), sine(220, 20), sine(880, 12)
     out = mashup.vocals_over(vocals, own, other, bpm=120, transition_bars=2)
-    assert 11 * SR < out.shape[1] <= 12 * SR
+    # B are 12 s; alinierea taie din începutul lui cel mult o măsură (2 s la 120 BPM). Pe un sinus fără bătăi,
+    # tăietura poate cădea oriunde în măsură (pe Windows a ieșit alta decât pe Linux)
+    assert 10 * SR <= out.shape[1] <= 12 * SR
     assert np.abs(out[:, -50:]).max() < 0.01
 
 

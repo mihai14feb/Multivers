@@ -144,8 +144,11 @@ elseif (-not $npmOk) {
     if (-not $npmOk) { $npm.Linii | Select-Object -Last 5 | ForEach-Object { "    $_" }; Atentie "npm ci a eșuat. Clipurile rămân pe worker-ul simulat; rulează scriptul din nou mai târziu." }
 }
 if ($npmOk) {
-    $cod = LaVedere { & $py -m multivers_render.preflight --pregateste --randare }
-    if ($cod -eq 0) {
+    $pf = Extern { & $py -m multivers_render.preflight --pregateste --randare }
+    $pf.Linii | ForEach-Object { "    $_" }
+    # contează randarea de probă. „Coada video” se plânge și de worker-ul simulat pornit de acest script sau de
+    # înregistrări rămase în Redis de la worker-e oprite; la repornirea de mai jos rămâne un singur worker video
+    if ($pf.Linii -match "OK\s+Randarea") {
         $videoReal = $true
         Ok "Worker-ul video poate randa pe acest calculator."
         PornesteWorkere $audioReal $true "simplu"
