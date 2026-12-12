@@ -46,7 +46,8 @@ export function GoldmineScreen() {
                       </div>
                     </td>
                     <td className="mv-num">{formatCompact(g.unofficial_views)}</td>
-                    <td className="mv-num">{formatSigned(Math.round(g.trend_pct), "%")}</td>
+                    {/* fără istoric de scanări, API-ul dă 0: nu arătăm un trend pe care nu-l știm */}
+                    <td className="mv-num">{g.trend_pct ? formatSigned(Math.round(g.trend_pct), "%") : "—"}</td>
                     <td className="mv-nowrap">{VARIANT_LABEL[g.top_variant]}</td>
                     <td className={`mv-num${g.official_variants === 0 ? " is-gold" : ""}`}>{g.official_variants} / 6</td>
                   </tr>

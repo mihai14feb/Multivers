@@ -20,6 +20,14 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 
 ## Intrări
 
+### 2026-12-12T18:30Z · demo, api, web · Mihai
+- Pe laptopul de demo rămân doar piesele reale („Rampampam”): `scripts/doar_piese_reale.py` scoate piesele demo din
+  bază (cu copie înainte). Mina de aur, ecranul Acasă și calendarul arată deci doar date reale.
+- Mina de aur se calculează din radar (vizualizările reale de pe YouTube, pe tipuri de variante) când nu sunt date demo
+  salvate; așa era deja în API. Trendul nu are istoric: API-ul dă 0, interfața arată „—”.
+- Titlul mare de pe Acasă: rezervă mai mare la calculul fontului (0,82 em pe literă).
+- Iustin: Mashup-ul cere două piese, deci cu o singură piesă reală pagina e goală.
+
 ### 2026-12-12T17:50Z · scripts, web · Mihai
 - Interfața nouă „bento” a lui Iustin e în `main` (#22, conține #20). `/` deschide ecranul Acasă, nu mai trimite la `/piese`.
 - API-ul pornește cu `--timeout-keep-alive 75` (`porneste.ps1`, `reporneste-api.ps1`), la cererea lui Iustin: cu cele 5 s
