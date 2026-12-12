@@ -68,5 +68,8 @@ docker compose -f infra/docker-compose.yml up
 | api (FastAPI) | 8000 |
 | PostgreSQL | 5432 |
 | Redis | 6379 |
-| MinIO | 9000, consola 9001 |
 | Caddy (HTTPS) | 443 |
+
+Fișierele (audio, video) stau pe disc, în `data/obiecte`, prin `multivers_contracts.storage`. MinIO nu mai are binare open-source, deci nu-l folosim.
+
+Pe Windows, fără Docker: dublu-click pe `scripts/windows/porneste.cmd`. Instalează Redis și Python și pornește API-ul.

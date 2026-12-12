@@ -54,7 +54,7 @@ Lucrezi în repo-ul Multivers. Citește AGENTS.md, docs/echipa/README.md, docs/e
 
 **Prompt de început:**
 ```
-Lucrezi în repo-ul Multivers. Citește AGENTS.md, docs/echipa/README.md, docs/echipa/andrei.md și workers/video/render/README.md. Ești agentul Claude al lui Andrei și scrii doar în workers/video/render. Fă worker-ul RQ pentru coada „video”: primește un clip după contractul din packages/contracts, rulează randarea Remotion, urcă rezultatul în MinIO la tracks/{track_id}/clips/{clip_id}.mp4 și scrie progresul în Redis (job:{job_id}).
+Lucrezi în repo-ul Multivers. Citește AGENTS.md, docs/echipa/README.md, docs/echipa/andrei.md și workers/video/render/README.md. Ești agentul Claude al lui Andrei și scrii doar în workers/video/render. Fă worker-ul RQ pentru coada „video”: primește un clip după contractul din packages/contracts, rulează randarea Remotion, salvează rezultatul cu put_bytes din multivers_contracts.storage la tracks/{track_id}/clips/{clip_id}.mp4 și scrie progresul în Redis (job:{job_id}).
 ```
 
 ### GPT: tăierea clipurilor
@@ -77,5 +77,5 @@ Lucrezi în repo-ul Multivers. Citește AGENTS.md, docs/echipa/README.md, docs/e
 
 ## Primești și trimiți
 
-- **Primești de la Mihai:** varianta audio din MinIO și câmpurile `hook_text`, `caption_cta`, `template_style`.
-- **Trimiți:** MP4-ul și miniatura în MinIO, starea clipului după contract. Iustin le afișează în ecranul Clipuri.
+- **Primești de la Mihai:** varianta audio din stocare (`get_bytes`) și câmpurile `hook_text`, `caption_cta`, `template_style`.
+- **Trimiți:** MP4-ul și miniatura în stocare (`put_bytes`), starea clipului după contract. Iustin le afișează în ecranul Clipuri.

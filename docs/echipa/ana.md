@@ -49,7 +49,8 @@ Lucrezi în repo-ul Multivers. Citește AGENTS.md, docs/echipa/README.md, docs/e
    - manifestul pachetului de lansare.
 3. **`keys.py`:** generarea și încărcarea cheilor (calea din `MULTIVERS_MASTER_KEY_PATH`).
 4. **Testele:** și cazurile care trebuie să eșueze, adică o cheie greșită, un fișier modificat sau o semnătură modificată.
-5. **`infra/docker-compose.yml`:** web, api, worker-ele (audio, video, radar), postgres, redis, minio.
+5. **`infra/docker-compose.yml`:** web, api, worker-ele (audio, video, radar), postgres, redis.
+   - Fără MinIO: nu mai are binare și imagini open-source. Fișierele stau în `data/obiecte`, montat ca volum comun în api și în worker-e (`MULTIVERS_STORAGE=local`, `MULTIVERS_STORAGE_DIR=/app/data/obiecte`).
    - Totul rulează **local**, pe un singur calculator. Interfața se deschide în browser la `http://localhost:3000`.
    - Fără deploy, tunel sau domeniu.
    - Interfața ascultă pe `0.0.0.0:3000`. Așa, un telefon din același Wi-Fi deschide pagina de aprobare la adresa laptopului din rețea, de exemplu `http://192.168.x.x:3000/aprobare/...`.
@@ -82,6 +83,6 @@ Lucrezi în repo-ul Multivers. Citește AGENTS.md, docs/echipa/README.md, docs/e
 1. **Până sâmbătă seara, pentru demo:**
    - radarul întoarce videourile salvate pentru „Noapte pe A2”;
    - `encrypt`/`decrypt` și `sign`/`verify` merg și au teste;
-   - `docker compose up` pornește postgres, redis și minio, local.
+   - `docker compose up` pornește postgres și redis, local, cu `data/obiecte` montat în api și worker-e.
 2. Mina de aur; apoi Caddy cu HTTPS post-cuantic, dacă rămâne timp.
 3. **Duminică dimineața:** Mihai verifică totul cu Mythos. Repari ce găsește.

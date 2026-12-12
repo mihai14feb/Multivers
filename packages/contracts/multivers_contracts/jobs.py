@@ -6,7 +6,7 @@ Fiecare funcție de worker are semnătura:
 
 `payload` e JSON-ul modelului de payload de mai jos (VariantJob, ClipJob…). Worker-ul
 nu citește baza de date: are în payload tot ce îi trebuie, citește și scrie fișiere
-în MinIO după cheile din contract și raportează cu `report()`. La final trimite
+în stocare (`multivers_contracts.storage`) după cheile din contract și raportează cu `report()`. La final trimite
 rezultatul (entitatea actualizată), pe care API-ul îl salvează.
 """
 
@@ -50,7 +50,7 @@ class VariantJob(Model):
 
     track: Track
     variant: Variant
-    stems: dict[str, str] = Field(description="„vocals” și „instrumental” → cheile MinIO")
+    stems: dict[str, str] = Field(description="„vocals” și „instrumental” → cheile de stocare")
 
 
 class ClipJob(Model):
@@ -135,7 +135,7 @@ def report(
     """Scrie progresul în Redis (hash job:{id}) și îl anunță pe canalul jobs:{id}.
 
     Pasul și eroarea sunt texte în română, pentru interfață: „Separare piste”,
-    „Fișierul master lipsește din MinIO.”
+    „Fișierul master lipsește din stocare.”
     """
     event = JobEvent(job_id=job_id, status=JobStatus(status), step=step, progress=max(0, min(100, int(progress))), error=error)
     fields = {"status": event.status, "progress": event.progress, "step": step or "", "error": error or ""}

@@ -1,8 +1,8 @@
-"""Fișierele din MinIO, prin helperul comun din contract (criptare post-cuantică inclusă)."""
+"""Fișierele (pe disc sau într-un server S3), prin helperul comun din contract, cu criptare post-cuantică."""
 
 import logging
 
-from multivers_contracts.storage import get_bytes, put_bytes
+from multivers_contracts.storage import get_bytes, make_client, put_bytes
 
 log = logging.getLogger("multivers.files")
 
@@ -15,8 +15,8 @@ class Files:
         try:
             if not self.client.bucket_exists(self.bucket):
                 self.client.make_bucket(self.bucket)
-        except Exception as exc:  # MinIO pornit mai târziu: API-ul merge mai departe
-            log.warning("MinIO nu răspunde (%s). Încărcările vor eșua până pornește.", exc)
+        except Exception as exc:  # serverul S3 pornit mai târziu: API-ul merge mai departe
+            log.warning("Stocarea nu răspunde (%s). Încărcările vor eșua până pornește.", exc)
 
     def put(self, key: str, data: bytes, content_type: str = "application/octet-stream") -> None:
         put_bytes(self.client, self.bucket, key, data, content_type)
@@ -33,7 +33,7 @@ class Files:
 
 
 class MemoryFiles:
-    """Pentru teste și pentru rulare fără MinIO."""
+    """Pentru teste."""
 
     def __init__(self):
         self.objects: dict[str, tuple[bytes, str]] = {}
@@ -54,8 +54,8 @@ class MemoryFiles:
 
 
 def make_files(settings) -> Files:
-    from minio import Minio
-
-    client = Minio(settings.minio_endpoint, access_key=settings.minio_access_key,
-                   secret_key=settings.minio_secret_key, secure=settings.minio_secure)
+    client = make_client(backend=settings.multivers_storage, directory=settings.multivers_storage_dir,
+                         endpoint=settings.minio_endpoint, access_key=settings.minio_access_key,
+                         secret_key=settings.minio_secret_key, secure=settings.minio_secure)
+    log.info("Stocare: %s", getattr(client, "root", settings.minio_endpoint))
     return Files(client, settings.minio_bucket)

@@ -11,6 +11,9 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./data/multivers.db"
     redis_url: str = "redis://localhost:6379/0"
 
+    # stocarea fișierelor: „local” (pe disc, implicit) sau „s3” (server compatibil S3)
+    multivers_storage: str = "local"
+    multivers_storage_dir: str = "data/obiecte"  # relativ la rădăcina repo-ului
     minio_endpoint: str = "localhost:9000"
     minio_access_key: str = "multivers"
     minio_secret_key: str = "multivers-secret"
