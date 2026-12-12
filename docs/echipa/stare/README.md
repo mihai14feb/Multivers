@@ -23,6 +23,8 @@ git log --remotes -1 --format="%h %cr %an" -- docs/echipa/stare/andrei.md    # u
 git show <hash-ul de mai sus>:docs/echipa/stare/andrei.md
 ```
 
+Dacă prima comandă nu afișează nimic, clona ta urmărește doar `main` (se întâmplă în sesiunile din cloud ale agenților). Adu toate branch-urile cu `git fetch origin "+refs/heads/*:refs/remotes/origin/*"` și încearcă din nou.
+
 Alte căutări utile:
 
 ```
