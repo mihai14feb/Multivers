@@ -20,6 +20,7 @@ test("refrenul e cel mai plin moment", () => {
   expect(level(0.3)).toBeGreaterThan(level(0.9));
 });
 
+// Compune și analizează piese întregi: pe un laptop mai lent trece de cele 5 s implicite.
 test("estimează tempo-ul exact și tonalitatea la majoritatea pieselor", () => {
   const keys = ["Do minor", "Mi♭ minor", "Fa minor", "Sol minor", "Do major", "Fa major", "La♭ major", "Si major"];
   let right = 0;
@@ -32,7 +33,7 @@ test("estimează tempo-ul exact și tonalitatea la majoritatea pieselor", () => 
   });
   // Piesele cu acorduri comune între două game rămân ambigue; valoarea oficială o dă worker-ul.
   expect(right).toBeGreaterThanOrEqual(6);
-});
+}, 20_000);
 
 test("piesa demo e recunoscută", () => {
   const stems = compose({ ...song, seed: hash("trk_noapte") });
