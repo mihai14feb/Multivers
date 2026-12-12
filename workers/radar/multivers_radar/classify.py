@@ -22,9 +22,9 @@ SYSTEM = """Primești o piesă (titlu și artist) și o listă de videouri YouTu
 - slowed_reverb: încetinită și/sau cu reverb;
 - bass_boost: cu bas amplificat;
 - acapella: doar vocea;
-- karaoke: instrumental sau cu versuri de cântat;
+- karaoke: instrumental, fără vocea principală („instrumental”, „karaoke”, „minus”, „backing track”);
 - mashup: amestecată cu altă piesă;
-- original: piesa neschimbată, reurcată de altcineva (de exemplu un video cu versuri);
+- original: piesa neschimbată, cu vocea ei, reurcată de altcineva. Un video cu versuri pe ecran („lyrics”, „versuri”, „letra”, „traducere”, „tradução”, „текст”) e tot original, nu karaoke;
 - altceva: orice altceva. În special:
   * altă piesă cu titlu asemănător, a altui artist (titlul videoului numește alt artist și nu pe al nostru);
   * un remix, bootleg sau edit făcut de alt producător („(X Remix)”), fără alt cuvânt de variantă: e altă înregistrare, de multe ori lansată oficial;
@@ -68,7 +68,7 @@ def to_type(label: str) -> VariantType | None:
     return None if label == OTHER else VariantType(label)
 
 
-MEMO_VERSION = "v2"  # se schimbă odată cu SYSTEM: răspunsurile ținute minte cu regulile vechi nu mai sunt bune
+MEMO_VERSION = "v3"  # se schimbă odată cu SYSTEM: răspunsurile ținute minte cu regulile vechi nu mai sunt bune
 
 
 def prompt(song: str, videos: Sequence[tuple[str, str]], offset: int, artist: str = "") -> str:
