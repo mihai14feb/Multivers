@@ -20,6 +20,41 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 
 ## Intrări
 
+### 2026-12-12T18:05Z · api, contract, web · Mihai
+- La cererea lui Andrei (stare/andrei.md, Pixabay): API-ul păstrează din rezultatul clipului și `source_file` și
+  `license` (`WORKER_FIELDS["clip"]`). Worker-ul le trimite doar la filmarea de rezervă, deci autorul filmării ajunge
+  în fișa clipului (C-VIDEO-2). Un câmp lăsat gol de worker nu șterge ce era.
+- `.env.example`: `PIXABAY_API_KEY=` în locul lui `PEXELS_API_KEY` (Pexels nu mai dă chei noi).
+- Contract: doar descrierea lui `ClipLicense.provider` („artist”, „pixabay” sau „pexels” pentru datele vechi);
+  `VideoSource.pexels` rămâne numele pentru „filmare de stoc”, ca să nu se schimbe forma datelor înainte de demo.
+- Interfața (zona lui Iustin): „Filmare de stoc (Pixabay)” în editorul de clip, iar sub el autorul „de pe Pixabay”;
+  pe „Încarcă o piesă”, textul despre stoc pomenește de Pixabay.
+
+### 2026-12-12T17:45Z · web, demo · Mihai
+- Piesă nouă fără variante: pe „Încarcă o piesă”, dacă nu bifezi nicio variantă, butonul devine „Adaugă piesa și
+  scanează”. Încarcă masterul și duce la Radar (prima scanare o pornește API-ul la încărcare, ca la orice piesă);
+  variantele se pot genera mai târziu.
+  E în zona lui Iustin (`apps/web/components/upload/upload-screen.tsx`), la cererea lui Mihai, pentru demo.
+- În `main`: `iustin/o-singura-piesa` (Neoficiale din videourile radarului; Lansări pomenește de ISRC) și #21
+  (`andrei/render`, browserul Remotion). Pe laptopul de demo browserul e în `.remotion` din rădăcină, deci worker-ul
+  pornește `node` de acolo, ca înainte.
+- Laptopul de demo: „Rampampam” are ISRC de test `RO-A12-21-00001` (variantele: `-00002` … `-00006`). Codul real
+  nu l-am găsit într-o sursă sigură; la demo se spune că e de test.
+- Interfața de pe laptop (`.tools`, în afara repo-ului): Next 16 păstrează paginile randate în
+  `.next/server/route-cache` și un server nou le refolosește, deci după o actualizare Acasă arăta versiunea veche.
+  `.tools\opreste-interfata.ps1` oprește serverele vechi și mută cache-ul deoparte; îl folosesc `interfata.cmd` și
+  `porneste-interfata.cmd` (repornire fără dezarhivare).
+
+### 2026-12-12 · Video: rezerva de filmări vine de pe Pixabay, nu de pe Pexels
+
+- **Ce s-a schimbat:** clipul fără filmarea artistului (`clip.source` = `pexels`) primește o filmare gratuită de pe Pixabay, aleasă după varianta (de exemplu „night city rain” pentru slowed + reverb), cu autorul și pagina sursei. Filmările descărcate rămân în `data/stoc` și se refolosesc fără internet. `preflight` are rândul „Rezerva Pixabay”.
+- **De ce:** pe pexels.com/api scrie „New API key issuance is currently paused”: Pexels nu mai dă chei noi. Pixabay dă cheia imediat, cu cont gratuit.
+- **Pe cine afectează:** cine pregătește `.env` pe laptopul de demo; API-ul și contractul (Mihai); textul „Stoc Pexels” din interfață (Iustin).
+- **Ce ai de făcut:** pune `PIXABAY_API_KEY=...` în `.env` pe laptop (cheia: cont pe pixabay.com, apoi pixabay.com/api/docs). Restul e în cererile din [stare/andrei.md](stare/andrei.md).
+- **Cum a fost verificat:** teste cu răspunsuri simulate după documentația Pixabay (`workers/video/clips/tests/test_stock.py`, `workers/video/render/tests`); din cloud, pixabay.com nu e accesibil. Neverificat pe Pixabay real.
+- **Unde e:** `workers/video/clips/multivers_clips/stock.py`, `workers/video/render`; urcat pe branch (`andrei/render`, pull requestul nr. 21).
+- **Cum se întoarce:** fără `PIXABAY_API_KEY` și cu `data/stoc` gol, clipurile fără filmare ies pe fundalul simplu, ca înainte.
+
 ### 2026-12-12T18:30Z · demo, api, web · Mihai
 - Pe laptopul de demo rămân doar piesele reale („Rampampam”): `scripts/doar_piese_reale.py` scoate piesele demo din
   bază (cu copie înainte). Mina de aur, ecranul Acasă și calendarul arată deci doar date reale.
@@ -45,6 +80,16 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
   `uv pip install -e workers/radar` din nou.
 - Pentru pitch: se poate spune „confirmat după amprenta audio”, cu cifrele de mai sus. Ce nu e confirmat nu e
   neapărat altă piesă: poate fi neascultat încă sau cu efecte grele.
+
+### 2026-12-12 · Video: browserul Remotion e căutat în proiectul Remotion
+
+- **Ce s-a schimbat:** worker-ul video pornește `node` din `workers/video/remotion`, nu din folderul din care a fost pornit worker-ul. Browserul Remotion stă astfel în `workers/video/remotion/node_modules/.remotion` și vine odată cu `node_modules` când acesta e copiat de pe stick. Un browser descărcat mai demult în `.remotion` din rădăcina repo-ului e folosit în continuare. `preflight` are un rând nou, „Browserul Remotion”, care spune unde l-a găsit.
+- **De ce:** Remotion își caută browserul pornind de la folderul curent: în `node_modules/.remotion` al primului folder cu `package.json`, altfel în `.remotion` din folderul curent. Pe stick, `1-pregateste-acasa.ps1` rulează din `remotion\` (care are `package.json`), deci browserul ajunge în `remotion\node_modules\.remotion`. Pe laptop, worker-ul pornea din rădăcina repo-ului și îl căuta în `.remotion` din rădăcină: nu l-ar fi găsit și ar fi încercat să-l descarce.
+- **Pe cine afectează:** cine instalează de pe stick (`scripts/windows/stick`) și cine pornește worker-ul video.
+- **Ce ai de făcut:** `git pull` pe laptopul de demo înainte de `2-instaleaza-pe-laptop.cmd`. Copierea separată a lui `remotion\.remotion` nu mai e necesară, dar nu strică.
+- **Cum a fost verificat:** `getDownloadsCacheDir` din `@remotion/renderer` 4.0.549, citit și rulat din ambele foldere (Linux); 26 de teste în `workers/video/render`; o randare reală. Pe Windows: încă nu.
+- **Unde e:** `workers/video/render/multivers_render/remotion.py` (`node_cwd`); urcat pe branch (`andrei/render`).
+- **Cum se întoarce:** `git revert` pe commit.
 
 ### 2026-12-12T15:55Z · api, contract · Mihai
 - Exportul pachetului refuză (409 `not_approved`) cât timp o variantă aprobată are un clip pe care artistul nu l-a văzut:

@@ -44,6 +44,17 @@ def test_clipul_randat_pastreaza_hook_ul_editat(demo):
     assert c.caption_cta == "Text nou, scris de om" and c.start_sec == 42.0 and c.status == "ready"
 
 
+def test_filmarea_de_rezerva_ajunge_in_fisa_clipului(demo):
+    client, ctx, _ = demo
+    clip = ctx.store.list("clip", Clip, track_id="trk_noapte")[0]
+    job = ctx.jobs.create("clip", track_id="trk_noapte", target_id=clip.id, payload=None, defer=True)
+    licenta = {"provider": "pixabay", "author": "Ana Pop", "url": "https://pixabay.com/videos/id-1/"}
+    trimis = clip.model_copy(update={"status": "ready"}).model_dump(mode="json") | {"source_file": "pixabay-1.mp4", "license": licenta}
+    _finish(ctx, job.id, "clip", trimis)
+    c = ctx.store.get("clip", clip.id, Clip)
+    assert c.source_file == "pixabay-1.mp4" and c.license.provider == "pixabay" and c.license.author == "Ana Pop"
+
+
 def test_rescanarea_radar_pastreaza_decizia_omului(demo):
     client, ctx, _ = demo
     video = ctx.store.list("radar", RadarVideo, track_id="trk_noapte")[0]

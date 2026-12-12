@@ -75,6 +75,39 @@ def check_remotion() -> str:
     return f"Remotion instalat în {path}"
 
 
+def check_browser() -> str:
+    """Unde e browserul Remotion. Fără el, prima randare îl descarcă (cere internet)."""
+    custom = os.environ.get("REMOTION_BROWSER_EXECUTABLE")
+    if custom:
+        if not Path(custom).is_file():
+            raise Problem(f"REMOTION_BROWSER_EXECUTABLE arată spre {custom}, care nu există.")
+        return f"Browser ales de tine: {custom}"
+    for folder in remotion.browser_dirs():
+        found = next((p for p in folder.rglob("chrome-headless-shell*") if p.is_file()), None) if folder.is_dir() else None
+        if found is not None:
+            return f"Browserul Remotion e în {folder}"
+    raise Warn("Browserul Remotion nu e descărcat. Îl aduce „--pregateste” (cere internet) sau copierea folderului "
+               "node_modules de pe un calculator pe care a fost descărcat.")
+
+
+def check_stock() -> str:
+    """Rezerva de filmări (Pixabay) pentru clipurile fără filmarea artistului."""
+    from multivers_clips import StockError, query_for
+
+    from .worker import make_stock
+
+    stock = make_stock()
+    local = len(stock.cached())
+    if not stock.key:
+        raise Warn(f"Fără PIXABAY_API_KEY în .env: clipurile fără filmarea artistului folosesc cele {local} filmări "
+                   "descărcate deja sau fundalul simplu. Cheia: cont gratuit pe pixabay.com, apoi pixabay.com/api/docs.")
+    try:
+        hits = stock.search(query_for("slowed_reverb"))
+    except StockError as err:
+        raise Warn(f"{err} Rămân {local} filmări descărcate deja.") from err
+    return f"Pixabay răspunde ({len(hits)} filmări pentru „{query_for('slowed_reverb')}”); {local} descărcate în {stock.dir}"
+
+
 def check_redis() -> str:
     from redis import Redis
 
@@ -149,6 +182,7 @@ def check_render() -> str:
 
 BASE: list[Check] = [
     ("Python", check_python), ("Node.js", check_node), ("ffmpeg", check_ffmpeg), ("Remotion", check_remotion),
+    ("Browserul Remotion", check_browser), ("Rezerva Pixabay", check_stock),
     ("Redis", check_redis), ("Coada video", check_video_workers), ("Stocarea", check_storage),
 ]
 

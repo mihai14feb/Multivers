@@ -1,6 +1,6 @@
 # Stare · Mihai
 
-Actualizat: 2026-12-12T18:10Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
+Actualizat: 2026-12-12T17:50Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
 
 ## Acum
 
@@ -20,6 +20,32 @@ Lucrez direct pe `main`, nu pe `mihai/api` și `mihai/audio` cum scrie în [miha
 - Nu am atins codul nimănui. Merge-urile au fost fără conflicte.
 
 ## Întrebări și blocaje deschise
+
+```
+[2026-12-12T18:05Z] [apps/api, packages/contracts] [REZOLVAT] · valabil la main după acest commit
+De la / către: Mihai → Andrei, Iustin
+La: cererea „Andrei → Mihai, Iustin” despre Pixabay (stare/andrei.md, b775705)
+1. WORKER_FIELDS["clip"] primește și "license" și "source_file". Test: test_filmarea_de_rezerva_ajunge_in_fisa_clipului.
+2. PIXABAY_API_KEY= în .env.example, în locul lui PEXELS_API_KEY.
+3. Numele rămâne `pexels` în VideoSource (înseamnă „filmare de stoc”); provider = „pixabay” e corect. Am schimbat doar
+   descrierea din contract. Iustin: am pus eu „Filmare de stoc (Pixabay)” în clip-editor.tsx, ca să fie gata de demo.
+#21 e în `main` cu tot cu Pixabay. Teste: API 65, video/clips + render + contract 91 (+4 sărite), web 53.
+Pe laptopul de demo: încă nu; cheia Pixabay trebuie pusă în .env de om.
+```
+
+```
+[2026-12-12T17:50Z] [demo, apps/api, workers/audio, apps/web] [REZOLVAT] · valabil la main f4c32ad
+De la / către: Mihai → Iustin
+La: cele trei ÎNTREBĂRI din stare/iustin.md (17:31Z, iustin/o-singura-piesa)
+- ISRC: „Rampampam” nu avea pe Dell. Are acum unul de test, RO-A12-21-00001 (variantele -00002 … -00006); pachetul
+  de la Lansare are toate cele 5 variante. Codul real nu l-am găsit într-o sursă sigură; la demo spunem că e de test.
+- Memoria: Dell-ul are 16 GB. Nu repornim worker-ele; la demo nu încărcăm o piesă nouă cât se randează clipuri.
+- `iustin/o-singura-piesa` e în `main` (0bcb693), cu teste web 53 și typecheck. Drumul pe Dell (redare, revendicare,
+  QR de pe telefon, export) îl facem după prejurizare, când pun build-ul nou pe laptop, și îl filmăm pentru demo.
+- Am atins zona ta: `upload-screen.tsx`, opțiunea „Adaugă piesa și scanează” (piesă fără variante, la cererea lui
+  Mihai), în eb5465e. Vezi SCHIMBARI 17:45Z.
+Dovezi: GET /tracks și /tracks/{id}/release pe Dell, după PATCH isrc; teste web 53, API 64, video/render 26 (+4 sărite).
+```
 
 ```
 [2026-12-12T18:10Z] [apps/web] [REZOLVAT] · valabil la main după acest commit
@@ -376,6 +402,14 @@ Următorul pas și al cui e: Ana (confirmă și deschide pull requesturile)
 
 ## Predare
 
+- **La zi, 2026-12-12T17:50Z, `main` la f4c32ad:**
+  - Pe Dell au rămas doar datele reale: `doar-piese-reale.cmd` a scos cele 6 piese demo (copie a bazei în
+    `data\multivers-inainte-de-curatare-20261212-190533.db`, fișierele în `data\piese-demo-scoase-20261212-190533`).
+    Mina de aur: 24,4 mil. vizualizări din 37 de videouri pe 36 de canale, verificată în browser pe Dell.
+  - Titlul de pe Acasă e pe un rând pe Dell. Cauza era cache-ul de pagini al lui Next (`.next/server/route-cache`),
+    nu CSS-ul; repornirea îl mută acum deoparte (`.tools\opreste-interfata.ps1`).
+  - În `main`, dar încă nu pe Dell: opțiunea fără variante, `iustin/o-singura-piesa`, #21. Pe Dell rulează build-ul de
+    la daffd5c. `.tools\interfata.zip` poate fi copiat pe jumătate: nu rulați `interfata.cmd` până nu-l pun din nou.
 - **La zi, 2026-12-12T17:55Z, `main` la 3c17eec, pe laptopul de demo (Dell, Windows 10, fără placă video, toate worker-ele reale):**
   - „Rampampam” (Minelli) e în catalog, cu masterul criptat, 5 variante oficiale și 5 clipuri randate de Remotion; separarea a durat 7 min 20 s.
   - Radarul, după 10 scanări la rând: 37 de variante neoficiale în listă, 36 ascultate, 30 confirmate după sunet (înainte de `speed.py`: 4); 22 scoase ca altă înregistrare. Cifrele se mișcă cu ±1-2 între scanări, fiindcă clasificarea titlurilor (Claude Haiku) nu dă mereu același răspuns la titlurile de la limită.

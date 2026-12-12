@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Clapperboard, FileAudio, Layers, LockKeyhole, Route, Trash2, Upload, WandSparkles } from "lucide-react";
+import { ChevronDown, Clapperboard, FileAudio, Layers, LockKeyhole, Radar, Route, Trash2, Upload, WandSparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { PageHead } from "@/components/shell/page-head";
@@ -60,7 +60,9 @@ export function UploadScreen() {
   const artistName = artist ?? tracks.data?.[0]?.track.artist ?? "";
   const code = normalizeIsrc(isrc);
   const isrcError = isrc.trim() && !code ? "Forma corectă: RO-A12-26-00417." : null;
-  const ready = master && title.trim() && artistName.trim() && !isrcError && types.length > 0;
+  // Fără variante bifate, piesa doar se adaugă: o vezi în Radar și în Mina de aur.
+  const ready = master && title.trim() && artistName.trim() && !isrcError;
+  const onlyTrack = types.length === 0;
 
   const choose = async (file: File) => {
     picked.current++;
@@ -103,6 +105,11 @@ export function UploadScreen() {
         setBusy("Încărcăm clipurile artistului");
         await api.uploadFootage(id, footage);
         created.current.footageSent = true;
+      }
+      if (onlyTrack) {
+        // API-ul pornește singur prima scanare radar la încărcare; o a doua ar repeta-o.
+        router.push(`/radar?piesa=${id}`);
+        return;
       }
       setBusy("Pornim generarea");
       await api.startVariants(id, {
@@ -178,11 +185,11 @@ export function UploadScreen() {
       <Hero className="bt-hero--generate" label="Generează">
         <Sculpture trackId={master?.file.name ?? "trk_noapte"} />
         <div>
-          <h2 className="bt-hero__title" role="status">{busy ?? (master ? `${plural(count, "variantă", "variante")}${clips ? ` și ${plural(count, "clip", "clipuri")}` : ""}` : "Alege masterul")}</h2>
-          <p className="bt-hero__tag">{master ? "Vezi progresul live pe pagina piesei." : "Generarea durează câteva minute, în funcție de piesă."}</p>
+          <h2 className="bt-hero__title" role="status">{busy ?? (!master ? "Alege masterul" : onlyTrack ? "Doar piesa, fără variante" : `${plural(count, "variantă", "variante")}${clips ? ` și ${plural(count, "clip", "clipuri")}` : ""}`)}</h2>
+          <p className="bt-hero__tag">{!master ? "Generarea durează câteva minute, în funcție de piesă." : onlyTrack ? "O adăugăm, iar radarul o caută singur pe YouTube. Variantele le poți genera mai târziu." : "Vezi progresul live pe pagina piesei."}</p>
         </div>
         <div className="mv-row">
-          <Button type="submit" variant="primary" icon={WandSparkles} busy={busy !== null} disabled={!ready}>Generează variantele</Button>
+          <Button type="submit" variant="primary" icon={onlyTrack ? Radar : WandSparkles} busy={busy !== null} disabled={!ready}>{onlyTrack ? "Adaugă piesa și scanează" : "Generează variantele"}</Button>
           <ButtonLink variant="ghost" href="/piese">Anulează încărcarea</ButtonLink>
         </div>
       </Hero>
@@ -264,7 +271,7 @@ function FootagePicker({ files, onChange }: { files: File[]; onChange: (files: F
       <span className="mv-label">Clipurile artistului<span className="mv-value">opțional</span></span>
       <div className="mv-dropline" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); add([...e.dataTransfer.files]); }}>
         <span className="mv-thumb"><Icon as={Clapperboard} /></span>
-        <div><b>{files.length > 0 ? plural(files.length, "clip ales", "clipuri alese") : "Filmări cu artistul"}</b>{files.length > 0 ? files.map((f) => f.name).join(", ") : "Fără ele, folosim imagini de stoc din Pexels"}</div>
+        <div><b>{files.length > 0 ? plural(files.length, "clip ales", "clipuri alese") : "Filmări cu artistul"}</b>{files.length > 0 ? files.map((f) => f.name).join(", ") : "Fără ele, folosim filmări de stoc de pe Pixabay"}</div>
         {files.length > 0 ? <Button size="sm" icon={Trash2} onClick={() => onChange([])}>Scoate clipurile</Button> : <Button size="sm" onClick={() => input.current?.click()}>Alege clipuri</Button>}
       </div>
       {problem && <span className="mv-help mv-help--error" role="alert">{problem}</span>}
