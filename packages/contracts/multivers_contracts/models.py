@@ -286,6 +286,10 @@ class GoldmineItem(Model):
     channels_count: int = Field(ge=0)
     demand: list[DemandBar]
     content_id_claimed: bool = False
+    # Separat de variante: originalul neschimbat, reurcat de alții (videouri cu versuri), confirmat după sunet.
+    reuploads_count: int = Field(default=0, ge=0, description="Câte reîncărcări ale originalului a confirmat radarul după sunet.")
+    reuploads_views: int = Field(default=0, ge=0, description="Vizualizările acelor reîncărcări. Nu intră în unofficial_views.")
+    candidates_count: int = Field(default=0, ge=0, description="Câte videouri găsite n-au fost ascultate încă. Nu intră în nicio cifră.")
 
 
 # --------------------------------------------------------------------------- lansare

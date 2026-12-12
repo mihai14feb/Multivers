@@ -298,6 +298,18 @@ export interface GoldmineItem {
   channels_count: number;
   demand: DemandBar[];
   content_id_claimed: boolean;
+  /**
+   * Câte reîncărcări ale originalului a confirmat radarul după sunet.
+   */
+  reuploads_count: number;
+  /**
+   * Vizualizările acelor reîncărcări. Nu intră în unofficial_views.
+   */
+  reuploads_views: number;
+  /**
+   * Câte videouri găsite n-au fost ascultate încă. Nu intră în nicio cifră.
+   */
+  candidates_count: number;
 }
 /**
  * Progresul îl scrie worker-ul în Redis: hash job:{id} (status, step, progress, error), canal jobs:{id}.
