@@ -46,15 +46,16 @@ export function ProtectionScreen({ trackId }: { trackId: string | null }) {
       />
       {error && !data ? <ErrorState message={error} onRetry={() => void reload()} /> : !data ? <Skeleton rows={5} /> : (
         <div className="bt-grid">
-          <div className="bt-col" style={place(8)}>
-            <Hero className="bt-hero--radar" label="Clone AI pe scurt">
+            <Hero span={8} className="bt-hero--radar mv-hero--compact" label="Clone AI pe scurt">
               <div>
                 <p className="bt-hero__tag">{data.artist ?? "Artistul"}{data.demo && " · date demo"}</p>
                 <h2 className="bt-hero__title"><Count value={sure.length} format={(n) => plural(n, "clonă AI", "clone AI")} /> ale vocii</h2>
                 <p className="bt-sub"><Count value={atStake(all)} format={(n) => `${formatNumber(n)} €`} /> în joc · <Count value={all.filter((c) => statusOf(c) === "rezolvat").length} /> din {all.length} rezolvate</p>
               </div>
-              {data.signature && <Seal signature={data.signature.signature} size={176} />}
+              {data.signature && <Seal signature={data.signature.signature} size={124} />}
             </Hero>
+            <Catalog report={data} />
+          <div className="bt-col" style={place(8)}>
             <section className="bt-card" aria-label="Clone AI găsite">
               <CardHead icon={Bot} title="Clone AI găsite" aside={<ChipGroup label="Filtrează clonele" options={FILTERS} value={filter} onChange={setFilter} />} />
               {clones.length === 0 ? (
@@ -80,7 +81,6 @@ export function ProtectionScreen({ trackId }: { trackId: string | null }) {
           </div>
           <div className="bt-col" style={place(4)}>
             {selected && <CloneDetail key={selected.youtube_id} clone={selected} report={data} onReport={(r) => { set(r); setChoice(selected.youtube_id); }} />}
-            <Catalog report={data} />
           </div>
           <Samples trackId={current} title={tracks.data?.find((t) => t.track.id === current)?.track.title} check={current ? data.samples[current] : undefined} onReport={set} />
         </div>
@@ -174,7 +174,7 @@ function Catalog({ report }: { report: Protection }) {
   const sig = report.signature;
   const passports = report.passports ?? [];
   return (
-    <section className="bt-card" aria-label="Catalogul semnat">
+    <section className="bt-card mv-catalog" style={place(4)} aria-label="Catalogul semnat">
       <CardHead icon={ShieldCheck} title="Catalog oficial" aside={sig && <Badge tone={sig.verified ? "ok" : "error"}>{sig.verified ? `${sig.algorithm} valid` : "Semnătură invalidă"}</Badge>} />
       {!sig ? <p className="bt-sub">Nesemnat încă.</p> : (
         <>

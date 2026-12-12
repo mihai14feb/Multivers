@@ -47,8 +47,10 @@ export function Side({ tracks }: { tracks: TrackListItem[] | undefined }) {
       setMark(el ? { transform: `translate(${el.offsetLeft}px, ${el.offsetTop}px)`, width: el.offsetWidth, height: el.offsetHeight } : null);
     };
     place();
-    addEventListener("resize", place);
-    return () => removeEventListener("resize", place);
+    const watch = new ResizeObserver(place);
+    if (nav.current) watch.observe(nav.current);
+    nav.current?.querySelectorAll(".bt-nav").forEach((el) => watch.observe(el));
+    return () => watch.disconnect();
   }, [pathname]);
   const unofficial = tracks?.reduce((sum, t) => sum + t.unofficial_count, 0);
   const recent = [...(tracks ?? [])].sort((a, b) => b.track.updated_at.localeCompare(a.track.updated_at)).slice(0, RECENT);
