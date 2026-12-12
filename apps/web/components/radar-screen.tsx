@@ -44,6 +44,8 @@ export function RadarScreen({ trackId }: { trackId: string | null }) {
   const selected = rows.find((v) => v.id === choice) ?? rows[0];
   const open = (data ?? []).filter((v) => v.status === "new");
   const scans = active.filter((j) => j.kind === "radar_scan");
+  // Prima scanare a unei piese noi: încă nu e „0 videouri”, e o căutare în curs.
+  const searching = scans.length > 0 && data?.length === 0;
 
   const act = async (video: RadarVideo, action: RadarAction) => {
     setBusy(true);
@@ -89,16 +91,16 @@ export function RadarScreen({ trackId }: { trackId: string | null }) {
             <Hero trackId={trackId ?? undefined} className="bt-hero--radar" label="Pe scurt">
               <div>
                 <p className="bt-hero__tag">{trackId ? (trackOf(trackId)?.title ?? "Piesa aleasă") : "Tot catalogul"}</p>
-                <h2 className="bt-hero__title"><Count value={open.length} format={(n) => plural(n, "video", "videouri")} /> de verificat</h2>
-                <p className="bt-sub">Au strâns {plural(open.reduce((s, v) => s + v.views, 0), "vizualizare", "vizualizări")}. Punctele din centru se potrivesc cel mai bine cu piesa.</p>
+                <h2 className="bt-hero__title">{searching ? "Căutăm pe YouTube" : open.length === 0 ? "Nimic de verificat" : <><Count value={open.length} format={(n) => plural(n, "video", "videouri")} /> de verificat</>}</h2>
+                <p className="bt-sub">{searching ? "Videourile găsite apar aici singure." : open.length === 0 ? (data.length === 0 ? "Niciun video neoficial găsit până acum." : "Ai hotărât pentru toate videourile găsite.") : `Au strâns ${plural(open.reduce((s, v) => s + v.views, 0), "vizualizare", "vizualizări")}. Punctele din centru se potrivesc cel mai bine cu piesa.`}</p>
               </div>
               <RadarDish videos={rows} selected={selected?.id} scanning={scans.length > 0} onSelect={setChoice} />
             </Hero>
             <section className="bt-card" aria-label="Videouri găsite">
               <CardHead icon={ListVideo} title="Videouri găsite" aside={<ChipGroup label="Filtrează videourile" options={FILTERS} value={filter} onChange={setFilter} />} />
               {rows.length === 0 ? (
-                <EmptyState icon={Radar} title={filter === "new" ? "Nimic de verificat" : "Niciun video aici"}>
-                  {filter === "new" ? "Ai hotărât pentru toate videourile găsite. Cele rezolvate sunt sub „Rezolvate”." : "Scanează o piesă ca să căutăm variante neoficiale."}
+                <EmptyState icon={Radar} title={searching ? "Căutarea e în curs" : data.length > 0 && filter === "new" ? "Totul e rezolvat" : "Niciun video aici"}>
+                  {searching ? "Lista se completează singură când se termină." : data.length === 0 ? "Scanează o piesă ca să căutăm variante neoficiale." : filter === "new" ? "Videourile pentru care ai hotărât sunt sub „Rezolvate”." : "Niciun video nu se potrivește cu filtrul ales."}
                 </EmptyState>
               ) : (
                 <div className="mv-tablewrap">
