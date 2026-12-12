@@ -20,6 +20,13 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 
 ## Intrări
 
+### 2026-12-12T22:00Z · radar · Mihai
+- `data/radar/audio/scoruri.json`: scanarea, ascultătorul și recuperarea scriu acum sub blocarea
+  `scoruri.json.lock` (fișier creat exclusiv, considerat rămas după 30 s), cu fișier temporar unic și reîncercări.
+  Înainte, pe Windows, două procese care scriau deodată au șters scorurile „Rampampam” (refăcute apoi din bucățile
+  descărcate). Cine scrie în fișier altfel decât prin `audio.remember_score` folosește `audio.scores_lock`.
+- În `main`: `scripts/radar/recupereaza.py` (Astra), terminat: publicarea se reia când fișierul e ocupat.
+
 ### 2026-12-12T21:40Z · video, scripts · Mihai
 - În `main`: #31 (Andrei: cadru fix 9:16 ales pe fețe și mișcare, `.plan.json` lângă clip, verificarea fișierului
   randat, culori BT.709 cu reluare pe setarea veche). Verificat în cloud: video/clips 104 (+3 sărite), video/render 40
