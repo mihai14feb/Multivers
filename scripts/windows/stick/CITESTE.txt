@@ -1,0 +1,9 @@
+Multivers: stick pentru laptopul de demo
+
+ACASA (calculator Windows cu internet bun, Python sau uv, Node 22+):
+  1. Dublu-click pe 1-pregateste-acasa.cmd. Durează cât descarcă ~1 GB.
+  2. Așteaptă „GATA” verde. Dacă apare eroare roșie, mai dai o dată dublu-click: reia de unde a rămas.
+  3. Scoate stickul în siguranță.
+
+PE LAPTOPUL DE DEMO:
+  Dublu-click pe 2-instaleaza-pe-laptop.cmd. Copiază tot și pornește worker-ele, fără internet.

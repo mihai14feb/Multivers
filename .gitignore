@@ -44,4 +44,4 @@ dump.rdb
 .remotion/
 
 # folderul pregătit pentru stick (pachete, model, Remotion), pentru instalarea fără internet
-stick/
+/stick/
