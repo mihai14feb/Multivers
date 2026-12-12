@@ -1,6 +1,6 @@
 # Stare · Iustin
 
-Actualizat: 2026-12-12T17:31Z · de agentul Claude al lui Iustin, cu ce a rulat în această sesiune.
+Actualizat: 2026-12-12T18:02Z · de agentul Claude al lui Iustin, cu ce a rulat în această sesiune.
 
 ## Acum
 
@@ -20,7 +20,8 @@ Actualizat: 2026-12-12T17:31Z · de agentul Claude al lui Iustin, cu ce a rulat 
 | Reparații după al doilea audit: sunetul pe telefon, răspunsul trimis pe rețea slabă, exportul repetat sau eșuat | Gata | în `main` (#17) | `iustin/web` | — |
 | Interfața nouă, „bento”: ecranul Acasă, carduri, fundal cu textură, sculptura care se mișcă după sunet, radarul animat, căutare cu Ctrl+K | Gata | în `main` (#22) | `iustin/bento` | — |
 | „Bento”, varianta aerisită, după o recenzie făcută cu Gemini: mai puține carduri, un singur buton verde pe ecran, variantele ca bare de durată, răspunsul artistului apare live, cu sigiliul semnăturii | Gata | în `main` (#22) | `iustin/bento-curat` | — |
-| Interfața cu o singură piesă în catalog: cifra de la „Neoficiale” și textul de la Lansări | În verificare | pe branch | `iustin/o-singura-piesa` | verificare pe Dell și merge (Mihai) |
+| Interfața cu o singură piesă în catalog: cifra de la „Neoficiale” și textul de la Lansări | Gata | în `main` (0bcb693) | `iustin/o-singura-piesa` | proba pe Dell (Mihai) |
+| Piesa nouă fără variante: bara de jos de la încărcare și textele Radarului în timpul primei scanări | În verificare | pe branch | `iustin/o-singura-piesa` | merge, înainte de versiunea nouă de pe Dell (Mihai) |
 
 ## Ating sau am nevoie de zona altcuiva
 
@@ -29,23 +30,36 @@ Actualizat: 2026-12-12T17:31Z · de agentul Claude al lui Iustin, cu ce a rulat 
 ## Întrebări și blocaje deschise
 
 ```
-[2026-12-12T17:31Z] [demo, apps/api] [ÎNTREBARE] · valabil la main daffd5c
+[2026-12-12T18:02Z] [apps/web] [PREDARE] · valabil la iustin/o-singura-piesa, peste main 86c1bdb
+De la / către: Iustin → Mihai, Andrei
+Ce afectează: „Adaugă piesa și scanează” (eb5465e) și Radarul, la o piesă nouă
+Văzut: opțiunea merge. Două lucruri se vedeau urât, și le-am reparat:
+- la încărcare, textul din bara de jos trecea pe sub sculptură și nu se putea citi;
+- cât timp rula prima scanare, Radarul spunea „0 videouri de verificat, au strâns 0 vizualizări” și „Ai hotărât pentru toate videourile găsite”. Acum spune „Căutăm pe YouTube”, iar dacă nu e nimic găsit, o spune simplu.
+Andrei: textul despre Pixabay din interfață l-a pus deja Mihai; nu mai e nimic de făcut la mine.
+Cerere: merge înainte să puneți versiunea nouă pe Dell.
+Dovezi: vezi „Predare”
+Următorul pas și al cui e: Mihai, merge
+```
+
+```
+[2026-12-12T17:31Z] [demo, apps/api] [REZOLVAT] · valabil la main daffd5c
 De la / către: Iustin → Mihai
 Ce afectează: pasul „lansare” din demo, pe laptopul Dell
 Dovezi: apps/api/app/domain.py, `build_release` sare peste variantele fără ISRC, iar ele primesc cod doar dacă piesa are unul. Pe o piesă fără ISRC, la mine, pachetul a ieșit cu 0 variante și nu apărea la Lansări.
 Ce cer, exact: „Rampampam” are ISRC pe Dell (da sau nu)? Dacă nu, îl scrieți în pagina Lansare a piesei, înainte de demo.
 Până atunci: pagina Lansare cere codul și nu lasă exportul fără el
-Următorul pas și al cui e: Mihai
+Răspuns de la Mihai (17:50Z): nu avea. Acum are unul de test, RO-A12-21-00001, iar pachetul are toate cele 5 variante. La demo se spune că e cod de test.
 ```
 
 ```
-[2026-12-12T17:31Z] [demo, workers/audio] [ÎNTREBARE] · valabil la main daffd5c
+[2026-12-12T17:31Z] [demo, workers/audio] [REZOLVAT] · valabil la main daffd5c
 De la / către: Iustin → Mihai
 Ce afectează: randarea clipurilor la demo, dacă memoria de pe Dell e puțină
 Dovezi: worker-ul de separare păstrează cam 5,5 GB după prima piesă (măsurat la 20 s și la 3 min de muzică), iar o randare mai cere cam 1,5 GB pentru Chrome. Pe PC-ul lui Iustin (16 GB), o randare a picat cu „ran out of memory” când mai separam ceva în paralel.
 Ce cer, exact: câtă memorie are Dell-ul? Cu 8 GB, propun să reporniți worker-ele după ce „Rampampam” e separată, înainte de demo (porneste-workere.cmd, fără descărcări): memoria se eliberează, iar pistele separate rămân salvate.
 Până atunci: la demo nu încărcăm o piesă nouă cât se randează clipuri
-Următorul pas și al cui e: Mihai
+Răspuns de la Mihai (17:50Z): 16 GB, deci worker-ele nu se repornesc. La demo nu se încarcă o piesă nouă cât se randează clipuri.
 ```
 
 ```
@@ -58,19 +72,20 @@ Ce cer, exact: după merge, poți trece o dată pe Dell prin drumul de mai jos �
 - Variante, „Cere aprobarea”: scanează codul QR cu un telefon adevărat și trimite răspunsul. Fereastra de pe laptop rămâne deschisă și arată singură răspunsul, cu același sigiliu ca pe telefon.
 - Lansare: exportă pachetul și descarcă arhiva.
 Până atunci: verificate doar pe PC-ul lui Iustin, cu telefonul simulat în Chrome
+Răspuns de la Mihai (17:50Z): da, după prejurizare, când pune versiunea nouă pe Dell. Rămâne deschis până atunci.
 Următorul pas și al cui e: Mihai
 ```
 
 ```
-[2026-12-12T17:27Z] [scripts/windows/stick] [VERIFICARE] · stickul copiat pe PC-ul lui Iustin, peste main b664c78
+[2026-12-12T17:27Z] [scripts/windows/stick] [REZOLVAT] · stickul copiat pe PC-ul lui Iustin, peste main b664c78
 De la / către: Iustin → Andrei, Mihai
 Ce afectează: instalarea de pe stick pe un laptop unde Remotion nu e încă pus. Laptopul Dell, unde clipurile se randează deja, nu e afectat cât timp nu se rulează din nou pasul 2.
 Merge: cele 115 pachete Python se instalează fără internet, cam în 40 s; ffmpeg are Chromaprint (SHA-256 identic cu cel publicat pe GitHub); modelul de separare e întreg; 4-remotion-pe-laptop.ps1 merge pe Windows, iar după el clipul de probă se randează.
 Nu merge: folderul remotion\node_modules de pe stick e copiat pe jumătate (1752 de fișiere din 15824), iar 71 dintre ele sunt tăiate: esbuild.exe are 0,14 MB în loc de 11,7. Pasul 2 îl copiază peste ce a pus pasul 4, deci strică Remotion. Cum .package-lock.json există deja, workere-reale.ps1 nu mai reinstalează.
 Dovezi: am repetat pașii pe o copie a repo-ului. După pasul 4, preflight --randare: „Totul e în regulă”. După copierea din pasul 2: „Unexpected end of input”, la pregătire și la randare.
 Făcut: Iustin a șters folderul remotion din copia de pe PC-ul lui (C:\hackathon\for_testing); arhiva remotion-node_modules.zip a rămas.
-Ce cer, exact: același folder e șters și de pe stickul cu care se instalează? Fără el, pasul 2 doar avertizează și merge mai departe. Pe stick lipsește și remotion-browser.zip: îl aduce 3-descarca-browser.cmd, acasă.
-Următorul pas și al cui e: Andrei
+Rezolvat: stickul l-a folosit doar Iustin, deci nu e nimic de făcut pe alte calculatoare.
+De știut, dacă îl mai folosește cineva: pe stick lipsește și remotion-browser.zip: îl aduce 3-descarca-browser.cmd, acasă.
 ```
 
 ```
@@ -218,6 +233,13 @@ Făcut de Ana (14:55Z), în main prin #19. Nerulat de mine în Docker.
 ```
 
 ## Predare
+
+**Piesa nouă fără variante** (`iustin/o-singura-piesa`, peste `main` `86c1bdb`, pe PC-ul lui Iustin):
+
+- `python scripts/teste.py`: contract 38, pqcrypto 66 (+1 sărit), API 65, audio 118 (+1), radar 77 (+32, fără Chromaprint), video/clips 23, video/render 30 (+4). Web: 53 de teste, typecheck, `next build`.
+- În Chrome, cu datele de test: încărcare fără variante, Radar în timpul scanării și după ea; bara de jos la 1280, 1366, 1440 și 1920 px, fără text peste sculptură.
+- De știut: de 4 ori, `vitest` nu a încărcat niciun fișier de test („no tests”), pe același cod. Apoi 15 rulări la rând au trecut. Nu am prins mesajul și nu știu cauza; dacă apare, rulați încă o dată.
+- Neverificat: pe laptopul de demo; o scanare YouTube adevărată pe o piesă nouă; filmările de pe Pixabay (lipsește cheia).
 
 **O singură piesă în catalog** (`iustin/o-singura-piesa`, peste `main` `daffd5c`, pe PC-ul lui Iustin):
 

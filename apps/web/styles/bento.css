@@ -286,8 +286,10 @@ a.bt-event:hover { transform: translateX(3px); box-shadow: inset 0 0 0 1px var(-
 /* Rămâne la vedere cât derulezi formularul. */
 .bt-hero--generate { position: sticky; bottom: 12px; z-index: 5; }
 .bt-hero--generate .bt-hero__in { display: flex; flex-flow: row wrap; align-items: center; gap: 12px 24px; padding: 16px 20px; }
+/* Textul se oprește înaintea sculpturii, ca să nu treacă pe sub ea. */
 .bt-hero--generate .bt-hero__in > div:nth-of-type(1) { flex: 1 1 300px; }
-.bt-hero--generate .bt-sculpt { left: 36%; top: -58px; width: 200px; }
+.bt-hero--generate .bt-hero__in > div:nth-of-type(1) > * { max-width: min(62%, 400px); }
+.bt-hero--generate .bt-sculpt { left: 41%; top: -48px; width: 180px; }
 .bt-hero--generate .bt-hero__title { font-size: 22px; line-height: 28px; }
 .bt-hero--generate .bt-hero__tag { margin: 0; }
 .bt-page .mv-secure { margin: 0; }
@@ -519,6 +521,7 @@ a.bt-event:hover { transform: translateX(3px); box-shadow: inset 0 0 0 1px var(-
   .bt-page .mv-choice--track .mv-score { min-width: 0; }
   .bt-hero--generate { position: relative; bottom: 0; }
   .bt-hero--generate .bt-sculpt { display: none; }
+  .bt-hero--generate .bt-hero__in > div:nth-of-type(1) > * { max-width: none; }
   .bt-hero--home .bt-hero__tag { max-width: 46%; }
   .bt-heat thead th { font-size: 9px; }
   .bt-heat td { font-size: 9px; white-space: nowrap; }
