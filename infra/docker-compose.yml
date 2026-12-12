@@ -1,0 +1,106 @@
+name: multivers
+
+x-python: &python
+  build:
+    context: ..
+    dockerfile: infra/docker/python.Dockerfile
+  image: multivers-python
+  env_file:
+    - path: ../.env
+      required: false
+  environment: &python-env
+    DATABASE_URL: postgresql+psycopg://multivers:multivers@postgres:5432/multivers
+    REDIS_URL: redis://redis:6379/0
+    MULTIVERS_STORAGE: local
+    MULTIVERS_STORAGE_DIR: /app/data/obiecte
+    MULTIVERS_MASTER_KEY_PATH: /app/data/keys/multivers_master_key
+  volumes:
+    - ../data/obiecte:/app/data/obiecte
+    - ../data/keys:/app/data/keys
+  restart: unless-stopped
+
+x-worker: &worker
+  <<: *python
+  depends_on:
+    redis: { condition: service_healthy }
+    chei: { condition: service_completed_successfully }
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: multivers
+      POSTGRES_PASSWORD: multivers
+      POSTGRES_DB: multivers
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U multivers"]
+      interval: 3s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+    restart: unless-stopped
+
+  chei:
+    <<: *python
+    command: ["python", "-c", "from multivers_pqcrypto import keys; print('Cheia principală:', keys.master_key().key_id)"]
+    restart: "no"
+
+  api:
+    <<: *python
+    working_dir: /app/apps/api
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports: ["0.0.0.0:8000:8000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      chei: { condition: service_completed_successfully }
+
+  worker-gpu:
+    <<: *worker
+    command: ["rq", "worker", "gpu", "--url", "redis://redis:6379/0"]
+    deploy:
+      resources:
+        reservations:
+          devices: [{ driver: nvidia, count: all, capabilities: [gpu] }]
+    profiles: ["gpu"]
+
+  worker-audio:
+    <<: *worker
+    command: ["rq", "worker", "audio", "gpu", "--url", "redis://redis:6379/0"]
+
+  worker-video:
+    <<: *worker
+    command: ["rq", "worker", "video", "--url", "redis://redis:6379/0"]
+
+  worker-radar:
+    <<: *worker
+    command: ["rq", "worker", "radar", "--url", "redis://redis:6379/0"]
+
+  worker-demo:
+    <<: *worker
+    command: ["python", "/app/scripts/worker_demo.py"]
+    profiles: ["demo"]
+
+  web:
+    build:
+      context: ..
+      dockerfile: infra/docker/web.Dockerfile
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+    ports: ["0.0.0.0:3000:3000"]
+    depends_on: [api]
+    restart: unless-stopped
+    profiles: ["web"]
+
+volumes:
+  postgres:
