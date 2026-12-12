@@ -23,7 +23,7 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 ### 2026-12-12T18:40Z · radar, web · pagina „Protecție”: clone AI și sample-uri · Ana
 - **Ce s-a schimbat:** radarul scrie `data/radar/protectie.json` (clone AI ale vocii, catalogul semnat ML-DSA-65, sample-uri găsite în master). Interfața îl citește prin `apps/web/app/protectie-raport/route.ts` și îl arată la `/protectie`; fără fișier, arată `workers/radar/fixtures/protectie/raport.json` (date demo).
 - **De ce:** demo-ul Hackstage: deepfake-uri cu vocea artistului și sample-uri nelicențiate înainte de lansare.
-- **Pe cine afectează:** Iustin (pagină și rută noi în `apps/web`, meniul „Protecție”), Mihai (formă de date în afara contractului).
+- **Pe cine afectează:** `apps/web` (pagină și rută noi, intrarea „Protecție” în meniu), Mihai (formă de date în afara contractului).
 - **Ce ai de făcut:** nimic pentru demo. Dacă rămâne după demo, Mihai mută forma raportului în contract și un endpoint în API.
 - **Cum a fost verificat:** `workers/radar/tests/test_{clone,mostre,protectie}.py`, `apps/web/lib/protection.test.ts`, capturi pe `/protectie`.
 - **Cum se întoarce:** se scot pagina, ruta și intrarea din meniu; radarul nu depinde de ele.
