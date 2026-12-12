@@ -29,6 +29,14 @@ Enqueue = Callable[[JobKind, str, dict, list[str]], None]
 
 RESULT_MODELS = {"track": Track, "variant": Variant, "clip": Clip, "release": Release, "radar": RadarVideo}
 
+# câmpurile pe care le scrie worker-ul; restul rămân cum sunt în baza de date
+WORKER_FIELDS: dict[str, set[str]] = {
+    "track": {"bpm", "key", "duration_sec"},
+    "variant": {"status", "audio_key", "bpm", "lufs", "duration_sec"},
+    "clip": {"status", "start_sec", "video_key", "thumb_key"},
+    "release": {"package_key"},
+}
+
 
 def new_id(prefix: str) -> str:
     return f"{prefix}_{secrets.token_hex(6)}"
@@ -101,10 +109,24 @@ class Jobs:
     # ----------------------------------------------------------------------- interne
 
     def _apply(self, result: JobResult) -> None:
+        """Salvează rezultatul. Peste o entitate existentă, ia de la worker doar câmpurile pe care le calculează el.
+
+        Worker-ul primește entitatea când intră în coadă. Între timp, utilizatorul sau alt job o poate schimba:
+        separarea nu trebuie să șteargă tempo-ul găsit de analiză, iar un clip randat nu trebuie să șteargă
+        hook-ul editat între timp.
+        """
         model = RESULT_MODELS[result.kind]
         items = result.data if isinstance(result.data, list) else [result.data]
+        fields = WORKER_FIELDS.get(result.kind)
         for item in items:
             obj = model.model_validate(item)
+            existing = self.store.get(result.kind, obj.id, model)
+            if existing is not None:
+                if fields is not None:
+                    sent = obj.model_dump(include=fields, exclude_none=result.kind == "track")
+                    obj = existing.model_copy(update=sent)
+                elif result.kind == "radar":  # ce a decis omul (revendicat, partener) rămâne
+                    obj = obj.model_copy(update={"status": existing.status})
             self.store.put(result.kind, obj)
 
     def _update_target(self, job: Job) -> None:

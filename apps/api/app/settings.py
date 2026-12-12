@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=(".env", "../../.env"), extra="ignore")
 
     database_url: str = "sqlite:///./data/multivers.db"
-    redis_url: str = "redis://localhost:6379/0"
+    redis_url: str = "redis://127.0.0.1:6379/0"
 
     # stocarea fișierelor: „local” (pe disc, implicit) sau „s3” (server compatibil S3)
     multivers_storage: str = "local"
