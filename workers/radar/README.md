@@ -111,20 +111,6 @@ Reurcările: același tip, durată la ±2 s și titlu normalizat aproape identic
 - **Rezultatele salvate** (`fixtures/{track_id}.json`, liste de `RadarVideo`): worker-ul le întoarce când `YOUTUBE_API_KEY` lipsește, iar dacă YouTube cade sau cota e terminată, trece pe ele. Pentru demo: lași `YOUTUBE_API_KEY` gol și radarul întoarce videourile salvate pentru „Noapte pe A2” (`trk_noapte`), fără niciun apel YouTube. Dacă piesa e încărcată din nou și are alt id, rezultatele se caută după titlul normalizat (fără diacritice, litere mici) și primesc id-ul piesei noi.
 - **Id-ul** unui `RadarVideo` e `rdr_` + 16 caractere hex din `sha256(track_id:youtube_id)`: același video găsit de două piese dă două rânduri, iar o scanare nouă a aceleiași piese îl regăsește.
 
-## Protecție: clone AI și sample-uri (`clone.py`, `mostre.py`, `protectie.py`)
-
-- `clone.py`: videouri care poartă numele artistului, dar nu sunt în catalogul lui: marcaje AI (Suno, RVC, „voice model”…), „piesă nouă/leak”, sunet străin de orice master (Chromaprint), canal neoficial. Scor 0–100: de la 70 „clonă AI probabilă”, 40–69 „de verificat”. Înregistrarea reală (sunet ≥ 40 %) și canalul artistului nu apar. Nu e o analiză a timbrului vocii.
-- `mostre.py`: amprenta masterului, în ferestre de 5 s, față de o bibliotecă de amprente (`data/radar/mostre/*.json`); fragmentele de cel puțin 4 s cu potrivire ≥ 55 % ies cu locul din piesă, locul din original și licența. Nu prinde fragmentele cu altă înălțime sau alt tempo.
-- `protectie.py`: semnează catalogul oficial cu cheia label-ului (ML-DSA-65, `multivers_pqcrypto`), verifică pașapoartele din `data/lansari` și scrie raportul în `data/radar/protectie.json`, citit de pagina „Protecție” din interfață. Fără raport, interfața arată `fixtures/protectie/raport.json` (date demo).
-
-```
-python -m multivers_radar.protectie demo                       # raportul demo, fără rețea
-python -m multivers_radar.protectie clone                      # cu YOUTUBE_API_KEY: 3 căutări (300 de unități), altfel fixtures
-python -m multivers_radar.protectie mostra piesa.mp3 --titlu "…" --artist "…" [--licentiat]
-python -m multivers_radar.protectie piesa trk_… [master.wav]   # fără fișier, masterul din stocare, prin API
-python -m multivers_radar.protectie licenta trk_… mst_… --de label|artist   # licența semnată ML-DSA-65 (și butoanele din pagină)
-```
-
 ## Biblioteci
 
 - `yt-dlp`: descarcă doar 30 s din videourile de confirmat; e singurul instrument întreținut care mai merge cu YouTube. YouTube cere un motor JavaScript: dacă nu e Deno, radarul îi dă lui yt-dlp Node (`--js-runtimes node`), iar scripturile EJS le ia din `yt-dlp-ejs` sau, fără el, de pe GitHub (`--remote-components ejs:github`). Fără ele, YouTube răspunde 403.
