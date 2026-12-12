@@ -1,6 +1,9 @@
 ﻿# Multivers pe Windows: instalează și pornește worker-ele reale (video, radar, audio).
 # Worker-ul audio alege singur placa video sau procesorul; dacă nu se instalează, cozile lui rămân la cel simulat.
 # Pornire: dublu-click pe scripts\windows\workere-reale.cmd, după porneste.cmd.
+# Cu -Roti <folder>, pachetele Python se iau doar din acel folder, fără internet (vezi instaleaza-de-pe-stick.cmd).
+param([string]$Roti = "")
+
 
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
@@ -110,7 +113,9 @@ $pachete = @("-e", "packages/contracts")
 foreach ($d in "packages/pqcrypto", "workers/radar", "workers/video/clips", "workers/video/render", "workers/audio") {
     if (Test-Path (Join-Path $Root "$d\pyproject.toml")) { $pachete += @("-e", $d) }
 }
-$cod = LaVedere { uv pip install --python $py @pachete }
+$uvSursa = @()
+if ($Roti) { $uvSursa = @("--no-index", "--find-links", $Roti); Ok "Fără internet: pachetele vin din $Roti" }
+$cod = LaVedere { uv pip install --python $py @uvSursa @pachete }
 if ($cod -ne 0) {
     Atentie "Instalarea pachetelor Python a eșuat (de obicei rețeaua). Rulează din nou scriptul: ce s-a descărcat nu se mai descarcă."
     Stop-Transcript | Out-Null
@@ -155,8 +160,9 @@ if ($audioReal) {
     }
     # cât se instalează, audio trece pe worker-ul simulat: pachetele încărcate de un worker pornit nu se pot înlocui pe Windows
     PornesteWorkere $false $videoReal ""
-    $cod = LaVedere { uv pip install --python $py --torch-backend auto -e "workers/audio[sep]" }
-    if ($cod -ne 0) {
+    if ($Roti) { $cod = LaVedere { uv pip install --python $py @uvSursa -e "workers/audio[sep]" } }
+    else { $cod = LaVedere { uv pip install --python $py --torch-backend auto -e "workers/audio[sep]" } }
+    if ($cod -ne 0 -and -not $Roti) {
         Atentie "Instalarea cu alegerea automată a PyTorch a eșuat. Încerc varianta simplă (PyTorch pentru procesor)."
         $cod = LaVedere { uv pip install --python $py -e "workers/audio[sep]" }
     }
