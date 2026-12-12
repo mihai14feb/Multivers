@@ -2,6 +2,7 @@ from fastapi import Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from multivers_contracts import ApiError
+from pydantic import ValidationError
 
 
 class ApiProblem(Exception):
@@ -25,4 +26,11 @@ def install(app) -> None:
         first = exc.errors()[0] if exc.errors() else {}
         field = ".".join(str(p) for p in first.get("loc", [])[1:]) or "cerere"
         msg = f"Câmpul „{field}” nu e valid: {first.get('msg', 'valoare greșită')}. Corectează-l și trimite din nou."
+        return JSONResponse(ApiError(error="invalid", message=msg).model_dump(), status_code=422)
+
+    @app.exception_handler(ValidationError)
+    async def _invalid_model(_: Request, exc: ValidationError):
+        first = exc.errors()[0] if exc.errors() else {}
+        field = ".".join(str(p) for p in first.get("loc", [])) or "cerere"
+        msg = f"Câmpul „{field}” nu e valid. Corectează-l și trimite din nou."
         return JSONResponse(ApiError(error="invalid", message=msg).model_dump(), status_code=422)

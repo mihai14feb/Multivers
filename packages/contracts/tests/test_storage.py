@@ -75,3 +75,8 @@ def test_make_client_local_implicit(tmp_path, monkeypatch):
 def test_make_client_refuza_tip_necunoscut():
     with pytest.raises(ValueError):
         make_client(backend="ftp")
+
+
+def test_repo_root_din_afara_repo_ului(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)  # un worker pornit din alt folder găsește tot rădăcina repo-ului
+    assert (repo_root() / "AGENTS.md").is_file()

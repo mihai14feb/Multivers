@@ -111,49 +111,80 @@ async def job_events(job_id: str, request: Request, ctx: Ctx = Depends(get_ctx))
 # --------------------------------------------------------------------------- fișiere
 
 
-async def _file(ctx: Ctx, key: str | None, media_type: str, missing: str) -> Response:
+def byte_range(header: str | None, size: int) -> tuple[int, int] | None:
+    """„bytes=a-b”, „bytes=a-” sau „bytes=-n” → (start, end) inclusiv.
+
+    None: fără interval sau antet de neînțeles (se trimite tot fișierul). ValueError: interval în afara fișierului.
+    """
+    unit, _, spec = (header or "").strip().partition("=")
+    first, dash, last = spec.strip().partition("-")
+    well_formed = (unit.lower() == "bytes" and dash and (first.isdigit() or last.isdigit())
+                   and all(part == "" or part.isdigit() for part in (first, last)))
+    if not well_formed:
+        return None
+    if first == "":  # ultimii n octeți
+        if int(last) == 0 or size == 0:
+            raise ValueError(header)
+        return max(0, size - int(last)), size - 1
+    start, end = int(first), int(last) if last else size - 1
+    if start >= size or end < start:
+        raise ValueError(header)
+    return start, min(end, size - 1)
+
+
+async def _file(ctx: Ctx, request: Request, key: str | None, media_type: str, missing: str) -> Response:
+    """Trimite fișierul, întreg sau pe bucăți (Range): playerele audio și video, mai ales pe iPhone, cer bucăți."""
     if not key:
         raise ApiProblem(404, "not_ready", missing)
     try:
         data = await run_in_threadpool(ctx.files.get, key)
     except Exception:
-        raise ApiProblem(404, "not_ready", missing)
-    return Response(content=data, media_type=media_type, headers={"Cache-Control": "private, max-age=60"})
+        raise ApiProblem(404, "not_ready", missing) from None
+    headers = {"Cache-Control": "private, max-age=60", "Accept-Ranges": "bytes"}
+    try:
+        rng = byte_range(request.headers.get("range"), len(data))
+    except ValueError:
+        return Response(status_code=416, headers={**headers, "Content-Range": f"bytes */{len(data)}"})
+    if rng is None:
+        return Response(content=data, media_type=media_type, headers=headers)
+    start, end = rng
+    headers["Content-Range"] = f"bytes {start}-{end}/{len(data)}"
+    return Response(content=data[start:end + 1], status_code=206, media_type=media_type, headers=headers)
 
 
 @router.get("/tracks/{track_id}/master")
-async def master_audio(track_id: str, ctx: Ctx = Depends(get_ctx)):
+async def master_audio(track_id: str, request: Request, ctx: Ctx = Depends(get_ctx)):
     track = domain.get_track(ctx, track_id)
     media = "audio/flac" if track.master_key.endswith(".flac") else "audio/wav"
-    return await _file(ctx, track.master_key, media, "Masterul nu e în stocare. Încarcă-l din nou.")
+    return await _file(ctx, request, track.master_key, media, "Masterul nu e în stocare. Încarcă-l din nou.")
 
 
 @router.get("/variants/{variant_id}/audio")
-async def variant_audio(variant_id: str, ctx: Ctx = Depends(get_ctx)):
+async def variant_audio(variant_id: str, request: Request, ctx: Ctx = Depends(get_ctx)):
     v = domain.get_variant(ctx, variant_id)
     key = v.audio_key if v.status == ProcessStatus.ready else None
-    return await _file(ctx, key, "audio/wav", "Varianta nu e gata încă. Așteaptă să se termine randarea.")
+    return await _file(ctx, request, key, "audio/wav", "Varianta nu e gata încă. Așteaptă să se termine randarea.")
 
 
 @router.get("/clips/{clip_id}/video")
-async def clip_video(clip_id: str, ctx: Ctx = Depends(get_ctx)):
+async def clip_video(clip_id: str, request: Request, ctx: Ctx = Depends(get_ctx)):
     c = domain.get_clip(ctx, clip_id)
     key = c.video_key if c.status == ProcessStatus.ready else None
-    return await _file(ctx, key, "video/mp4", "Clipul nu e gata încă. Așteaptă să se termine randarea.")
+    return await _file(ctx, request, key, "video/mp4", "Clipul nu e gata încă. Așteaptă să se termine randarea.")
 
 
 @router.get("/clips/{clip_id}/thumb")
-async def clip_thumb(clip_id: str, ctx: Ctx = Depends(get_ctx)):
+async def clip_thumb(clip_id: str, request: Request, ctx: Ctx = Depends(get_ctx)):
     c = domain.get_clip(ctx, clip_id)
     key = c.thumb_key if c.status == ProcessStatus.ready else None
-    return await _file(ctx, key, "image/jpeg", "Miniatura nu e gata încă.")
+    return await _file(ctx, request, key, "image/jpeg", "Miniatura nu e gata încă.")
 
 
 @router.get("/tracks/{track_id}/release/download")
-async def release_download(track_id: str, ctx: Ctx = Depends(get_ctx)):
+async def release_download(track_id: str, request: Request, ctx: Ctx = Depends(get_ctx)):
     domain.get_track(ctx, track_id)
     stored = ctx.store.get("release", f"rel_{track_id.removeprefix('trk_')}", Release)
-    resp = await _file(ctx, stored.package_key if stored else None, "application/zip",
+    resp = await _file(ctx, request, stored.package_key if stored else None, "application/zip",
                        "Pachetul nu e gata. Apasă întâi „Descarcă pachetul” și așteaptă exportul.")
     resp.headers["Content-Disposition"] = f'attachment; filename="{track_id}-pachet.zip"'
     return resp

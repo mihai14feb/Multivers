@@ -32,7 +32,6 @@ from multivers_contracts import (  # noqa: E402
     TrackListItem,
     Variant,
     VariantBrief,
-    VariantParams,
 )
 
 OUT = ROOT / "mocks"

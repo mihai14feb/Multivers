@@ -85,3 +85,148 @@ def test_exportul_fara_isrc_spune_de_ce(empty):
     ctx.store.put("variant", v.model_copy(update={"status": "ready"}))
     r = client.post(f"/tracks/{tid}/release/export")
     assert r.status_code == 409 and r.json()["error"] == "missing_isrc"
+
+
+# --------------------------------------------------------------------------- fișiere pe bucăți (Range)
+
+
+def test_byte_range():
+    import pytest
+    from app.routers.items import byte_range
+
+    assert byte_range(None, 100) is None
+    assert byte_range("bytes=0-", 100) == (0, 99)
+    assert byte_range("bytes=0-1", 100) == (0, 1)
+    assert byte_range("bytes=10-500", 100) == (10, 99)
+    assert byte_range("bytes=-20", 100) == (80, 99)
+    assert byte_range("bytes=-500", 100) == (0, 99)
+    assert byte_range("bytes=0-1, 5-9", 100) is None  # mai multe intervale: trimitem tot
+    assert byte_range("items=0-1", 100) is None
+    assert byte_range("bytes=abc", 100) is None
+    for bad in ("bytes=100-", "bytes=50-10", "bytes=-0"):
+        with pytest.raises(ValueError):
+            byte_range(bad, 100)
+
+
+def test_masterul_se_descarca_si_pe_bucati(empty):
+    client, _, _ = empty
+    track = upload(client)
+    url = f"/tracks/{track['id']}/master"
+    full = client.get(url)
+    assert full.status_code == 200 and full.headers["accept-ranges"] == "bytes" and len(full.content) == 68
+    part = client.get(url, headers={"Range": "bytes=4-9"})
+    assert part.status_code == 206 and part.content == full.content[4:10]
+    assert part.headers["content-range"] == "bytes 4-9/68"
+    assert client.get(url, headers={"Range": "bytes=0-"}).status_code == 206
+    out = client.get(url, headers={"Range": "bytes=999-"})
+    assert out.status_code == 416 and out.headers["content-range"] == "bytes */68"
+
+
+# --------------------------------------------------------------------------- intrări greșite
+
+
+def test_isrc_gresit_da_mesaj_nu_eroare_de_server(empty):
+    client, _, _ = empty
+    r = client.post("/tracks", data={"title": "A", "artist": "B", "isrc": "abc"}, files={"master": ("m.wav", b"RIFF" + b"\x00" * 64, "audio/wav")})
+    assert r.status_code == 422 and "ISRC" in r.json()["message"]
+
+
+def test_isrc_cu_litere_mici_e_acceptat(empty):
+    client, _, _ = empty
+    r = client.post("/tracks", data={"title": "A", "artist": "B", "isrc": " ro-a12-26-00900 "},
+                    files={"master": ("m.wav", b"RIFF" + b"\x00" * 64, "audio/wav")})
+    assert r.status_code == 201 and r.json()["isrc"] == "RO-A12-26-00900"
+
+
+# --------------------------------------------------------------------------- job-uri: reporniri și dependențe
+
+
+def test_job_pierdut_la_repornirea_redis_e_marcat_esuat(empty):
+    from multivers_contracts import Variant, job_key
+
+    client, ctx, _ = empty
+    track = upload(client)
+    job = client.post(f"/tracks/{track['id']}/variants", json={"types": ["sped_up"], "generate_clips": False}).json()[0]
+    ctx.redis.delete(job_key(job["id"]))  # Redis repornit, fără date
+    j = client.get(f"/jobs/{job['id']}").json()
+    assert j["status"] == "failed" and "Redis" in j["error"]
+    assert ctx.store.get("variant", job["target_id"], Variant).status == "failed"
+
+
+def test_jobul_demo_supravietuieste_repornirii_redis(demo):
+    from multivers_contracts import job_key
+
+    from app.seed import restore_demo_job
+
+    client, ctx, _ = demo
+    job = next(j for j in client.get("/tracks/trk_noapte/jobs").json() if j["status"] == "running")
+    ctx.redis.flushall()
+    restore_demo_job(ctx)
+    assert ctx.redis.exists(job_key(job["id"]))
+    assert client.get(f"/jobs/{job['id']}").json()["status"] == "running"
+
+
+def test_rezultatul_trimis_cat_api_ul_era_oprit_se_aplica_la_pornire(empty):
+    from multivers_contracts import Variant, VariantJob
+
+    client, ctx, rec = empty
+    track = upload(client)
+    job = client.post(f"/tracks/{track['id']}/variants", json={"types": ["sped_up"], "generate_clips": False}).json()[0]
+    variant = VariantJob.model_validate(rec.of("variant")[0]["payload"]).variant
+    report(ctx.redis, job["id"], status="done", progress=100, step="Gata",
+           result=JobResult(kind="variant", data=variant.model_copy(update={"status": "ready", "lufs": -14.0}).model_dump(mode="json")))
+    assert ctx.store.get("variant", variant.id, Variant).status == "queued"  # nimeni n-a ascultat
+    assert ctx.jobs.sync_unfinished() >= 1
+    assert ctx.store.get("variant", variant.id, Variant).status == "ready"
+
+
+def test_regenerarea_nu_dubleaza_clipurile_si_pastreaza_textul_editat(empty):
+    client, ctx, rec = empty
+    track = upload(client)
+    client.post(f"/tracks/{track['id']}/variants", json={"types": ["sped_up"], "hook_langs": ["ro"]})
+    clips = ctx.store.list("clip", Clip, track_id=track["id"])
+    assert len(clips) == 1
+    ctx.store.put("clip", clips[0].model_copy(update={"caption_cta": "scris de om"}))
+    rec.calls.clear()
+    jobs = client.post(f"/tracks/{track['id']}/variants", json={"types": ["sped_up"], "hook_langs": ["ro"]}).json()
+    clips = ctx.store.list("clip", Clip, track_id=track["id"])
+    assert len(clips) == 1 and clips[0].caption_cta == "scris de om" and clips[0].status == "queued"
+    variant_job = next(j for j in jobs if j["kind"] == "variant")
+    clip_call = rec.of("clip")[0]
+    assert clip_call["depends_on"] == [variant_job["id"]] and clip_call["payload"]["clip"]["caption_cta"] == "scris de om"
+
+
+def test_clipul_editat_asteapta_jobul_variantei_lui(empty):
+    client, ctx, rec = empty
+    track = upload(client)
+    jobs = client.post(f"/tracks/{track['id']}/variants", json={"types": ["sped_up", "slowed_reverb"], "hook_langs": ["ro"]}).json()
+    clips = {c.variant_id: c for c in ctx.store.list("clip", Clip, track_id=track["id"])}
+    by_target = {j["target_id"]: j["id"] for j in jobs if j["kind"] == "variant"}
+    rec.calls.clear()
+    for variant_id, clip in clips.items():
+        assert client.patch(f"/clips/{clip.id}", json={"caption_cta": "nou"}).status_code == 200
+        assert rec.of("clip")[-1]["depends_on"] == [by_target[variant_id]]
+
+
+def test_separarea_esuata_opreste_variantele_si_clipurile_care_asteptau(empty):
+    from multivers_contracts import Variant
+
+    client, ctx, rec = empty
+    track = upload(client)
+    separate = rec.of("separate")[0]
+    jobs = client.post(f"/tracks/{track['id']}/variants", json={"types": ["sped_up"], "hook_langs": ["ro"]}).json()
+    report(ctx.redis, separate["job_id"], status="failed", progress=0, error="Nu pot citi masterul.")
+    ctx.jobs.sync(separate["job_id"])
+    after = {j["id"]: j for j in client.get(f"/tracks/{track['id']}/jobs").json()}
+    for j in jobs:
+        assert after[j["id"]]["status"] == "failed" and "eșuat" in after[j["id"]]["error"], j["kind"]
+    assert ctx.store.list("variant", Variant, track_id=track["id"])[0].status == "failed"
+    assert ctx.store.list("clip", Clip, track_id=track["id"])[0].status == "failed"
+
+
+def test_cors_pentru_reteaua_locala(empty):
+    client, _, _ = empty
+    ok = client.get("/health", headers={"Origin": "http://192.168.1.20:3000"})
+    assert ok.headers.get("access-control-allow-origin") == "http://192.168.1.20:3000"
+    no = client.get("/health", headers={"Origin": "https://exemplu.ro"})
+    assert "access-control-allow-origin" not in no.headers

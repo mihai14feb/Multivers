@@ -15,6 +15,7 @@ from multivers_contracts import (
     TrackListItem,
     Variant,
     VariantParams,
+    job_key,
     report,
 )
 
@@ -66,6 +67,16 @@ def seed(ctx: Ctx) -> int:
     ctx.store.put("job", job)
     report(ctx.redis, job.id, status=job.status, progress=job.progress, step=job.step)
     return n + 3
+
+
+def restore_demo_job(ctx: Ctx) -> None:
+    """Job-ul demo („karaoke, 64 %”) nu are worker. După o repornire a lui Redis îi rescrie starea, ca să nu pară pierdut."""
+    if not ctx.settings.seed_demo or not MOCKS.exists():
+        return
+    mock = Job.model_validate(_load("job_karaoke.json"))
+    stored = ctx.store.get("job", mock.id, Job)
+    if stored is not None and stored.status == mock.status and not ctx.redis.exists(job_key(mock.id)):
+        report(ctx.redis, mock.id, status=mock.status, progress=mock.progress, step=mock.step)
 
 
 def seed_if_empty(ctx: Ctx) -> bool:
