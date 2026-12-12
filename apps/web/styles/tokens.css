@@ -27,6 +27,10 @@
   --danger: #FF5A4F;
   --danger-soft: color-mix(in srgb, var(--danger) 12%, transparent);
 
+  /* Dovada din Radar: confirmat după sunet. Violetul sculpturii, deschis cât să se citească. */
+  --proof: #A593FF;
+  --proof-soft: color-mix(in srgb, var(--proof) 14%, transparent);
+
   --wave: #4A4A56;
   --hair: inset 0 1px 0 rgba(255, 255, 255, 0.035);
   --veil: rgba(255, 255, 255, 0.055);
