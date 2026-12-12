@@ -51,7 +51,8 @@ export function RadarScreen({ trackId }: { trackId: string | null }) {
   const toast = useToast();
 
   const trackOf = (id: string) => tracks.data?.find((t) => t.track.id === id)?.track;
-  const base = (data ?? []).filter((v) => filter === "all" || (filter === "new") === (v.status === "new")).sort((a, b) => b.views - a.views);
+  const videos = unique(data ?? [], trackOf);
+  const base = videos.filter((v) => filter === "all" || (filter === "new") === (v.status === "new")).sort((a, b) => b.views - a.views);
   const types = Object.entries(base.reduce<Record<string, number>>((m, v) => ({ ...m, [v.variant_type]: (m[v.variant_type] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1]) as [VariantType, number][];
   const all = base.filter((v) => !kind || v.variant_type === kind);
   const live = seen < all.length;
@@ -70,13 +71,13 @@ export function RadarScreen({ trackId }: { trackId: string | null }) {
   useEffect(() => {
     if (!data) return;
     if (!known.current) {
-      known.current = new Set(data.map((v) => v.id));
+      known.current = new Set(videos.map((v) => v.youtube_id));
       return;
     }
-    const found = data.filter((v) => !known.current!.has(v.id)).sort((a, b) => b.views - a.views);
+    const found = videos.filter((v) => !known.current!.has(v.youtube_id)).sort((a, b) => b.views - a.views);
     const first = found[0];
     if (!first) return;
-    found.forEach((v) => known.current!.add(v.id));
+    found.forEach((v) => known.current!.add(v.youtube_id));
     setArrived(found.map((v) => v.id));
     setFilter("new");
     setKind(null);
@@ -84,7 +85,7 @@ export function RadarScreen({ trackId }: { trackId: string | null }) {
     toast({ title: found.length === 1 ? "Video nou găsit" : `${found.length} videouri noi găsite`, text: `${first.channel} · ${first.title}` });
   }, [data, toast]);
   const selected = rows.find((v) => v.id === choice) ?? rows[0];
-  const open = (data ?? []).filter((v) => v.status === "new");
+  const open = videos.filter((v) => v.status === "new");
   const scans = active.filter((j) => j.kind === "radar_scan");
   // Prima scanare a unei piese noi: încă nu e „0 videouri”, e o căutare în curs.
   const scanning = scans.length > 0 || sweep > 0;
@@ -107,11 +108,20 @@ export function RadarScreen({ trackId }: { trackId: string | null }) {
     const ids = trackId ? [trackId] : (tracks.data ?? []).map((t) => t.track.id);
     if (!ids.length) return;
     try {
-      await Promise.all(ids.map((id) => api.scanRadar(id)));
+      const started = await Promise.all(ids.map((id) => api.scanRadar(id)));
       if (trackId) await reloadJobs();
       setSweep(ids.length);
-      [3000, 6000, 8000, 11000].forEach((ms) => setTimeout(() => void reload(), ms));
-      setTimeout(() => setSweep(0), 11500);
+      const pending = new Set(started.map((j) => j.id));
+      const poll = async (tries: number) => {
+        const jobs = (await Promise.all(ids.map((id) => api.jobs(id).catch(() => [])))).flat().filter((j) => pending.has(j.id));
+        const left = jobs.filter((j) => j.status === "queued" || j.status === "running").length;
+        if (left && tries) return void setTimeout(() => void poll(tries - 1), 1500);
+        await reload();
+        setSweep(0);
+        const failed = jobs.filter((j) => j.status === "failed").length;
+        if (failed) toast({ tone: "error", title: "Scanarea nu s-a terminat", text: `${plural(failed, "piesă", "piese")} cu eroare` });
+      };
+      setTimeout(() => void poll(120), 1500);
     } catch (e) {
       toast({ tone: "error", title: "Scanarea nu a pornit", text: (e as Error).message });
     }
@@ -223,11 +233,11 @@ function VideoDetail({ video, track, busy, onAct }: { video: RadarVideo; track: 
       {done ? <p className="mv-sub">Ai hotărât: {STATUS[video.status].toLowerCase()}. Poți schimba oricând decizia.</p> : <p className="mv-sub">Revendicarea trimite încasările videoului către label, iar videoul rămâne online.</p>}
       <div className="mv-stack" style={{ gap: "var(--space-2)" }}>
         <Button variant={done ? "secondary" : "primary"} block icon={BadgeCheck} disabled={busy || video.status === "claimed"} onClick={() => onAct("claim")}>Revendică videoul</Button>
+        {launchable && <Launch video={video} />}
         <div className="mv-card__actions">
           <Button icon={Handshake} disabled={busy || video.status === "partner"} onClick={() => onAct("partner")}>Invită canalul</Button>
           <Button icon={ShieldX} disabled={busy || video.status === "takedown"} onClick={() => onAct("takedown")}>Cere ștergerea</Button>
           <Button variant="ghost" icon={EyeOff} disabled={busy || video.status === "ignored"} onClick={() => onAct("ignore")}>Ignoră videoul</Button>
-          {launchable && <Launch video={video} />}
           {/^https:\/\//.test(video.url) && <a className="mv-btn mv-btn--ghost" href={video.url} target="_blank" rel="noreferrer"><Icon as={ExternalLink} />Vezi pe YouTube</a>}
         </div>
       </div>
@@ -249,7 +259,6 @@ function why(video: RadarVideo, track: Track | undefined): [boolean, string][] {
   return [
     [words.length > 0 && hit === words.length, words.length === 0 ? "Titlul piesei nu e încărcat" : hit === words.length ? "Titlul piesei apare întreg" : `Titlul piesei apare parțial (${hit} din ${words.length} cuvinte)`],
     [Boolean(key), key ? `Varianta e scrisă în titlu: „${key.trim()}”` : "Varianta nu e scrisă în titlu"],
-    [video.match_pct >= 90, video.match_pct >= 90 ? "Durata și descrierea confirmă" : "Durata și descrierea confirmă parțial"],
   ];
 }
 
@@ -259,7 +268,7 @@ function Launch({ video }: { video: RadarVideo }) {
   const [busy, setBusy] = useState(false);
   const variants = useQuery(`variants:${video.track_id}`, () => api.variants(video.track_id));
   const href = `/piese/${video.track_id}/variante`;
-  if (variants.data?.some((v) => v.type === video.variant_type)) return <ButtonLink icon={WandSparkles} href={href}>Deschide varianta oficială</ButtonLink>;
+  if (variants.data?.some((v) => v.type === video.variant_type)) return <ButtonLink block icon={WandSparkles} href={href}>Deschide varianta oficială</ButtonLink>;
   const go = async () => {
     setBusy(true);
     try {
@@ -270,5 +279,18 @@ function Launch({ video }: { video: RadarVideo }) {
       setBusy(false);
     }
   };
-  return <Button icon={WandSparkles} busy={busy} disabled={!variants.data} onClick={() => void go()}>Lansează varianta oficială</Button>;
+  return <Button block icon={WandSparkles} busy={busy} disabled={!variants.data} onClick={() => void go()}>Lansează varianta oficială</Button>;
+}
+
+function unique(videos: RadarVideo[], trackOf: (id: string) => Track | undefined): RadarVideo[] {
+  const fits = (v: RadarVideo) => {
+    const t = trackOf(v.track_id);
+    return t ? norm(v.title).includes(norm(t.title)) : false;
+  };
+  const best = new Map<string, RadarVideo>();
+  for (const v of videos) {
+    const had = best.get(v.youtube_id);
+    if (!had || (fits(v) && !fits(had)) || (fits(v) === fits(had) && v.match_pct > had.match_pct)) best.set(v.youtube_id, v);
+  }
+  return [...best.values()];
 }
