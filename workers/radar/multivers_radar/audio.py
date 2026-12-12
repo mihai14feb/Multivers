@@ -204,6 +204,8 @@ def score_piece(refs: list[tuple[str, Reference]], path: Path, speed: float | No
             heard = Heard.of(m.pct, {"pitch": round(m.pitch, 4), "tempo": round(m.tempo, 4), "ref": name})
         if heard > best or best.ref is None:
             best = heard
+        if best >= AUDIO_MIN_PCT:
+            break  # confirmat: celelalte referințe nu mai au ce schimba, iar o comparație durează câteva secunde
     return best
 
 
