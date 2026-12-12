@@ -68,7 +68,7 @@ export function RadarScreen({ trackId }: { trackId: string | null }) {
   return (
     <>
       <PageHead
-        title="Radar" lead="Variante neoficiale găsite pe YouTube, după titlu, durată și descriere. Tu hotărăști ce facem cu fiecare."
+        title="Radar" lead="Variante neoficiale găsite pe YouTube, după titlu, durată, descriere și, când se poate, sunet. Tu hotărăști ce facem cu fiecare."
         actions={
           <Button icon={RefreshCw} disabled={!trackId || scans.length > 0} busy={scans.length > 0} onClick={() => void scan()}>
             {trackId ? "Scanează YouTube" : "Alege o piesă ca să scanezi"}
