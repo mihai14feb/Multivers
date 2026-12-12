@@ -10,8 +10,9 @@ from pathlib import Path
 
 from multivers_contracts import JobResult, RadarScanJob, RadarVideo, report
 
+from .audio import Target, combine, confirm
 from .classify import Classifier
-from .metadata import estimate_pct, reupload_groups
+from .metadata import estimate_pct, reupload_groups, speed
 from .search import QuotaExceeded, Searcher, YouTubeError
 
 FIXTURES = Path(__file__).parent.parent / "fixtures"
@@ -41,9 +42,7 @@ def saved(track, fixtures: Path = FIXTURES) -> list[RadarVideo] | None:
     for path in sorted(fixtures.glob("*.json")):
         videos = load(path)
         if videos and sum(title in norm(v.title) for v in videos) * 2 >= len(videos):
-            return [
-                v.model_copy(update={"id": radar_id(track.id, v.youtube_id), "track_id": track.id}) for v in videos
-            ]
+            return [v.model_copy(update={"id": radar_id(track.id, v.youtube_id), "track_id": track.id}) for v in videos]
     return None
 
 
@@ -60,6 +59,7 @@ def run(
     searcher: Searcher | None = None,
     classifier: Classifier | None = None,
     now: datetime | None = None,
+    confirm_audio: bool = True,
 ) -> list[RadarVideo]:
     def step(progress: int, text: str) -> None:
         report(redis, job_id, status="running", progress=progress, step=text)
@@ -104,6 +104,12 @@ def run(
     groups = reupload_groups([(c.youtube_id, t, c.title, c.duration_sec) for c, t in kept])
     best = {max(g, key=lambda i: views[i]) for g in groups}
     kept = [(c, t) for c, t in kept if c.youtube_id in best]
+    step(90, "Confirm după sunet")
+    top = sorted(kept, key=lambda ct: pct[ct[0].youtube_id], reverse=True)
+    targets = [Target(c.youtube_id, c.duration_sec, speed(c.duration_sec, track.duration_sec)) for c, _ in top]
+    heard = confirm(targets, track.master_key) if confirm_audio else {}
+    pct = {i: combine(p, heard.get(i)) for i, p in pct.items()}
+    kept = [(c, t) for c, t in kept if pct[c.youtube_id] >= MIN_PCT]
 
     when = now or datetime.now(UTC)
     videos = [
@@ -123,6 +129,8 @@ def run(
         for c, t in kept
     ]
     done = f"Gata: {len(videos)} variante neoficiale"
+    if confirmed := sum(v.youtube_id in heard for v in videos):
+        done += f", {confirmed} confirmate după sunet"
     if found.skipped:
         done += f"; cota YouTube s-a terminat, am sărit: {', '.join(found.skipped)}"
     return finish(redis, job_id, videos, done)

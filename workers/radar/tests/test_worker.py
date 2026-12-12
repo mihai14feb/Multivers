@@ -71,7 +71,7 @@ def test_scan_trimite_radar_video_si_progres():
     state = parse_state(redis.hashes["job:job_1"])
     assert state["status"] == "done" and state["progress"] == 100
     assert state["result"]["kind"] == "radar" and len(state["result"]["data"]) == 2
-    assert [e["progress"] for e in redis.published] == [5, 40, 60, 85, 100]
+    assert [e["progress"] for e in redis.published] == [5, 40, 60, 85, 90, 100]
 
 
 def test_cota_terminata_apare_in_pasul_final():
@@ -163,3 +163,24 @@ def test_id_radar_depinde_de_piesa_si_video():
 
 def test_normalizarea_titlului():
     assert worker.norm("Neon pe Dâmbovița!") == "neon pe dambovita"
+
+
+def test_sunetul_confirma_sau_scoate_variantele(monkeypatch):
+    track = TRACK.model_copy(update={"duration_sec": 160.0})
+    cands = [cand(1, "Noapte pe A2 sped up", 1000, "a"), cand(3, "Noapte pe A2 slowed + reverb", 300, "c")]
+    for c, sec in zip(cands, (128, 200)):
+        c.duration_sec = sec
+    seen = {}
+
+    def fake_confirm(targets, master_key):
+        seen["targets"] = [(t.youtube_id, t.speed) for t in targets]
+        seen["key"] = master_key
+        return {"vid1": 98.0, "vid3": 5.0}
+
+    monkeypatch.setattr(worker, "confirm", fake_confirm)
+    redis = FakeRedis()
+    out = worker.run("job_7", RadarScanJob(track=track), redis, FakeSearcher(cands), Classifier(client=None))
+    assert [(v.youtube_id, v.match_pct) for v in out] == [("vid1", 89.3)]
+    assert seen["key"] == track.master_key
+    assert seen["targets"] == [("vid1", 1.25), ("vid3", 0.8)]
+    assert "1 confirmate după sunet" in parse_state(redis.hashes["job:job_7"])["step"]
