@@ -32,7 +32,7 @@ Pornește `postgres`, `redis` (7.4; RQ are nevoie de LMOVE), `chei`, `api` și w
 - `data/obiecte` și `data/keys` sunt montate în api și în toate worker-ele, cu `MULTIVERS_STORAGE=local` și `MULTIVERS_STORAGE_DIR=/app/data/obiecte`.
 - Restul variabilelor (cheia Claude, YouTube) vin din `.env`, dacă există.
 - Profiluri în plus, cu `--profile`:
-  - `web`: interfața, la `http://localhost:3000`. Browserul (și telefonul) cheamă `/api`, iar Next trimite cererile la `NEXT_PUBLIC_API_URL`, implicit `http://api:8000`. Nu pune `/api` aici: în container, `/api` ar merge la `127.0.0.1:8000`, unde nu e API-ul;
+  - `web`: interfața, la `http://localhost:3000`. Browserul (și telefonul) cheamă `/api`, iar Next trimite cererile la `NEXT_PUBLIC_API_URL`, implicit `http://api:8000`. Nu pune `/api` aici: în container, `/api` ar merge la `127.0.0.1:8000`, unde nu e API-ul. Pentru codul QR de aprobare dai și adresa laptopului din Wi-Fi, altfel interfața din container pune în QR adresa containerului (172.x), la care telefonul nu ajunge: `NEXT_PUBLIC_WEB_URL=http://192.168.1.20:3000 docker compose -f infra/docker-compose.yml --profile web up` (în PowerShell: `$env:NEXT_PUBLIC_WEB_URL="http://192.168.1.20:3000"` înainte). Se citește la pornirea containerului (`next dev`);
   - `gpu`: un worker separat pe coada `gpu`, cu placa NVIDIA;
   - `https`: Caddy, cu HTTPS și schimb de chei X25519MLKEM768 (post-cuantic): interfața la `https://localhost`, API-ul la `https://localhost:8443`. Certificatul e local, deci browserul cere o dată să-l accepți;
   - `demo`: worker-ul simulat (`scripts/worker_demo.py`). Nu-l porni peste worker-ele reale pe aceleași cozi.
