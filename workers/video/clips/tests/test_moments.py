@@ -131,3 +131,19 @@ def test_linia_de_timp_se_salveaza_si_se_reface():
     assert Timeline.from_dict(tl.to_dict()) == tl
     assert tl.energy(20, 56) == pytest.approx(0.7) and tl.energy(80, 90) == 0.0
     assert SR == 16000
+
+
+def test_taieturile_de_montaj_din_imagine(tmp_path):
+    import subprocess
+
+    from multivers_clips.timeline import build_timeline, scene_boundaries
+
+    src = tmp_path / "doua_cadre.mp4"
+    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "color=c=0x101020:s=320x180:r=30:d=3",
+                    "-f", "lavfi", "-i", "color=c=0xe0e0d0:s=320x180:r=30:d=3", "-filter_complex", "[0][1]concat=n=2:v=1:a=0",
+                    "-pix_fmt", "yuv420p", str(src)], check=True)
+    cuts, note = scene_boundaries(src, 6.0)
+    assert note is None and len(cuts) == 1 and cuts[0].kind == "scene" and cuts[0].time == pytest.approx(3.0, abs=0.5)
+    timeline = build_timeline(src)  # fără sunet: totul e „nesigur”, dar tăietura din imagine rămâne
+    assert "NO_AUDIO" in timeline.notes and [b.kind for b in timeline.boundaries] == ["scene"]
+    assert scene_boundaries(tmp_path / "lipsa.mp4", 6.0) == ([], "NO_PICTURE")

@@ -265,21 +265,26 @@ def section_boundaries(rms: np.ndarray, spans: list[Span], gaps: list[tuple[floa
 
 # ---- imaginea ----------------------------------------------------------------------------------------------------
 
-def scene_boundaries(path: str | Path, duration: float) -> tuple[list[Boundary], str | None]:
-    """Tăieturile de montaj, din cadre mici. Dacă imaginea nu se poate citi, întoarce o notă în locul lor."""
-    from .framing import CUT_LEVEL, SAMPLE_FPS, sample_frames
+SCENE_W, SCENE_H, SCENE_FPS = 64, 36, 2
+SCENE_CUT = 25.0  # schimbare medie (din 255) între două cadre de la care e tăietură de montaj
 
-    try:
-        frames = sample_frames(path)
-    except (subprocess.CalledProcessError, ValueError, OSError):
+
+def scene_boundaries(path: str | Path, duration: float) -> tuple[list[Boundary], str | None]:
+    """Tăieturile de montaj, din cadre foarte mici (64 × 36, gri, 2 pe secundă: o oră încape în 16 MB).
+
+    Dacă imaginea nu se poate citi, întoarce o notă în locul lor.
+    """
+    done = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-skip_loop_filter", "all", "-skip_frame", "noref",
+                           "-flags2", "fast", "-i", str(path), "-an",
+                           "-vf", f"fps={SCENE_FPS},scale={SCENE_W}:{SCENE_H}:flags=fast_bilinear,format=gray",
+                           "-f", "rawvideo", "-"], capture_output=True)
+    count = len(done.stdout) // (SCENE_W * SCENE_H)
+    if done.returncode != 0 or count < 2:
         return [], "NO_PICTURE"
-    if len(frames) < 2:
-        return [], "NO_PICTURE"
-    gray = frames[:, ::4, ::4].astype(np.float32).mean(axis=3)
+    gray = np.frombuffer(done.stdout[:count * SCENE_W * SCENE_H], np.uint8).reshape(count, SCENE_H, SCENE_W).astype(np.float32)
     level = np.abs(np.diff(gray, axis=0)).mean(axis=(1, 2))
-    step = duration / len(frames) if len(frames) else 1 / SAMPLE_FPS
-    return [Boundary(round((i + 1) * step, 2), "scene", round(float(min(1.0, value / (2 * CUT_LEVEL))), 2))
-            for i, value in enumerate(level) if value >= CUT_LEVEL], None
+    return [Boundary(round(min(duration, (i + 1) / SCENE_FPS), 2), "scene", round(float(min(1.0, value / (2 * SCENE_CUT))), 2))
+            for i, value in enumerate(level) if value >= SCENE_CUT], None
 
 
 # ---- totul la un loc ---------------------------------------------------------------------------------------------
