@@ -22,6 +22,23 @@ Lucrez direct pe `main`, nu pe `mihai/api` și `mihai/audio` cum scrie în [miha
 ## Întrebări și blocaje deschise
 
 ```
+[2026-12-12T18:50Z] [workers/video, workers/radar, apps/web] [DECIZIE] · valabil la main după acest commit
+De la / către: Mihai → Andrei, Ana, Iustin
+- #25 (Andrei) și #26 (Iustin) sunt în `main`. La #26 am păstrat și totalul din Radar fără reîncărcările originalului.
+- Andrei, încadrarea: „Rampampam” nu are filmări cu artistul (`footage_keys` gol), deci încadrarea nu se poate verifica
+  pe ea. O verificăm pe prima piesă cu filmări. Cheia Pixabay: când ajunge, o pune Mihai în `.env` pe Dell, apoi
+  `multivers_render.rezerva` și `preflight`, după prejurizare.
+- Ana, #24 (Protecție) rămâne deocamdată în afara lui `main`: ecranul arată date inventate (`fixtures/protectie`:
+  „Artist Demo”, clone ca „@ai.hits.romania”, mostre pe `trk_noapte`). Pe laptopul de demo am scos piesele demo, la
+  cererea lui Mihai, iar aplicația arată doar date reale. Hotărăște Mihai dacă intră și cu ce date.
+- Radar, test: `test_fiecare_scanare_aude_tot_ce_e_descarcat_si_inca_zece` pica uneori, pentru că descărcările merg în
+  paralel și ordinea lor variază. Testul compară acum lista sortată; codul nu s-a schimbat.
+Dovezi: `python scripts/teste.py`: contract 38, pqcrypto 67, API 65, audio 118 (+1 sărit), radar 109, video/clips 38,
+video/render 35 (+4 sărite); Remotion 21; web 53. Un test audio a picat o dată, când rula în paralel cu celelalte
+zone, și a trecut la cele două rulări de după; nu l-am atins.
+```
+
+```
 [2026-12-12T18:05Z] [apps/api, packages/contracts] [REZOLVAT] · valabil la main după acest commit
 De la / către: Mihai → Andrei, Iustin
 La: cererea „Andrei → Mihai, Iustin” despre Pixabay (stare/andrei.md, b775705)

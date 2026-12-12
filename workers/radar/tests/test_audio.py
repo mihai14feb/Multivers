@@ -201,7 +201,7 @@ def test_fiecare_scanare_aude_tot_ce_e_descarcat_si_inca_zece(piese, tmp_path):
 
     heard = confirm(targets, "", fetch=fetch, reference=reference, folder=tmp_path)
     assert set(heard) == {"v15", "v16", "v17"} and min(heard.values()) >= 85
-    assert asked == [f"v{i:02}" for i in range(10)]
+    assert sorted(asked) == [f"v{i:02}" for i in range(10)]  # descărcările merg în paralel: ordinea nu contează
 
 
 def test_bucata_rupta_se_sterge_ca_sa_fie_luata_din_nou(tmp_path):
