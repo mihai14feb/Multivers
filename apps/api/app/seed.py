@@ -1,0 +1,78 @@
+"""Datele demo („Noapte pe A2” și restul catalogului), din packages/contracts/mocks."""
+
+import json
+from pathlib import Path
+
+from multivers_contracts import (
+    DEFAULT_PARAMS,
+    Approval,
+    Clip,
+    GoldmineItem,
+    Job,
+    RadarVideo,
+    Release,
+    Track,
+    TrackListItem,
+    Variant,
+    VariantParams,
+    report,
+)
+
+from .context import Ctx
+from .domain import TITLES, variant_isrc
+
+MOCKS = Path(__file__).resolve().parents[3] / "packages" / "contracts" / "mocks"
+
+
+def _load(name: str):
+    return json.loads((MOCKS / name).read_text(encoding="utf-8"))
+
+
+def seed(ctx: Ctx) -> int:
+    """Încarcă datele demo. Întoarce câte înregistrări a scris."""
+    n = 0
+    detailed = {v["id"]: v for v in _load("variants_noapte.json")}
+    for row in _load("tracks.json"):
+        item = TrackListItem.model_validate(row)
+        ctx.store.put("track", item.track)
+        n += 1
+        if item.track.id == "trk_noapte":
+            continue
+        for brief in item.variants:  # restul pieselor primesc variante fără fișiere, ca în catalog
+            v = Variant(id=f"var_{item.track.id.removeprefix('trk_')}_{brief.type}", track_id=item.track.id, type=brief.type,
+                        params=DEFAULT_PARAMS.get(brief.type, VariantParams()), status=brief.status, approval=brief.approval,
+                        isrc=variant_isrc(item.track, brief.type), title_at_distributor=f"{item.track.title} ({TITLES[brief.type]})",
+                        created_at=item.track.created_at)
+            ctx.store.put("variant", v)
+            n += 1
+    for row in detailed.values():
+        ctx.store.put("variant", Variant.model_validate(row))
+        n += 1
+    for row in _load("clips_noapte.json"):
+        ctx.store.put("clip", Clip.model_validate(row))
+        n += 1
+    for row in _load("radar.json"):
+        ctx.store.put("radar", RadarVideo.model_validate(row))
+        n += 1
+    for row in _load("goldmine.json"):
+        g = GoldmineItem.model_validate(row)
+        ctx.store.put("goldmine", g, id=g.track_id, track_id=g.track_id)
+        n += 1
+    approval = Approval.model_validate(_load("approval.json"))
+    ctx.store.put("approval", approval, id=approval.token)
+    release = Release.model_validate(_load("release_noapte.json"))
+    ctx.store.put("release", release)
+    job = Job.model_validate(_load("job_karaoke.json"))
+    ctx.store.put("job", job)
+    report(ctx.redis, job.id, status=job.status, progress=job.progress, step=job.step)
+    return n + 3
+
+
+def seed_if_empty(ctx: Ctx) -> bool:
+    if ctx.settings.seed_demo and ctx.store.is_empty() and MOCKS.exists():
+        seed(ctx)
+        return True
+    return False
+
+
+__all__ = ["seed", "seed_if_empty", "Track"]

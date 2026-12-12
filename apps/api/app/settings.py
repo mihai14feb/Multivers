@@ -1,0 +1,34 @@
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Valorile vin din variabilele de mediu (vezi .env.example din rădăcină)."""
+
+    model_config = SettingsConfigDict(env_file=(".env", "../../.env"), extra="ignore")
+
+    database_url: str = "sqlite:///./data/multivers.db"
+    redis_url: str = "redis://localhost:6379/0"
+
+    minio_endpoint: str = "localhost:9000"
+    minio_access_key: str = "multivers"
+    minio_secret_key: str = "multivers-secret"
+    minio_bucket: str = "multivers"
+    minio_secure: bool = False
+
+    anthropic_api_key: str | None = None
+    claude_model: str = "claude-sonnet-5-5"
+
+    # adresa interfeței: pentru CORS și pentru linkul de aprobare trimis artistului
+    public_web_url: str = "http://localhost:3000"
+    cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
+
+    # încarcă datele demo („Noapte pe A2”) când baza e goală
+    seed_demo: bool = True
+    max_upload_mb: int = 300
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

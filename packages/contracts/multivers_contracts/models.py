@@ -50,7 +50,8 @@ class Track(Model):
     bpm: float | None = Field(default=None, description="Detectat la analiză.")
     key: str | None = Field(default=None, description="Tonalitatea, în română: „Fa minor”.")
     duration_sec: float | None = None
-    master_key: str = Field(description="tracks/{id}/master.wav")
+    master_key: str = Field(description="tracks/{id}/master.wav sau .flac")
+    footage_keys: list[str] = Field(default_factory=list, description="Clipurile artistului: tracks/{id}/footage/{nume}")
     created_at: datetime
     updated_at: datetime
 

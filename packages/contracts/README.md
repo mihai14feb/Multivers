@@ -66,31 +66,38 @@ python -m pytest packages/contracts/tests
 
 ## Endpoint-uri
 
+Documentația interactivă, generată din cod, e la http://localhost:8000/docs când API-ul rulează.
+
 | Metodă | Cale | Primește | Întoarce |
 | --- | --- | --- | --- |
 | GET | `/tracks` | | `TrackListItem[]` |
-| POST | `/tracks` | multipart: `master` (fișier) + `TrackCreate` | `Track` + pornește analiza |
+| POST | `/tracks` | multipart: `master` (WAV/FLAC), `title`, `artist`, `isrc`, `released_on` | `Track`; pornește analiza, separarea, radarul |
 | GET | `/tracks/{id}` | | `Track` |
+| POST | `/tracks/{id}/footage` | multipart: `files` (MP4/MOV) | `Track` cu `footage_keys` |
+| GET | `/tracks/{id}/jobs` | | `Job[]` |
 | GET | `/tracks/{id}/variants` | | `Variant[]` |
-| POST | `/tracks/{id}/variants` | `VariantsRequest` | `Job[]` |
-| PATCH | `/variants/{id}` | `VariantUpdate` | `Job` (randare nouă) |
-| GET | `/variants/{id}/audio` | | redirect către linkul semnat |
+| POST | `/tracks/{id}/variants` | `VariantsRequest` | `Job[]` (variante și clipuri) |
+| GET, PATCH | `/variants/{id}` | `VariantUpdate` | `Variant`; PATCH întoarce `Job` (randare nouă) |
 | GET | `/tracks/{id}/clips` | | `Clip[]` |
-| PATCH | `/clips/{id}` | `ClipUpdate` | `Clip` |
-| POST | `/clips/{id}/hooks` | | `Clip` (hook nou de la Claude) |
-| GET | `/clips/{id}/video` | | redirect către linkul semnat |
+| GET, PATCH | `/clips/{id}` | `ClipUpdate` | `Clip` (PATCH pornește randarea din nou) |
+| POST | `/clips/{id}/hooks` | | `Clip` cu hook nou de la Claude |
 | GET | `/jobs/{id}` | | `Job` |
-| GET | `/jobs/{id}/events` | | SSE, câte un `JobEvent` |
-| POST | `/tracks/{id}/approval` | | `Approval` (linkul nou pentru artist) |
-| GET | `/approvals/{token}` | | `Approval` |
-| POST | `/approvals/{token}` | `ApprovalSubmit` | `Approval` (semnat ML-DSA) |
+| GET | `/jobs/{id}/events` | | SSE: evenimente `job`, fiecare un `JobEvent` |
+| POST | `/tracks/{id}/approval` | | `Approval` (linkul: `/aprobare/{token}` în interfață) |
+| GET, POST | `/approvals/{token}` | `ApprovalSubmit` | `Approval` (POST îl semnează ML-DSA) |
 | GET | `/radar` | `?track_id=&status=` | `RadarVideo[]` |
 | POST | `/radar/{id}/action` | `RadarActionIn` | `RadarVideo` |
+| POST | `/tracks/{id}/radar/scan` | | `Job` |
 | GET | `/goldmine` | `?days=30` | `GoldmineItem[]` |
 | GET | `/mashups/fits` | `?track_a_id=` | `MashupFit[]` |
 | POST | `/mashups` | `MashupRequest` | `Job` |
-| GET | `/tracks/{id}/release` | | `Release` |
-| PATCH | `/tracks/{id}/release` | `ReleaseUpdate` | `Release` |
-| POST | `/tracks/{id}/release/export` | | `Job` (arhiva ZIP) |
+| GET, PATCH | `/tracks/{id}/release` | `ReleaseUpdate` | `Release` |
+| POST | `/tracks/{id}/release/export` | | `Job` (cere toate aprobările) |
+| GET | `/tracks/{id}/master`, `/variants/{id}/audio`, `/clips/{id}/video`, `/clips/{id}/thumb`, `/tracks/{id}/release/download` | | fișierul, gata de pus în `<audio>`, `<video>` sau de descărcat |
+| GET | `/health` | | starea serviciilor |
 
-Orice eroare întoarce `ApiError`, cu mesajul în română.
+Orice eroare întoarce `ApiError` (`error`, `message`), cu mesajul în română, gata de arătat în interfață.
+
+## Worker-e
+
+Cozile, funcțiile, payload-urile și raportarea progresului sunt în `multivers_contracts/jobs.py`. Exemplul complet e în `docs/echipa/README.md`, „Cum scrie un worker”.

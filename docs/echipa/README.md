@@ -38,3 +38,43 @@ tracks/{track_id}/release/{release_id}.zip
 **Stările unui job:** `queued` → `running` → `done` sau `failed`
 
 Formele exacte ale datelor sunt în `packages/contracts`. Dacă ceva de aici diferă de contract, contractul câștigă.
+
+## Cum scrie un worker (audio, video, radar)
+
+Toate worker-ele sunt Python, consumă cozile RQ și folosesc contractul:
+```
+uv pip install -e packages/contracts
+rq worker audio --url $REDIS_URL        # sau gpu, video, radar
+```
+
+**Funcțiile** (`JOB_FUNCTIONS` din `multivers_contracts/jobs.py`) au toate semnătura `def nume(job_id: str, payload: dict) -> None`:
+
+| Coadă | Funcție | Payload | Rezultat trimis |
+| --- | --- | --- | --- |
+| `audio` | `multivers_audio.worker.analyze` | `AnalyzeJob` | `Track` cu bpm, key, duration_sec |
+| `gpu` | `multivers_audio.worker.separate` | `SeparateJob` | `Track` (pistele în `tracks/{id}/stems/`) |
+| `audio` | `multivers_audio.worker.render_variant` | `VariantJob` | `Variant` cu status `ready`, bpm, lufs, duration_sec |
+| `audio` | `multivers_audio.worker.render_mashup` | `MashupJob` | `Variant` de tip mashup |
+| `video` | `multivers_render.worker.render_clip` | `ClipJob` | `Clip` cu status `ready` (și `start_sec` ales) |
+| `video` | `multivers_render.worker.export_release` | `ReleaseExportJob` | `Release` (ZIP în `package_key`) |
+| `radar` | `multivers_radar.worker.scan` | `RadarScanJob` | listă de `RadarVideo` |
+
+**Un worker tipic:**
+```python
+from multivers_contracts import VariantJob, JobResult, report
+from multivers_contracts.storage import get_bytes, put_bytes
+
+def render_variant(job_id: str, payload: dict) -> None:
+    job = VariantJob.model_validate(payload)
+    report(redis, job_id, status="running", progress=10, step="Schimb tempo-ul")
+    ...  # citești din MinIO cu get_bytes, scrii cu put_bytes la job.variant.audio_key
+    done = job.variant.model_copy(update={"status": "ready", "lufs": -14.0, "bpm": 154.0, "duration_sec": 160.0})
+    report(redis, job_id, status="done", progress=100, step="Gata",
+           result=JobResult(kind="variant", data=done.model_dump(mode="json")))
+```
+La eroare: `report(redis, job_id, status="failed", progress=0, error="Mesaj în română, cu soluția.")`.
+
+**Reguli:**
+- Fișierele se citesc și se scriu doar cu `get_bytes` și `put_bytes` din `multivers_contracts.storage`: ele criptează și decriptează la fel peste tot.
+- Worker-ul nu atinge baza de date. API-ul salvează rezultatul trimis.
+- Textele din `step` și `error` sunt în română: interfața le arată ca atare.

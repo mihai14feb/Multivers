@@ -24,11 +24,8 @@ Ai două conturi Claude de 20$. **Folosește Sonnet și sesiuni scurte, cu o sar
    - scorul de potrivire (0–100 %) față de piesă;
    - deduplicarea videourilor reurcate.
 3. **`classify.py`:** tipul variantei, cu `claude-haiku-5-5`, din titlu și descriere.
-4. **`goldmine.py`:** pentru fiecare piesă:
-   - vizualizările neoficiale adunate;
-   - varianta cea mai căutată;
-   - câte variante oficiale are deja.
-5. **`worker.py`:** coada `radar`, cu progres în Redis.
+4. **Mina de aur o calculează API-ul** din videourile pe care le trimiți. Tu trimiți doar lista de `RadarVideo`, cu vizualizările corecte.
+5. **`worker.py`:** funcția `multivers_radar.worker.scan(job_id, payload)` pentru coada `radar`. Payload-ul e `RadarScanJob`, iar la final trimiți `JobResult(kind="radar", data=[...RadarVideo])`. Detaliile și un exemplu sunt în `docs/echipa/README.md`, „Cum scrie un worker”.
 6. **Pentru demo:** un set de rezultate salvate în `workers/radar/fixtures`, ca să nu depindem de cota YouTube în fața juriului.
 
 **Trimiți:** `RadarVideo`, după `packages/contracts`. Câmpurile:
@@ -60,6 +57,16 @@ Lucrezi în repo-ul Multivers. Citește AGENTS.md, docs/echipa/README.md, docs/e
 6. **`infra/caddy/Caddyfile`, ultimul pas, doar dacă rămâne timp:**
    - Caddy local, cu HTTPS și schimb de chei X25519MLKEM768, în fața web și api, pe `https://localhost`.
    - Dacă nu iese, demo-ul merge și fără el.
+
+**Ce așteaptă API-ul și worker-ele de la `multivers_pqcrypto`** (sunt deja legate și o folosesc automat când e instalată):
+```python
+from multivers_pqcrypto import envelope, sign
+envelope.encrypt_bytes(data: bytes) -> bytes        # tot ce trebuie pentru decriptare e în octeții întorși
+envelope.decrypt_bytes(blob: bytes) -> bytes
+sign.sign(message: bytes) -> tuple[bytes, str]      # semnătura ML-DSA-65, id-ul cheii
+sign.verify(message: bytes, signature: bytes, key_id: str) -> bool
+```
+Cheile le încarci tu din `MULTIVERS_MASTER_KEY_PATH` (le generezi la prima rulare, dacă lipsesc). Legătura e în `packages/contracts/multivers_contracts/storage.py` și `apps/api/app/services/signing.py`: nu le modifica, doar respectă numele de mai sus.
 
 **Reguli:**
 - fără criptografie scrisă de mână, doar biblioteci verificate (de exemplu liboqs-python sau cryptography), trecute în README cu motivul;

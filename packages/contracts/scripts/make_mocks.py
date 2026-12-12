@@ -63,11 +63,11 @@ TRACKS = [
 ]
 
 
-def track(row) -> Track:
+def track(row, index: int = 0) -> Track:
     tid, title, released, bpm, key, dur, isrc = row
     return Track(
         id=tid, title=title, artist="Artist Demo", isrc=isrc, released_on=released, bpm=bpm, key=key,
-        duration_sec=dur, master_key=f"tracks/{tid}/master.wav", created_at=t(400), updated_at=t(1),
+        duration_sec=dur, master_key=f"tracks/{tid}/master.wav", created_at=t(400), updated_at=t(1 + index * 6),
     )
 
 
@@ -139,7 +139,7 @@ def clips_noapte() -> list[Clip]:
 
 def main() -> None:
     OUT.mkdir(exist_ok=True)
-    tracks = [track(r) for r in TRACKS]
+    tracks = [track(r, i) for i, r in enumerate(TRACKS)]
     dump("tracks.json", [
         TrackListItem(
             track=tr,

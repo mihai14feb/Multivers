@@ -39,9 +39,16 @@ Lucrezi în repo-ul Multivers. Citește AGENTS.md, docs/echipa/README.md, docs/e
 ### Claude 20$: worker-ul de randare
 **Branch:** `andrei/render`. **Lucrează în:** `workers/video/render`.
 
-1. Funcția pentru coada `video` (Python, RQ): ia clipul, descarcă din MinIO, rulează randarea Remotion, urcă MP4-ul și miniatura, scrie progresul în Redis.
+1. Pachetul Python `multivers_render`, cu funcția `multivers_render.worker.render_clip(job_id, payload)` pentru coada `video`.
+   - Payload-ul e `ClipJob`, adică track, variantă și clip.
+   - Citește varianta cu `get_bytes` și rulează randarea Remotion.
+   - Urcă MP4-ul la `clip.video_key` și miniatura la `clip.thumb_key`, cu `put_bytes`.
+   - Raportează cu `report()`, iar la final trimite `JobResult(kind="clip", data=clip actualizat)`.
+   - Exemplul complet e în `docs/echipa/README.md`, „Cum scrie un worker”.
 2. Exportul pentru Spotify Canvas: 3–8 secunde, vertical, fără text.
-3. Arhiva ZIP a pachetului de lansare: variantele, clipurile, coperta și manifestul semnat de Ana.
+3. Arhiva ZIP a pachetului de lansare, prin `multivers_render.worker.export_release(job_id, payload)`. Payload-ul e `ReleaseExportJob`.
+   - **Ce pui în ZIP:** variantele, clipurile, `manifest.json` = `manifest_bytes(release)` din contract și `manifest.sig` = `release.manifest_signature`.
+   - **Rezultatul:** îl urci la `release.package_key`.
 
 **Folosește Sonnet și sesiuni scurte. E cont de 20$.**
 

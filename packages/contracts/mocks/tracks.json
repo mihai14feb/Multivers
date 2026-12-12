@@ -10,6 +10,7 @@
       "key": "Fa minor",
       "duration_sec": 192.0,
       "master_key": "tracks/trk_noapte/master.wav",
+      "footage_keys": [],
       "created_at": "2026-11-25T22:20:00Z",
       "updated_at": "2026-12-12T13:20:00Z"
     },
@@ -54,8 +55,9 @@
       "key": "Sol major",
       "duration_sec": 201.0,
       "master_key": "tracks/trk_bucuresti/master.wav",
+      "footage_keys": [],
       "created_at": "2026-11-25T22:20:00Z",
-      "updated_at": "2026-12-12T13:20:00Z"
+      "updated_at": "2026-12-12T07:20:00Z"
     },
     "variants": [
       {
@@ -88,8 +90,9 @@
       "key": "La♭ major",
       "duration_sec": 208.0,
       "master_key": "tracks/trk_vara/master.wav",
+      "footage_keys": [],
       "created_at": "2026-11-25T22:20:00Z",
-      "updated_at": "2026-12-12T13:20:00Z"
+      "updated_at": "2026-12-12T01:20:00Z"
     },
     "variants": [
       {
@@ -132,8 +135,9 @@
       "key": "Fa minor",
       "duration_sec": 228.0,
       "master_key": "tracks/trk_lipscani/master.wav",
+      "footage_keys": [],
       "created_at": "2026-11-25T22:20:00Z",
-      "updated_at": "2026-12-12T13:20:00Z"
+      "updated_at": "2026-12-11T19:20:00Z"
     },
     "variants": [],
     "clips_count": 0,
@@ -150,8 +154,9 @@
       "key": "Do minor",
       "duration_sec": 187.0,
       "master_key": "tracks/trk_tura/master.wav",
+      "footage_keys": [],
       "created_at": "2026-11-25T22:20:00Z",
-      "updated_at": "2026-12-12T13:20:00Z"
+      "updated_at": "2026-12-11T13:20:00Z"
     },
     "variants": [
       {
@@ -179,8 +184,9 @@
       "key": "Mi major",
       "duration_sec": 214.0,
       "master_key": "tracks/trk_neon/master.wav",
+      "footage_keys": [],
       "created_at": "2026-11-25T22:20:00Z",
-      "updated_at": "2026-12-12T13:20:00Z"
+      "updated_at": "2026-12-11T07:20:00Z"
     },
     "variants": [],
     "clips_count": 0,

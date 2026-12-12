@@ -471,9 +471,13 @@ export interface Track {
   key: string | null;
   duration_sec: number | null;
   /**
-   * tracks/{id}/master.wav
+   * tracks/{id}/master.wav sau .flac
    */
   master_key: string;
+  /**
+   * Clipurile artistului: tracks/{id}/footage/{nume}
+   */
+  footage_keys: string[];
   created_at: string;
   updated_at: string;
 }

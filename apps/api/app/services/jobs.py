@@ -1,0 +1,127 @@
+"""Job-urile: înregistrarea lor, punerea în cozile RQ și aplicarea rezultatelor trimise de worker-e."""
+
+import json
+import secrets
+from collections.abc import Callable
+from datetime import datetime, timezone
+
+from multivers_contracts import (
+    JOB_FUNCTIONS,
+    Clip,
+    Job,
+    JobKind,
+    JobResult,
+    JobStatus,
+    ProcessStatus,
+    RadarVideo,
+    Release,
+    Track,
+    Variant,
+    job_key,
+    parse_state,
+    report,
+)
+from pydantic import BaseModel
+
+from ..store import Store
+
+Enqueue = Callable[[JobKind, str, dict, list[str]], None]
+
+RESULT_MODELS = {"track": Track, "variant": Variant, "clip": Clip, "release": Release, "radar": RadarVideo}
+
+
+def new_id(prefix: str) -> str:
+    return f"{prefix}_{secrets.token_hex(6)}"
+
+
+def now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def rq_enqueue(redis_sync) -> Enqueue:
+    from rq import Queue
+
+    queues: dict[str, Queue] = {}
+
+    def enqueue(kind: JobKind, job_id: str, payload: dict, depends_on: list[str]) -> None:
+        qname, func = JOB_FUNCTIONS[kind]
+        q = queues.setdefault(qname, Queue(qname, connection=redis_sync))
+        q.enqueue(func, job_id, payload, job_id=job_id, depends_on=depends_on or None,
+                  job_timeout=3600, result_ttl=86400, failure_ttl=86400)
+
+    return enqueue
+
+
+class Jobs:
+    def __init__(self, store: Store, redis, enqueue: Enqueue):
+        self.store, self.redis, self._enqueue = store, redis, enqueue
+
+    def create(self, kind: JobKind, *, track_id: str | None, target_id: str | None, payload: BaseModel | None,
+               depends_on: list[str] | None = None, step: str = "În coadă", defer: bool = False) -> Job:
+        """Înregistrează job-ul și îl pune în coadă. Cu defer=True, îl pune în coadă mai târziu, cu enqueue()."""
+        t = now()
+        job = Job(id=new_id("job"), kind=kind, status=JobStatus.queued, step=step, progress=0,
+                  track_id=track_id, target_id=target_id, created_at=t, updated_at=t)
+        self.store.put("job", job)
+        report(self.redis, job.id, status=JobStatus.queued, progress=0, step=step)
+        if not defer and payload is not None:
+            self.enqueue(job, payload, depends_on or [])
+        return job
+
+    def enqueue(self, job: Job, payload: BaseModel, depends_on: list[str]) -> None:
+        self._enqueue(JobKind(job.kind), job.id, payload.model_dump(mode="json"), depends_on)
+
+    def fail(self, job: Job, message: str) -> None:
+        report(self.redis, job.id, status=JobStatus.failed, progress=0, error=message)
+        self.sync(job.id)
+
+    def latest(self, track_id: str, kind: JobKind) -> Job | None:
+        jobs = [j for j in self.store.list("job", Job, track_id=track_id) if j.kind == kind and j.status != JobStatus.failed]
+        return max(jobs, key=lambda j: j.created_at) if jobs else None
+
+    def sync(self, job_id: str) -> Job | None:
+        """Citește starea din Redis, o salvează și aplică rezultatul, o singură dată."""
+        job = self.store.get("job", job_id, Job)
+        if job is None:
+            return None
+        state = parse_state(self.redis.hgetall(job_key(job_id)))
+        if not state:
+            return job
+        job = job.model_copy(update={
+            "status": state.get("status", job.status), "progress": state.get("progress", job.progress),
+            "step": state.get("step"), "error": state.get("error"), "updated_at": now(),
+        })
+        self._update_target(job)
+        if state.get("result") and state.get("applied") != "1":
+            self._apply(JobResult.model_validate(state["result"]))
+            self.redis.hset(job_key(job_id), "applied", "1")
+        self.store.put("job", job)
+        return job
+
+    # ----------------------------------------------------------------------- interne
+
+    def _apply(self, result: JobResult) -> None:
+        model = RESULT_MODELS[result.kind]
+        items = result.data if isinstance(result.data, list) else [result.data]
+        for item in items:
+            obj = model.model_validate(item)
+            self.store.put(result.kind, obj)
+
+    def _update_target(self, job: Job) -> None:
+        """Ține starea variantei sau a clipului în pas cu job-ul care lucrează la ea."""
+        tid = job.target_id or ""
+        kind, model = ("variant", Variant) if tid.startswith("var_") else ("clip", Clip) if tid.startswith("clp_") else (None, None)
+        if not kind:
+            return
+        obj = self.store.get(kind, tid, model)
+        if obj is None:
+            return
+        if job.status == JobStatus.running and obj.status == ProcessStatus.queued:
+            self.store.put(kind, obj.model_copy(update={"status": ProcessStatus.processing}))
+        elif job.status == JobStatus.failed and obj.status != ProcessStatus.failed:
+            self.store.put(kind, obj.model_copy(update={"status": ProcessStatus.failed}))
+
+
+def event_json(job: Job) -> str:
+    return json.dumps({"job_id": job.id, "status": job.status, "step": job.step, "progress": job.progress, "error": job.error},
+                      ensure_ascii=False)

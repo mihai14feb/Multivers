@@ -40,7 +40,11 @@ Sarcinile, în ordine:
 2. `separate.py`: voce și instrumental cu audio-separator (BS-RoFormer pe GPU, Demucs pe CPU ca rezervă).
 3. `variants.py`: sped up (+20 %), slowed + reverb (−18 %, mix 35 %), bass boost (+6 dB sub 120 Hz), acapella. Cu Rubber Band, pedalboard și ffmpeg.
 4. `master.py`: normalizare la −14 LUFS cu pyloudnorm, limitare la −1 dBTP.
-5. `worker.py`: funcțiile pentru cozile `gpu` și `audio`, cu progres în Redis.
+5. `worker.py`: funcțiile `analyze`, `separate`, `render_variant` și `render_mashup`, cu semnătura `(job_id, payload)`.
+   - Payload-urile sunt `AnalyzeJob`, `SeparateJob`, `VariantJob`, `MashupJob`.
+   - Raportarea se face cu `report()` din contract.
+   - Fișierele se citesc și se scriu doar cu `get_bytes` și `put_bytes`.
+   - Tabelul complet e în `docs/echipa/README.md`, „Cum scrie un worker”.
 6. Abia după demo: karaoke (versuri cu WhisperX) și mashup.
 
 **Gata înseamnă:** din `master.wav` ies trei variante masterizate, cu teste care verifică durata și LUFS-ul.
