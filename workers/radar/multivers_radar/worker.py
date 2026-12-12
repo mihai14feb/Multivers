@@ -175,7 +175,7 @@ def run(
     step(90, "Confirm după sunet")
     top = sorted(kept, key=lambda ct: pct[ct[0].youtube_id], reverse=True)
     targets = [Target(c.youtube_id, c.duration_sec, speed(c.duration_sec, track.duration_sec)) for c, _ in top]
-    heard = confirm(targets, track.master_key) if confirm_audio else {}
+    heard = confirm(targets, track.master_key, track_id=track.id) if confirm_audio else {}
     # Sunetul are ultimul cuvânt: confirmă (90-100 %), scade scorul celor care seamănă doar puțin și scoate
     # videourile care nu au nimic din piesă (altă înregistrare cu același titlu, de pildă un remix).
     pct = {i: final_pct(p, heard.get(i)) for i, p in pct.items()}
@@ -208,6 +208,8 @@ def run(
             published_at=c.published_at or None,
             audio_pct=None if heard.get(c.youtube_id) is None else round(heard[c.youtube_id], 1),
             audio_judge="listener" if c.youtube_id in same else "fingerprint" if heard.get(c.youtube_id) is not None else None,
+            audio_speed=getattr(heard.get(c.youtube_id), "tempo", None),
+            audio_pitch=getattr(heard.get(c.youtube_id), "pitch", None),
         )
         for c, t in kept
     ]

@@ -432,5 +432,9 @@ def goldmine(ctx: Ctx) -> list[GoldmineItem]:
             videos_count=len(videos), channels_count=len({v.channel for v in videos}),
             demand=[DemandBar(variant_type=k, views=n) for k, n in bars],
             content_id_claimed=any(v.status == RadarStatus.claimed for v in videos),
+            reuploads_count=len(reuploads := [r for r in radar if r.track_id == track_id and r.variant_type == "original"
+                                               and r.status != RadarStatus.ignored and radar_confirmed(r)]),
+            reuploads_views=sum(r.views for r in reuploads),
+            candidates_count=sum(r.track_id == track_id and r.audio_pct is None and not r.audio_judge for r in radar) if track_id in heard else 0,
         ))
     return sorted(out, key=lambda g: g.unofficial_views, reverse=True)

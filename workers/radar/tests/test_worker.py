@@ -173,7 +173,7 @@ def test_sunetul_confirma_variantele(monkeypatch):
         c.duration_sec = sec
     seen = {}
 
-    def fake_confirm(targets, master_key):
+    def fake_confirm(targets, master_key, **k):
         seen["targets"] = [(t.youtube_id, t.speed) for t in targets]
         seen["key"] = master_key
         return {"vid1": 98.0, "vid3": 5.0}
@@ -197,7 +197,7 @@ def test_metadatele_perfecte_nu_tin_loc_de_sunet(monkeypatch):
     for c, sec in zip(cands, (128, 200)):
         c.duration_sec = sec
     monkeypatch.setattr(worker, "estimate_pct", lambda *a, **k: 100.0)
-    monkeypatch.setattr(worker, "confirm", lambda targets, key: {"vid1": 0.0, "vid3": 39.9})
+    monkeypatch.setattr(worker, "confirm", lambda targets, key, **k: {"vid1": 0.0, "vid3": 39.9})
     redis = FakeRedis()
     out = worker.run("job_8", RadarScanJob(track=track), redis, FakeSearcher(cands), Classifier(client=None))
     assert {v.youtube_id: v.match_pct for v in out} == {"vid3": 57.9}
@@ -210,7 +210,7 @@ def test_confirmate_dupa_sunet_numara_doar_ce_seamana(monkeypatch):
     for c, sec in zip(cands, (128, 200)):
         c.duration_sec = sec
     monkeypatch.setattr(worker, "estimate_pct", lambda *a, **k: 80.0)
-    monkeypatch.setattr(worker, "confirm", lambda targets, key: {"vid1": 50.0})  # vid3 nu s-a putut asculta
+    monkeypatch.setattr(worker, "confirm", lambda targets, key, **k: {"vid1": 50.0})  # vid3 nu s-a putut asculta
     redis = FakeRedis()
     out = worker.run("job_9", RadarScanJob(track=track), redis, FakeSearcher(cands), Classifier(client=None))
     assert {v.youtube_id: v.match_pct for v in out} == {"vid1": 91.7, "vid3": 80.0}
@@ -254,3 +254,13 @@ def test_fara_verdicte_nimic_nu_se_schimba(tmp_path, monkeypatch):
     (tmp_path / f"{TRACK.id}.json").write_text("nu e json", encoding="utf-8")
     out = worker.run("job_5", RadarScanJob(track=TRACK), FakeRedis(), FakeSearcher(CANDIDATES), Classifier(client=None))
     assert [v.youtube_id for v in out] == ["vid1", "vid3"] and all(v.audio_judge is None for v in out)
+
+
+def test_viteza_si_inaltimea_ajung_in_dovada(monkeypatch):
+    from multivers_radar.audio import Heard
+
+    cands = [cand(1, "Noapte pe A2 sped up", 1000, "a"), cand(3, "Noapte pe A2 slowed + reverb", 300, "c")]
+    monkeypatch.setattr(worker, "confirm", lambda targets, key, **k: {"vid1": Heard.of(80.0, {"pitch": 1.06, "tempo": 1.25})})
+    out = {v.youtube_id: v for v in worker.run("job_s", RadarScanJob(track=TRACK), FakeRedis(), FakeSearcher(cands), Classifier(client=None))}
+    assert (out["vid1"].audio_speed, out["vid1"].audio_pitch) == (1.25, 1.06)
+    assert (out["vid3"].audio_speed, out["vid3"].audio_pitch) == (None, None)
