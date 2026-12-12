@@ -1,0 +1,181 @@
+import io
+import json
+import os
+import subprocess
+import zipfile
+
+import pytest
+from multivers_contracts import Clip, Release, manifest_bytes
+from multivers_contracts.jobs import job_key, parse_state
+from multivers_contracts.storage import get_bytes, put_bytes
+
+from multivers_render import remotion, worker
+
+from .conftest import ffmpeg
+
+JOB = "job_test_1"
+
+
+@pytest.fixture(autouse=True)
+def clip_job(payload):
+    """ClipJob-ul curat; cheile cu „_” din fixture sunt doar pentru testul de export."""
+    payload.pop("_variants"), payload.pop("_clips")
+
+
+def state(redis):
+    return parse_state(redis.hgetall(job_key(JOB)))
+
+
+@pytest.fixture
+def fake_render(monkeypatch):
+    """Înlocuiește Remotion: verifică materialul pregătit și scrie un MP4 mic."""
+    seen = {}
+
+    def render(composition_id, props, media_dir, output, on_progress=lambda _p: None):
+        seen.update(composition=composition_id, props=props,
+                    files=sorted(p.name for p in media_dir.iterdir()))
+        for name in (props["audioUrl"], props["videoUrl"]):
+            if name:
+                dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                                            str(media_dir / name)], capture_output=True, text=True, check=True).stdout)
+                seen[name] = dur
+        on_progress(50)
+        ffmpeg("-f", "lavfi", "-i", "color=c=gray:s=1080x1920:r=30:d=2", "-pix_fmt", "yuv420p", str(output))
+
+    monkeypatch.setattr(remotion, "render", render)
+    return seen
+
+
+def test_randeaza_si_trimite_clipul_gata(redis, media, payload, fake_render):
+    worker.render_clip(JOB, payload)
+
+    s = state(redis)
+    assert s["status"] == "done" and s["progress"] == 100 and s["error"] is None
+    assert s["result"]["kind"] == "clip"
+    clip = Clip.model_validate(s["result"]["data"])
+    assert clip.status == "ready"
+    assert 15.0 <= clip.start_sec <= 25.0  # secvența cu tobe, nu începutul liniștit
+    assert get_bytes(media, "multivers", clip.video_key)[4:8] == b"ftyp"
+    assert get_bytes(media, "multivers", clip.thumb_key)[:2] == b"\xff\xd8"
+
+    assert fake_render["composition"] == "HookMare"
+    assert fake_render["props"]["hookText"] == "când pui piesa pe repeat la 3 noaptea"
+    assert fake_render["props"]["caption"] == "varianta slowed e aici · link în bio"
+    assert fake_render["props"]["lang"] == "ro"
+    assert abs(fake_render["audio.wav"] - 15) < 0.1 and abs(fake_render["video.mp4"] - 15) < 0.1
+
+
+def test_fara_clipul_artistului_randeaza_pe_fundal(redis, store, media, payload, fake_render):
+    payload["clip"]["source_file"] = None
+    worker.render_clip(JOB, payload)
+    assert state(redis)["status"] == "done"
+    assert fake_render["props"]["videoUrl"] == ""
+
+
+def test_varianta_lipsa_da_eroare_in_romana(redis, store, payload, fake_render):
+    with pytest.raises(worker.JobError):
+        worker.render_clip(JOB, payload)
+    s = state(redis)
+    assert s["status"] == "failed"
+    assert "lipsește din stocare" in s["error"]
+
+
+def test_eroarea_de_randare_ajunge_in_interfata(redis, media, payload, monkeypatch):
+    def boom(*_a, **_k):
+        raise RuntimeError("Chrome nu a pornit")
+
+    monkeypatch.setattr(remotion, "render", boom)
+    with pytest.raises(RuntimeError):
+        worker.render_clip(JOB, payload)
+    s = state(redis)
+    assert s["status"] == "failed" and "Chrome nu a pornit" in s["error"]
+
+
+def test_cheia_filmarii_vine_din_footage_keys():
+    keys = ["tracks/trk_1/footage/a.mp4", "tracks/trk_1/footage/clip b.mov"]
+    assert worker.footage_key(keys, "clip b.mov") == "tracks/trk_1/footage/clip b.mov"
+    assert worker.footage_key(keys, "b.mov") is None  # doar numele întreg, nu un sfârșit de nume
+    assert worker.footage_key(keys, None) is None
+    assert worker.footage_key([], "a.mp4") is None
+
+
+def test_filmarea_care_nu_e_in_footage_keys_nu_se_citeste(redis, media, payload, fake_render):
+    payload["track"]["footage_keys"] = []
+    worker.render_clip(JOB, payload)
+    assert fake_render["props"]["videoUrl"] == ""
+
+
+def test_rezultatul_schimba_doar_campurile_luate_de_api(redis, media, payload, fake_render):
+    worker.render_clip(JOB, payload)
+    data = state(redis)["result"]["data"]
+    changed = {k for k, v in data.items() if payload["clip"].get(k) != v}
+    assert changed <= {"status", "start_sec", "video_key", "thumb_key"}
+
+
+def test_pachetul_de_lansare(redis, store):
+    from .conftest import MOCKS
+
+    track = json.loads((MOCKS / "track_noapte.json").read_text(encoding="utf-8"))
+    release = json.loads((MOCKS / "release_noapte.json").read_text(encoding="utf-8"))
+    variants = json.loads((MOCKS / "variants_noapte.json").read_text(encoding="utf-8"))
+    clips = json.loads((MOCKS / "clips_noapte.json").read_text(encoding="utf-8"))
+    release["manifest_signature"] = "c2VtbmF0dXJh"
+    release["package_key"] = None
+    in_release = {i["variant_id"] for i in release["items"]}
+    for v in variants:
+        if v["id"] in in_release and v.get("audio_key"):
+            put_bytes(store, "multivers", v["audio_key"], b"RIFF" + v["id"].encode(), "audio/wav")
+    put_bytes(store, "multivers", clips[0]["video_key"], b"mp4-" + clips[0]["id"].encode(), "video/mp4")
+
+    worker.export_release(JOB, {"track": track, "release": release, "variants": variants, "clips": clips})
+
+    s = state(redis)
+    assert s["status"] == "done" and s["result"]["kind"] == "release"
+    done = Release.model_validate(s["result"]["data"])
+    assert done.package_key == f"tracks/{track['id']}/release/{release['id']}.zip"
+    z = zipfile.ZipFile(io.BytesIO(get_bytes(store, "multivers", done.package_key)))
+    names = z.namelist()
+    assert z.read("manifest.json") == manifest_bytes(Release.model_validate(release))
+    assert z.read("manifest.sig") == b"c2VtbmF0dXJh"
+    assert f"clipuri/{clips[0]['id']}.mp4" in names
+    assert sum(n.startswith("audio/") for n in names) >= 1
+    assert sum(n.startswith("clipuri/") for n in names) == 1  # clipurile fără fișier sunt sărite
+
+
+def test_exportul_cu_date_gresite_raporteaza_eroarea(redis, store):
+    with pytest.raises(Exception):
+        worker.export_release(JOB, {"track": {}})
+    assert state(redis)["status"] == "failed"
+
+
+def test_stilurile_fara_sablon_folosesc_hook_mare():
+    assert remotion.composition_for("hook_mare") == "HookMare"
+    assert remotion.composition_for("reactie") == "HookMare"
+
+
+@pytest.mark.skipif(os.environ.get("MULTIVERS_E2E") != "1", reason="randare reală, ~2 minute: MULTIVERS_E2E=1")
+def test_cap_coada_cu_remotion(redis, media, payload, tmp_path):
+    steps = []
+    pubsub = redis.pubsub()
+    pubsub.subscribe(f"jobs:{JOB}")
+    worker.render_clip(JOB, payload)
+    while (msg := pubsub.get_message()) is not None:
+        if msg["type"] == "message":
+            steps.append(msg["data"].decode())
+
+    clip = Clip.model_validate(state(redis)["result"]["data"])
+    out = tmp_path / "clip.mp4"
+    out.write_bytes(get_bytes(media, "multivers", clip.video_key))
+    (tmp_path / "thumb.jpg").write_bytes(get_bytes(media, "multivers", clip.thumb_key))
+    probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_name,width,height,r_frame_rate:format=duration",
+                            "-of", "default=nw=1", str(out)], capture_output=True, text=True, check=True).stdout
+    assert "codec_name=h264" in probe and "codec_name=aac" in probe
+    assert "width=1080" in probe and "height=1920" in probe and "r_frame_rate=30/1" in probe
+    assert len(steps) > 20  # progresul a ajuns pe canal
+    keep = os.environ.get("MULTIVERS_E2E_OUT")
+    if keep:
+        os.makedirs(keep, exist_ok=True)
+        for name in ("clip.mp4", "thumb.jpg"):
+            (tmp_path / name).replace(os.path.join(keep, name))
+        with open(os.path.join(keep, "progres.txt"), "w", encoding="utf-8") as f:
+            f.write("\n".join(steps))

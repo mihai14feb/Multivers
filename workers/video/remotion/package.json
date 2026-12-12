@@ -1,0 +1,30 @@
+{
+  "name": "@multivers/remotion",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Șabloanele Remotion 9:16 pentru clipurile Multivers",
+  "scripts": {
+    "studio": "remotion studio src/index.ts --public-dir=data/test",
+    "media:test": "bash scripts/make-test-media.sh",
+    "render:demo": "remotion render src/index.ts HookMare out/hook-mare.mp4 --props=./demo-props.json --public-dir=data/test",
+    "render:zone": "remotion render src/index.ts HookMare-Zone out/hook-mare-zone.mp4 --props=./demo-props.json --public-dir=data/test",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource/tiktok-sans": "^5.3.1",
+    "@remotion/bundler": "4.0.549",
+    "@remotion/cli": "4.0.549",
+    "@remotion/layout-utils": "4.0.549",
+    "@remotion/media-utils": "4.0.549",
+    "@remotion/renderer": "4.0.549",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "4.0.549"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}
