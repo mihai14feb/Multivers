@@ -1,0 +1,7 @@
+{
+  "kind": "youtube#channelListResponse",
+  "items": [
+    {"kind": "youtube#channel", "id": "UCfastvibes", "statistics": {"subscriberCount": "182000", "hiddenSubscriberCount": false}},
+    {"kind": "youtube#channel", "id": "UCnightcore", "statistics": {"hiddenSubscriberCount": true}}
+  ]
+}
