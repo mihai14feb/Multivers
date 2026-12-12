@@ -108,6 +108,56 @@ def test_varianta_scurta_scurteaza_clipul(redis, store, payload, fake_render, tm
     assert abs(fake_render["audio.wav"] - 8) < 0.1
 
 
+@pytest.fixture
+def fake_stock(monkeypatch, tmp_path):
+    """Pixabay simulat: o filmare orizontală de 3 s, descărcată ca MP4 adevărat."""
+    from multivers_clips import Stock
+
+    calls = []
+
+    def fetch_json(url):
+        calls.append(url)
+        return {"hits": [{"id": 77, "pageURL": "https://pixabay.com/videos/id-77/", "duration": 20, "user": "Autor Pixabay",
+                          "videos": {"medium": {"url": "https://cdn.pixabay.com/video/77_medium.mp4", "width": 1920,
+                                                "height": 1080, "size": 900_000}}}]}
+
+    def fetch_file(url, dst):
+        ffmpeg("-f", "lavfi", "-i", "testsrc2=s=640x360:r=30:d=3", "-pix_fmt", "yuv420p", str(dst))
+
+    monkeypatch.setattr(worker, "make_stock", lambda: Stock(tmp_path / "stoc", key="k", fetch_json=fetch_json,
+                                                             fetch_file=fetch_file))
+    return calls
+
+
+def test_clipul_fara_filmare_ia_una_de_pe_pixabay(redis, media, payload, fake_render, fake_stock):
+    payload["clip"].update(source="pexels", source_file=None, license={"provider": "pexels"})
+    worker.render_clip(JOB, payload)
+    s = state(redis)
+    assert s["status"] == "done" and len(fake_stock) == 1
+    assert fake_render["props"]["videoUrl"] == "video.mp4" and abs(fake_render["video.mp4"] - 15) < 0.1
+    data = s["result"]["data"]
+    assert data["license"] == {"provider": "pixabay", "author": "Autor Pixabay", "url": "https://pixabay.com/videos/id-77/"}
+    assert data["source_file"] == "pixabay_77_medium.mp4"
+
+
+def test_fara_pixabay_clipul_iese_pe_fundal(redis, media, payload, fake_render, monkeypatch, tmp_path):
+    from multivers_clips import Stock
+
+    def offline(_url):
+        raise OSError("fără net")
+
+    monkeypatch.setattr(worker, "make_stock", lambda: Stock(tmp_path / "gol", key="k", fetch_json=offline))
+    payload["clip"].update(source="pexels", source_file=None)
+    worker.render_clip(JOB, payload)
+    assert state(redis)["status"] == "done" and fake_render["props"]["videoUrl"] == ""
+
+
+def test_filmarea_artistului_are_prioritate_fata_de_pixabay(redis, media, payload, fake_render, fake_stock):
+    payload["clip"]["source"] = "pexels"  # filmarea e totuși în footage_keys, sub source_file
+    worker.render_clip(JOB, payload)
+    assert fake_stock == [] and fake_render["props"]["videoUrl"] == "video.mp4"
+
+
 def test_cheia_filmarii_vine_din_footage_keys():
     keys = ["tracks/trk_1/footage/a.mp4", "tracks/trk_1/footage/clip b.mov"]
     assert worker.footage_key(keys, "clip b.mov") == "tracks/trk_1/footage/clip b.mov"

@@ -35,7 +35,7 @@ RESULT_MODELS = {"track": Track, "variant": Variant, "clip": Clip, "release": Re
 WORKER_FIELDS: dict[str, set[str]] = {
     "track": {"bpm", "key", "duration_sec"},
     "variant": {"status", "audio_key", "bpm", "lufs", "duration_sec"},
-    "clip": {"status", "start_sec", "video_key", "thumb_key"},
+    "clip": {"status", "start_sec", "video_key", "thumb_key", "source_file", "license"},  # sursa și licența: doar la filmarea de rezervă
     "release": {"package_key"},
 }
 

@@ -98,6 +98,14 @@ def test_verificarea_gaseste_browserul_copiat_cu_node_modules(tmp_path, monkeypa
     assert str(project / "node_modules" / ".remotion") in preflight.check_browser()
 
 
+def test_rezerva_fara_cheie_e_atentionare(monkeypatch, tmp_path):
+    from multivers_clips import Stock
+
+    monkeypatch.setattr(worker, "make_stock", lambda: Stock(tmp_path, key=""))
+    with pytest.raises(preflight.Warn, match="PIXABAY_API_KEY"):
+        preflight.check_stock()
+
+
 def test_hook_ul_in_romana_are_prioritate():
     from multivers_contracts.models import Hook
 

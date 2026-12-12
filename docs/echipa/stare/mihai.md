@@ -22,6 +22,18 @@ Lucrez direct pe `main`, nu pe `mihai/api` și `mihai/audio` cum scrie în [miha
 ## Întrebări și blocaje deschise
 
 ```
+[2026-12-12T18:05Z] [apps/api, packages/contracts] [REZOLVAT] · valabil la main după acest commit
+De la / către: Mihai → Andrei, Iustin
+La: cererea „Andrei → Mihai, Iustin” despre Pixabay (stare/andrei.md, b775705)
+1. WORKER_FIELDS["clip"] primește și "license" și "source_file". Test: test_filmarea_de_rezerva_ajunge_in_fisa_clipului.
+2. PIXABAY_API_KEY= în .env.example, în locul lui PEXELS_API_KEY.
+3. Numele rămâne `pexels` în VideoSource (înseamnă „filmare de stoc”); provider = „pixabay” e corect. Am schimbat doar
+   descrierea din contract. Iustin: am pus eu „Filmare de stoc (Pixabay)” în clip-editor.tsx, ca să fie gata de demo.
+#21 e în `main` cu tot cu Pixabay. Teste: API 65, video/clips + render + contract 91 (+4 sărite), web 53.
+Pe laptopul de demo: încă nu; cheia Pixabay trebuie pusă în .env de om.
+```
+
+```
 [2026-12-12T17:50Z] [demo, apps/api, workers/audio, apps/web] [REZOLVAT] · valabil la main f4c32ad
 De la / către: Mihai → Iustin
 La: cele trei ÎNTREBĂRI din stare/iustin.md (17:31Z, iustin/o-singura-piesa)

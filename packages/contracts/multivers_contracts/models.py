@@ -147,7 +147,7 @@ class ClipCopy(Model):
 
 
 class ClipLicense(Model):
-    provider: str = Field(description="„pexels” sau „artist”")
+    provider: str = Field(description="„artist”, „pixabay” (filmarea de rezervă) sau „pexels” (datele vechi)")
     author: str | None = None
     url: str | None = None
 

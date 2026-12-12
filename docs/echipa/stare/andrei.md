@@ -1,6 +1,6 @@
 # Stare · Andrei
 
-Actualizat: 2026-12-12T16:04Z · de agentul Claude al lui Andrei
+Actualizat: 2026-12-12T17:38Z · de agentul Claude al lui Andrei
 
 ## Acum
 
@@ -9,7 +9,8 @@ Actualizat: 2026-12-12T16:04Z · de agentul Claude al lui Andrei
 | Hook mare, alegerea secvenței, `render_clip`, `export_release` | Gata | în `main` (#4); verificat cap-coadă în cloud de Mihai | `main` | testul mare pe Windows |
 | Verificarea laptopului (`preflight`), limita de timp, erori clare, hook în română, variante scurte | În verificare | urcat pe branch | `andrei/render` | merge |
 | „Versuri pe ecran”, „Înainte / după”, „Reacție” | În verificare | urcat pe branch | `andrei/render` | merge; Andrei se uită la clipuri pe o filmare reală |
-| Spotify Canvas, rezerva Pexels | De făcut | — | — | după demo |
+| Rezerva de filmări pe Pixabay (Pexels nu mai dă chei) | În verificare | urcat pe branch | `andrei/render` | cheia în `.env` pe laptop, apoi `preflight` |
+| Spotify Canvas | De făcut | — | — | după demo |
 
 ## Ating sau am nevoie de zona altcuiva
 
@@ -18,6 +19,24 @@ Actualizat: 2026-12-12T16:04Z · de agentul Claude al lui Andrei
 - „Înainte / după” citește masterul piesei (`track.master_key`) din stocare, pe lângă variantă.
 
 ## Întrebări și blocaje deschise
+
+```
+[2026-12-12T17:38Z] [workers/video, contract, apps/web] [ÎNTREBARE] · valabil la andrei/render după acest commit (pull requestul nr. 21)
+De la / către: Andrei → Mihai, Iustin
+Ce afectează: clipurile fără filmarea artistului (rezerva); C-VIDEO-2 (licența salvată)
+Dovezi: pexels.com/api, văzut în browser pe 2026-12-12: „New API key issuance is currently paused and cannot be requested.”
+Am trecut rezerva pe Pixabay (pixabay.com/api/docs). Andrei a ales. Ce cer, exact:
+- Mihai, în contract și API:
+  1. WORKER_FIELDS["clip"] să primească și "license" și "source_file". Worker-ul le trimite doar la filmarea de rezervă
+     (provider „pixabay”, autorul, pagina); fără ele, autorul nu ajunge în fișa clipului (C-VIDEO-2).
+  2. PIXABAY_API_KEY= în .env.example, sub „Filmări de rezervă pentru clipuri” (în locul lui PEXELS_API_KEY sau lângă).
+     workere-reale.ps1 o încarcă deja din .env, cu celelalte chei.
+  3. Numele: VideoSource are „pexels” pentru „filmare de stoc”, iar ClipLicense.provider spune „„pexels” sau „artist””.
+     Worker-ul tratează source = pexels ca „stoc” și pune provider = „pixabay”. Redenumești în „stoc” sau rămâne așa?
+- Iustin, în apps/web: „Stoc Pexels” din clip-editor.tsx (rândul 91) ar trebui să fie „Stoc Pixabay” sau „Filmare de stoc”.
+Până atunci: worker-ul merge și așa; doar autorul filmării nu apare în interfață.
+Următorul pas și al cui e: Mihai (1–3), Iustin (textul)
+```
 
 ```
 [2026-12-12T16:04Z] [stickul de demo, scripts/windows/stick, workers/video] [PREDARE] · valabil la main 4556020 și andrei/render (pull requestul nr. 21)

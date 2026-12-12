@@ -271,7 +271,7 @@ function FootagePicker({ files, onChange }: { files: File[]; onChange: (files: F
       <span className="mv-label">Clipurile artistului<span className="mv-value">opțional</span></span>
       <div className="mv-dropline" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); add([...e.dataTransfer.files]); }}>
         <span className="mv-thumb"><Icon as={Clapperboard} /></span>
-        <div><b>{files.length > 0 ? plural(files.length, "clip ales", "clipuri alese") : "Filmări cu artistul"}</b>{files.length > 0 ? files.map((f) => f.name).join(", ") : "Fără ele, folosim imagini de stoc din Pexels"}</div>
+        <div><b>{files.length > 0 ? plural(files.length, "clip ales", "clipuri alese") : "Filmări cu artistul"}</b>{files.length > 0 ? files.map((f) => f.name).join(", ") : "Fără ele, folosim filmări de stoc de pe Pixabay"}</div>
         {files.length > 0 ? <Button size="sm" icon={Trash2} onClick={() => onChange([])}>Scoate clipurile</Button> : <Button size="sm" onClick={() => input.current?.click()}>Alege clipuri</Button>}
       </div>
       {problem && <span className="mv-help mv-help--error" role="alert">{problem}</span>}

@@ -15,17 +15,27 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from multivers_clips import beat_times, best_start, cut_audio, cut_video, thumbnail
+from multivers_clips import Stock, beat_times, best_start, cut_audio, cut_video, thumbnail
 from multivers_clips.cut import probe_duration
-from multivers_contracts import ClipJob, JobResult, ReleaseExportJob, manifest_bytes, report
-from multivers_contracts.enums import ProcessStatus, TemplateStyle, VariantType
-from multivers_contracts.storage import bucket_name, get_bytes, make_client, put_bytes
+from multivers_contracts import ClipJob, ClipLicense, JobResult, ReleaseExportJob, manifest_bytes, report
+from multivers_contracts.enums import ProcessStatus, TemplateStyle, VariantType, VideoSource
+from multivers_contracts.storage import bucket_name, get_bytes, make_client, put_bytes, repo_root
 
 from . import remotion
 
 THUMB_AT_SEC = 1.0  # hook-ul e așezat, caption-ul e pe ecran
 MIN_CLIP_SEC = 3.0
 HOOK_LANG = "ro"  # hook-ul de pe video: româna dacă există, altfel primul din listă
+
+
+def stock_dir() -> Path:
+    """Unde stau filmările de rezervă descărcate (MULTIVERS_STOC_DIR, implicit data/stoc din repo)."""
+    env = os.environ.get("MULTIVERS_STOC_DIR")
+    return Path(env) if env else repo_root(Path(__file__).parent) / "data" / "stoc"
+
+
+def make_stock() -> Stock:
+    return Stock(stock_dir())
 
 # „Înainte / după”: cât din clip e originalul și cum se numește fiecare variantă pe ecran.
 BEFORE_SHARE, BEFORE_MAX_SEC = 0.35, 5.0
@@ -152,6 +162,7 @@ def _render_clip(redis: Any, job_id: str, payload: dict):
             extra = {"beats": beat_times(work / "audio.wav")}
 
         video_name = ""
+        stock_update: dict = {}
         key = footage_key(job.track.footage_keys, clip.source_file)
         footage = _read_optional(store, bucket, key) if key else None
         if footage is not None:
@@ -160,6 +171,16 @@ def _render_clip(redis: Any, job_id: str, payload: dict):
             source.write_bytes(footage)
             cut_video(source, work / "video.mp4", duration)
             video_name = "video.mp4"
+        elif clip.source == VideoSource.pexels:
+            # clipul fără filmarea artistului: o filmare gratuită de pe Pixabay (Pexels nu mai dă chei noi)
+            report(redis, job_id, status="running", progress=12, step="Caut o filmare de rezervă")
+            stock, _note = make_stock().find(str(variant.type), clip.id, min_sec=min(duration, 10.0))
+            if stock is not None:
+                report(redis, job_id, status="running", progress=14, step="Tai clipul la 9:16")
+                cut_video(stock.path, work / "video.mp4", duration)
+                video_name = "video.mp4"
+                stock_update = {"source_file": stock.file_name,
+                                "license": ClipLicense(provider=stock.provider, author=stock.author, url=stock.url)}
 
         hook = pick_hook(clip.hooks)
         props = {"audioUrl": "audio.wav", "videoUrl": video_name, "hookText": hook.text,
@@ -177,8 +198,11 @@ def _render_clip(redis: Any, job_id: str, payload: dict):
         put_bytes(store, bucket, video_key, output.read_bytes(), "video/mp4")
         put_bytes(store, bucket, thumb_key, (work / "thumb.jpg").read_bytes(), "image/jpeg")
 
-    # API-ul ia din rezultat doar status, start_sec, video_key și thumb_key; restul rămâne cum l-a editat omul.
-    return clip.model_copy(update={"status": ProcessStatus.ready, "start_sec": start, "video_key": video_key, "thumb_key": thumb_key})
+    # API-ul ia din rezultat doar câmpurile din WORKER_FIELDS (status, start_sec, video_key, thumb_key); restul rămâne
+    # cum l-a editat omul. Pentru o filmare de rezervă trimitem și sursa și licența (C-VIDEO-2); le păstrează API-ul
+    # doar după ce Mihai le adaugă în WORKER_FIELDS["clip"].
+    return clip.model_copy(update={"status": ProcessStatus.ready, "start_sec": start, "video_key": video_key,
+                                   "thumb_key": thumb_key, **stock_update})
 
 
 def _file_name(text: str) -> str:
