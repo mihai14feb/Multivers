@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ascultare A/B · Multivers</title>
+  <link rel="stylesheet" href="/tokens.css">
+  <style>
+    @font-face {
+      font-family: Sora;
+      font-weight: 100 900;
+      font-display: swap;
+      src: url(/fonts/sora-latin-wght-normal.woff2) format("woff2");
+    }
+    @font-face {
+      font-family: Sora;
+      font-weight: 100 900;
+      font-display: swap;
+      src: url(/fonts/sora-latin-ext-wght-normal.woff2) format("woff2");
+      unicode-range: U+0100-024F;
+    }
+    :root { --font-geist-sans: system-ui; --font-geist-mono: ui-monospace; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font: 1rem/1.5 var(--font-sans);
+      color: var(--ink);
+      background: radial-gradient(ellipse at 18% 0, var(--aurora-2), transparent 50%), var(--bg);
+    }
+    main { width: min(940px, 94%); margin: auto; padding: 22px 0; }
+    header, nav, .row, footer { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    header, nav, footer { justify-content: space-between; }
+    header { padding-bottom: 12px; border-bottom: 1px solid var(--line-strong); }
+    h1, h2, strong, legend { font-family: var(--font-display); letter-spacing: -.03em; margin: 0; }
+    h1 { font-size: clamp(20px, 4vw, 29px); }
+    h2, legend { font-size: 18px; font-weight: 600; }
+    small, label, summary, #progress { font-size: 14px; color: var(--ink-muted); }
+    progress { width: 130px; height: 7px; accent-color: var(--amber); }
+    nav { margin: 16px 0; }
+    button, select, input {
+      font: inherit;
+      border-radius: var(--radius-sm);
+      color: var(--ink);
+      background: var(--surface-raised);
+      border: 1px solid var(--line-strong);
+      padding: 9px 13px;
+      min-height: 42px;
+      max-width: 100%;
+    }
+    button, select, summary { cursor: pointer; }
+    button:hover:enabled { border-color: var(--ink-muted); }
+    button:disabled, select:disabled { opacity: .48; cursor: default; }
+    :focus-visible, .choices label:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
+    kbd { font: 12px var(--font-mono); color: var(--ink-muted); margin-left: 6px; }
+    .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    article, form {
+      border-radius: var(--radius-lg);
+      padding: clamp(14px, 2.4vw, 22px);
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      box-shadow: var(--hair);
+    }
+    article { background: linear-gradient(120deg, var(--aurora-2), transparent), var(--hero-low); }
+    article + article { background: linear-gradient(120deg, var(--amber-soft), transparent), var(--hero-low); }
+    article .row { justify-content: space-between; }
+    article small { color: var(--ink); }
+    audio { display: block; width: 100%; margin: 8px 0 12px; }
+    details { margin-top: 12px; overflow-wrap: anywhere; }
+    form { margin-top: 14px; }
+    fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+    legend { padding: 0 0 12px; }
+    .choices { display: flex; flex-wrap: wrap; gap: 8px; }
+    .choices label {
+      position: relative; flex: 1 1 168px; text-align: center; cursor: pointer;
+      border-radius: var(--radius-sm); border: 1px solid var(--line-strong); color: var(--ink);
+      background: var(--surface-raised); padding: 11px 8px;
+    }
+    .choices input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; margin: 0; }
+    .choices label:has(:checked) { color: var(--amber); border-color: var(--amber); background: var(--amber-soft); }
+    .fields { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 12px; margin: 14px 0; }
+    .fields input, .fields select { display: block; width: 100%; margin-top: 4px; background: var(--surface-sunk); }
+    #save { font-weight: 650; }
+    #save:enabled { background: var(--accent); color: var(--on-accent); }
+    #save:enabled kbd { color: inherit; }
+    #hint { max-width: 56ch; }
+    #message { color: var(--amber); margin-top: 12px; }
+    #message.error { color: var(--danger); }
+    #queue { max-width: 200px; }
+    @media (max-width: 720px) {
+      .pair, .fields { grid-template-columns: 1fr; }
+      nav .row { width: 100%; justify-content: space-between; }
+      .row { gap: 6px; }
+      button { font-size: 14px; }
+      #save { width: 100%; }
+      kbd { display: none; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <strong>Multivers · Radar</strong>
+    <div class="row"><small id="pc"></small><progress id="meter" aria-label="Progresul ascultării"></progress><span id="progress"></span></div>
+  </header>
+  <div id="work" hidden>
+    <nav aria-label="Coada de ascultare">
+      <h1>Compară înregistrările</h1>
+      <div class="row">
+        <button id="back">Fragment anterior</button>
+        <select id="queue" aria-label="Alege fragmentul"></select>
+        <button id="next">Fragment următor</button>
+      </div>
+    </nav>
+    <section class="pair" aria-label="Ascultare A/B">
+      <article>
+        <div class="row"><h2>A · Original</h2><small id="heardA"></small></div>
+        <audio id="master" controls preload="metadata" aria-label="Original"></audio>
+        <div class="row">
+          <button id="playA">Redă originalul <kbd>A</kbd></button>
+          <label>Viteză
+            <select id="rate">
+              <option value=".75">0,75×</option><option value=".8">0,8×</option><option value=".9">0,9×</option>
+              <option value="1" selected>1×</option><option value="1.1">1,1×</option><option value="1.2">1,2×</option>
+              <option value="1.25">1,25×</option><option value="1.5">1,5×</option>
+            </select>
+          </label>
+        </div>
+      </article>
+      <article>
+        <div class="row"><h2>B · Fragment</h2><small id="heardB"></small></div>
+        <div id="sample"></div>
+        <div class="row">
+          <button id="playB">Redă fragmentul <kbd>B</kbd></button>
+          <button id="replay">Reia fragmentul <kbd>R</kbd></button>
+        </div>
+        <details id="source"><summary>Vezi sursa</summary><small id="metadata"></small></details>
+      </article>
+    </section>
+    <form id="form">
+      <fieldset id="fields">
+        <legend>Auzi aceeași înregistrare?</legend>
+        <div class="choices">
+          <label><input type="radio" name="same" value="yes" required>Da, aceeași <kbd>1</kbd></label>
+          <label><input type="radio" name="same" value="no">Altă înregistrare <kbd>2</kbd></label>
+          <label><input type="radio" name="same" value="unknown">Nu pot decide <kbd>3</kbd></label>
+        </div>
+        <div class="fields">
+          <label>Tipul variantei
+            <select id="kind" required>
+              <option value="">Alege tipul</option>
+              <option value="original">Original</option><option value="sped_up">Sped up</option>
+              <option value="slowed_reverb">Slowed + reverb</option><option value="bass_boost">Bass boost</option>
+              <option value="acapella">Acapella</option><option value="karaoke">Karaoke</option>
+              <option value="mashup">Mashup</option>
+            </select>
+          </label>
+          <label>Viteză estimată (×)
+            <input id="speed" type="number" step="any" min="0.25" max="4" placeholder="Opțional">
+          </label>
+          <label>Ce ai auzit?
+            <input id="note" maxlength="500" placeholder="Voce, ritm, efecte sau alt instrumental">
+          </label>
+        </div>
+        <footer>
+          <small id="hint"></small>
+          <button id="save" type="submit" disabled>Salvează verdictul <kbd>Ctrl ↵</kbd></button>
+        </footer>
+      </fieldset>
+    </form>
+  </div>
+  <p id="message" role="status">Se încarcă fragmentele…</p>
+  <button id="refresh" hidden>Reîncarcă lista</button>
+</main>
+<script>
+  "use strict";
+  const el = id => document.getElementById(id);
+  const master = el("master");
+  const form = el("form");
+  const choices = { yes: true, no: false, unknown: null };
+  let items = [];
+  let index = 0;
+  let clip;
+  let saving = false;
+  let dirty = false;
+  let conflict = false;
+  const heard = new Set();
+
+  function message(text, error = false) {
+    el("message").textContent = text;
+    el("message").classList.toggle("error", error);
+  }
+
+  function progress() {
+    const count = items.filter(item => item.verdict).length;
+    el("meter").max = items.length || 1;
+    el("meter").value = count;
+    el("progress").textContent = count + " / " + items.length + " evaluate";
+    el("queue").replaceChildren(...items.map((item, i) =>
+      new Option((item.verdict ? "✓ " : "") + "Fragment " + (i + 1), i)
+    ));
+    el("queue").selectedIndex = index;
+  }
+
+  function update() {
+    const decision = form.elements.same.value;
+    el("kind").disabled = decision !== "yes";
+    el("speed").disabled = decision !== "yes";
+    el("note").required = decision !== "unknown";
+    el("back").disabled = saving || index === 0;
+    el("next").disabled = saving || index === items.length - 1;
+    el("queue").disabled = saving;
+    el("fields").disabled = saving || conflict;
+    el("heardA").textContent = heard.has(master) ? "Ascultat" : "";
+    el("heardB").textContent = heard.has(clip) ? "Ascultat" : "";
+    let hint = "";
+    if (heard.size < 2) hint = "Ascultă cel puțin două secunde din fiecare sursă.";
+    else if (!decision) hint = "Un cover sau un remix cu alt beat este altă înregistrare.";
+    else if (decision === "yes" && !el("kind").value) hint = "Alege tipul variantei.";
+    else if (el("note").required && !el("note").value.trim()) hint = "Scrie motivul verdictului.";
+    else if (!el("speed").validity.valid) hint = "Viteza poate fi între 0,25 și 4.";
+    else if (items[index].verdict && !dirty) hint = "Verdict salvat.";
+    el("hint").textContent = hint;
+    el("save").disabled = !!hint || saving || conflict;
+  }
+
+  function bindPlayer(player, other, button, label) {
+    let startedAt;
+    player.onplay = () => {
+      other().pause();
+      el(button).firstChild.textContent = "Pauză " + label + " ";
+    };
+    player.onpause = () => {
+      el(button).firstChild.textContent = "Redă " + label + " ";
+      startedAt = undefined;
+    };
+    player.onplaying = () => { startedAt = player.currentTime; };
+    player.onseeking = () => { startedAt = player.currentTime; };
+    player.ontimeupdate = () => {
+      if (player !== master && player !== clip) return;
+      if (heard.has(player) || player.muted || !player.volume || player.seeking || player.paused) return;
+      if (startedAt !== undefined && player.currentTime - startedAt >= 2) {
+        heard.add(player);
+        update();
+      }
+    };
+    player.onerror = () => {
+      if (player === master || player === clip) message("Nu se poate reda " + label + ". Verifică sursa audio.", true);
+    };
+  }
+
+  function toggle(player, restart = false) {
+    if (restart) player.currentTime = 0;
+    if (!player.paused && !restart) return player.pause();
+    player.play().catch(error => {
+      if (error.name !== "AbortError" && (player === master || player === clip)) {
+        message("Redarea a eșuat. Verifică sursa audio.", true);
+      }
+    });
+  }
+
+  function show(next) {
+    if (saving || (dirty && !confirm("Renunți la modificările nesalvate?"))) {
+      el("queue").selectedIndex = index;
+      return;
+    }
+    master.pause();
+    if (clip) {
+      clip.onpause = null;
+      clip.pause();
+      clip.removeAttribute("src");
+      clip.load();
+    }
+    index = next;
+    dirty = conflict = false;
+    const item = items[index];
+    heard.clear();
+    form.reset();
+    el("queue").selectedIndex = index;
+    el("source").open = false;
+    el("metadata").textContent = [item.title, item.channel, item.id].filter(Boolean).join(" · ");
+    el("rate").value = "1";
+    master.playbackRate = 1;
+    el("playB").firstChild.textContent = "Redă fragmentul ";
+    clip = new Audio();
+    clip.controls = true;
+    clip.preload = "metadata";
+    clip.setAttribute("aria-label", "Fragment de verificat");
+    bindPlayer(clip, () => master, "playB", "fragmentul");
+    el("sample").replaceChildren(clip);
+    clip.src = "/audio/" + encodeURIComponent(item.id);
+    if (item.verdict) {
+      const {same, type, speed, note} = item.verdict;
+      form.elements.same.value = same === null ? "unknown" : same ? "yes" : "no";
+      el("kind").value = type;
+      el("speed").value = speed ?? "";
+      el("note").value = note || "";
+    }
+    el("refresh").hidden = !conflict;
+    message(item.verdict ? "Acest fragment are deja un verdict salvat." : "");
+    update();
+  }
+
+  async function load() {
+    const response = await fetch("/api/coada", {cache: "no-store"});
+    if (!response.ok) throw new Error("Lista nu este disponibilă. Verifică adresa primită.");
+    const data = await response.json();
+    items = data.items;
+    el("pc").textContent = "PC " + data.pc + " din " + data.total_pc;
+    progress();
+    if (!items.length) {
+      message("Acest calculator nu are fragmente de ascultat.");
+      el("refresh").hidden = false;
+      return;
+    }
+    el("work").hidden = false;
+    bindPlayer(master, () => clip, "playA", "originalul");
+    master.src = "/original";
+    const first = items.findIndex(item => !item.verdict);
+    show(Math.max(0, first));
+    if (first < 0) message("Ai evaluat toate fragmentele. Poți revedea fiecare verdict.");
+  }
+
+  form.oninput = () => {
+    dirty = true;
+    update();
+  };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (el("save").disabled || !form.reportValidity()) return;
+    const item = items[index];
+    const same = choices[form.elements.same.value];
+    const body = {
+      id: item.id, same, previous: item.verdict ?? null,
+      type: same ? el("kind").value : "altceva",
+      speed: same && el("speed").value ? el("speed").valueAsNumber : null,
+      note: el("note").value.trim()
+    };
+    saving = true;
+    update();
+    message("Se salvează verdictul…");
+    try {
+      const response = await fetch("/api/verdict", {
+        method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)
+      });
+      conflict = response.status === 409;
+      if (conflict) {
+        el("refresh").hidden = false;
+        throw new Error("Alt ascultător a salvat deja un verdict. Reîncarcă lista pentru a-l verifica.");
+      }
+      if (!response.ok) throw new Error("Salvarea a eșuat. Verifică datele și reîncearcă.");
+      const result = await response.json();
+      if (!result.ok || !result.verdict) throw new Error("Serverul nu a confirmat salvarea.");
+      item.verdict = result.verdict;
+    } catch (error) {
+      message(error.message, true);
+      return;
+    } finally {
+      saving = false;
+      update();
+    }
+    dirty = false;
+    progress();
+    const next = items.findIndex((entry, i) => i > index && !entry.verdict);
+    const remaining = next < 0 ? items.findIndex(entry => !entry.verdict) : next;
+    if (remaining < 0) {
+      master.pause();
+      clip.pause();
+      update();
+      message("Ai evaluat toate fragmentele. Toate verdictele sunt salvate.");
+    } else {
+      show(remaining);
+      message("Verdict salvat. Ascultă fragmentul următor.");
+    }
+  };
+
+  el("playA").onclick = () => toggle(master);
+  el("playB").onclick = () => toggle(clip);
+  el("replay").onclick = () => toggle(clip, true);
+  el("rate").onchange = event => { master.playbackRate = Number(event.target.value); };
+  el("back").onclick = () => show(index - 1);
+  el("next").onclick = () => show(index + 1);
+  el("queue").onchange = event => show(event.target.selectedIndex);
+  el("refresh").onclick = () => location.reload();
+  window.addEventListener("beforeunload", event => {
+    if (dirty || saving) event.preventDefault();
+  });
+  document.addEventListener("keydown", event => {
+    if (!items.length || saving || event.repeat || event.altKey) return;
+    if (event.ctrlKey || event.metaKey) {
+      if (event.key === "Enter" && !el("save").disabled) form.requestSubmit();
+      return;
+    }
+    if (event.target.matches("input:not([type=radio]),select,textarea")) return;
+    const key = event.key.toLowerCase();
+    if (key === "a") toggle(master);
+    if (key === "b") toggle(clip);
+    if (key === "r") toggle(clip, true);
+    if (["1", "2", "3"].includes(key)) form.elements.same[Number(key) - 1].click();
+  });
+  load().catch(error => {
+    message(error.message, true);
+    el("refresh").hidden = false;
+  });
+</script>
+</body>
+</html>
