@@ -32,8 +32,9 @@ Progress = Callable[[float], None]
 MODES = ("auto", "gpu", "cpu", "simplu")
 # câte ferestre suprapuse acoperă fiecare moment: 2 e de două ori mai rapid decât 4 și diferența nu se aude într-un clip
 GPU_OVERLAP = 2
-# sub viteza asta (× timpul real) placa video aproape sigur nu mai are memorie și driverul a mutat modelul pe RAM
-MIN_GPU_SPEED = 3.0
+# sub viteza asta (× timpul real) placa video aproape sigur nu mai are memorie și driverul a mutat modelul pe RAM:
+# atunci totul merge de zeci de ori mai încet, nu cu puțin. O placă slabă, dar sănătoasă, trece ușor de prag.
+MIN_GPU_SPEED = 1.5
 # peste atât din memoria plăcii, pe Windows driverul începe să mute pe RAM, fără eroare, și totul se târăște
 MEMORY_LIMIT = 0.93
 
@@ -232,7 +233,7 @@ def gpu_probe(engine: ModelEngine) -> float:
 
     torch.cuda.reset_peak_memory_stats()
     speed = warm_up(engine)
-    used, total = torch.cuda.max_memory_reserved(), torch.cuda.get_device_properties(0).total_memory
+    used, total = torch.cuda.max_memory_allocated(), torch.cuda.get_device_properties(0).total_memory
     if used > MEMORY_LIMIT * total:
         raise MemoryProblem(f"are nevoie de {used / 2**30:.1f} GB din {total / 2**30:.1f} GB de memorie video")
     return speed

@@ -65,7 +65,7 @@ urcă o scară, de la cea mai bună calitate la cea mai puțină memorie:
 2. fereastra modelului: 8 s (cum a fost antrenat) → 4 s → 2,5 s.
 
 O treaptă cade dacă dă eroare, dacă ocupă peste 93 % din memoria plăcii (pe Windows driverul mută restul pe RAM,
-fără eroare, și totul se târăște) sau dacă merge sub de 3 ori timpul real. O cădere din cauza memoriei sare direct
+fără eroare, și totul se târăște) sau dacă merge sub de 1,5 ori timpul real, semn că tocmai asta s-a întâmplat. O cădere din cauza memoriei sare direct
 la fereastra mai scurtă. Treapta aleasă se ține minte în `data/modele/treapta.json`, pe placă și versiune de PyTorch,
 ca repornirea să dureze cât încărcarea modelului. Dacă placa cedează la o piesă adevărată, job-ul e reluat pe o
 fereastră mai scurtă, apoi pe procesor; nu se pierde.
