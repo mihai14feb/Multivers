@@ -17,17 +17,15 @@ import { variantStream } from "@/lib/demo-audio";
 import { formatCompact, formatDate, formatTime, plural } from "@/lib/format";
 import { useQuery } from "@/lib/hooks";
 import { beatLevel } from "@/lib/motion";
-import { counted } from "@/lib/radar";
-import { daysFrom, heatStep, latestPlayable, overviewOf, variantToHear, type Overview } from "@/lib/overview";
+import { compactPlural, daysFrom, demandByTrack, heatStep, latestPlayable, openVariants, overviewOf, variantToHear, viewsWord, type Overview, type TrackDemand } from "@/lib/overview";
 import { loadReleases, type TrackRelease } from "@/lib/releases";
-import type { GoldmineItem, RadarVideo, TrackListItem } from "@/lib/types";
+import type { RadarVideo, TrackListItem } from "@/lib/types";
 import { usePreview } from "@/lib/use-preview";
 import { GENERATED_TYPES, STAGE_TEXT, stageOf, VARIANT_LABEL } from "@/lib/variants";
 
 export function HomeScreen() {
   const { data: tracks, error, reload } = useQuery("tracks", api.tracks, 6000);
-  const goldmine = useQuery("goldmine", api.goldmine);
-  // aceeași cheie ca pe ecranul Radar, la „Toate piesele”
+  // aceeași cheie ca pe ecranul Radar, la „Toate piesele”; cât ascultă radarul, cifrele cresc singure
   const radar = useQuery("radar:null", () => api.radar(), 15_000);
   const releases = useQuery("releases", loadReleases, 30_000);
   const artist = tracks?.[0]?.track.artist;
@@ -61,20 +59,20 @@ export function HomeScreen() {
         )}
         <Agenda tracks={tracks} releases={releases.data} />
         <Lost facts={facts} radar={radar.data} />
-        <Demand items={goldmine.data} />
+        <Demand items={radar.data && demandByTrack(tracks, radar.data)} />
       </div>
     </>
   );
 }
 
-/** Cât se ascultă fără noi. Duce la videourile de rezolvat. */
+/** Cât se ascultă fără noi: doar variante confirmate după sunet. Candidații sunt spuși separat, în cuvinte. */
 function Lost({ facts, radar }: { facts: Overview; radar: RadarVideo[] | undefined }) {
-  return (
-    <Stat
-      icon={Eye} title="Neoficiale" value={facts.lostViews} format={formatCompact} span={4} amber href="/radar" bars={radar && counted(radar).filter((v) => v.status === "new").map((v) => v.views).sort((a, b) => b - a).slice(0, 8)}
-      text={`vizualizări pe variante confirmate după sunet, nerevendicate. ${facts.unofficial ? `Radarul are ${plural(facts.unofficial, "video", "videouri")} de verificat.` : "Nimic nou în radar."}`}
-    />
-  );
+  const { lostViews, confirmed, unheard } = facts;
+  const waiting = unheard ? ` ${unheard === 1 ? "Un video așteaptă" : `${plural(unheard, "video", "videouri")} așteaptă`} să fie ${unheard === 1 ? "ascultat" : "ascultate"}.` : "";
+  const text = lostViews === undefined ? "Numărăm variantele neoficiale." : confirmed
+    ? `${viewsWord(lostViews)} pe ${plural(confirmed, "variantă confirmată", "variante confirmate")} după sunet, ${confirmed === 1 ? "nerevendicată" : "nerevendicate"}.${waiting}`
+    : `Nicio variantă confirmată după sunet și nerevendicată.${waiting}`;
+  return <Stat icon={Eye} title="Neoficiale" value={lostViews} format={formatCompact} span={4} amber href="/radar" bars={radar && openVariants(radar).map((v) => v.views).sort((a, b) => b - a).slice(0, 8)} text={text} />;
 }
 
 /** Cardul erou: ultima piesă cu ceva gata. Sculptura pulsează pe tempo-ul variantei cât sună. */
@@ -148,31 +146,41 @@ function Agenda({ tracks, releases }: { tracks: TrackListItem[]; releases: Track
 
 const ROWS = 5;
 
-/** Ce variante caută fanii, pe piesă. Datele sunt cele din Mina de aur. */
-function Demand({ items }: { items: GoldmineItem[] | undefined }) {
-  const rows = [...(items ?? [])].sort((a, b) => b.unofficial_views - a.unofficial_views).slice(0, ROWS);
-  const views = (g: GoldmineItem, type: string) => g.demand.find((d) => d.variant_type === type)?.views ?? 0;
-  const top = Math.max(0, ...rows.flatMap((g) => g.demand.map((d) => d.views)));
+/** Numele scurte ale coloanelor, ca să încapă și pe telefon. */
+const SHORT: Partial<Record<(typeof GENERATED_TYPES)[number], string>> = { slowed_reverb: "Slowed", bass_boost: "Bass" };
+
+/** Ce variante caută fanii, pe piesă: doar confirmate după sunet. */
+function Demand({ items }: { items: TrackDemand[] | undefined }) {
+  const rows = items?.slice(0, ROWS) ?? [];
+  const top = Math.max(0, ...rows.flatMap((t) => t.demand.map((d) => d.views)));
   return (
     <Card icon={Flame} title="Ce caută fanii" span={8} className="bt-demand" aside={<Link className="bt-pill" href="/mina-de-aur">Deschide Mina de aur<Icon as={ArrowUpRight} /></Link>}>
       {items && rows.length === 0 ? <p className="bt-sub">Scanează piesele în Radar și aici apare cererea pentru fiecare.</p> : (
-        <table className="bt-heat">
-          <caption className="mv-hidden">Vizualizări ale variantelor neoficiale, pe piesă și pe tip de variantă</caption>
-          <thead><tr><th scope="col"><span className="mv-hidden">Piesă</span></th>{GENERATED_TYPES.map((t) => <th key={t} scope="col">{t === "slowed_reverb" ? "Slowed" : VARIANT_LABEL[t]}</th>)}</tr></thead>
-          <tbody>
-            {rows.map((g, r) => (
-              <tr key={g.track_id}>
-                <th scope="row"><Link href={`/piese/${g.track_id}/variante`}>{g.title}</Link></th>
-                {GENERATED_TYPES.map((t, c) => {
-                  const n = views(g, t);
-                  return <td key={t} data-heat={heatStep(n, top)} style={{ "--i": r * 5 + c } as CSSProperties} title={`${g.title}, ${VARIANT_LABEL[t]}: ${n ? `${formatCompact(n)} de vizualizări` : "nicio cerere găsită"}`}>{n ? formatCompact(n) : "–"}</td>;
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <>
+          <table className="bt-heat">
+            <caption className="mv-hidden">Vizualizări ale variantelor neoficiale confirmate după sunet, pe piesă și pe tip de variantă</caption>
+            <thead><tr><th scope="col"><span className="mv-hidden">Piesă</span></th>{GENERATED_TYPES.map((t) => <th key={t} scope="col">{SHORT[t] ?? VARIANT_LABEL[t]}</th>)}</tr></thead>
+            <tbody>{rows.map((item, r) => <DemandRow key={item.track.id} item={item} top={top} row={r} />)}</tbody>
+          </table>
+          {items && <p className="bt-sub">Vizualizări pe variante confirmate după sunet.</p>}
+        </>
       )}
     </Card>
+  );
+}
+
+/** Rândul unei piese la care nu e confirmat nimic: fără culoarea cererii, ca să nu pară o cifră. */
+const QUIET: CSSProperties = { background: "none", boxShadow: "inset 0 0 0 1px var(--line)", font: "400 12px/1 var(--font-sans)", transform: "none" };
+
+function DemandRow({ item: { track, demand, summary }, top, row }: { item: TrackDemand; top: number; row: number }) {
+  return (
+    <tr>
+      <th scope="row" style={{ whiteSpace: "normal" }}><Link href={`/piese/${track.id}/variante`}>{track.title}</Link></th>
+      {demand.length === 0 ? <td style={QUIET} colSpan={GENERATED_TYPES.length}>{summary.unheard > 0 ? `${plural(summary.unheard, "video", "videouri")} de ascultat` : "nimic confirmat"}</td> : GENERATED_TYPES.map((t, c) => {
+        const n = demand.find((d) => d.type === t)?.views ?? 0;
+        return <td key={t} data-heat={heatStep(n, top)} style={{ "--i": row * 5 + c, fontFamily: "var(--font-sans)" } as CSSProperties} title={`${track.title}, ${VARIANT_LABEL[t]}: ${n ? compactPlural(n, "vizualizare", "vizualizări") : "nimic confirmat"}`}>{n ? formatCompact(n) : "–"}</td>;
+      })}
+    </tr>
   );
 }
 
