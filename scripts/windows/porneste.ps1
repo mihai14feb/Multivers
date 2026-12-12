@@ -21,7 +21,11 @@ function Atentie($text) { Write-Host "    $text" -ForegroundColor Yellow }
 # rulează o comandă externă fără ca mesajele ei pe stderr (git, pytest) să oprească scriptul
 function Extern([scriptblock]$comanda) {
     $eap = $ErrorActionPreference; $ErrorActionPreference = "Continue"
-    try { $linii = & $comanda 2>&1 | ForEach-Object { "$_" } } finally { $ErrorActionPreference = $eap }
+    try {
+        $linii = & $comanda 2>&1 | ForEach-Object {
+            if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.Exception.Message } else { "$_" }
+        }
+    } finally { $ErrorActionPreference = $eap }
     return @{ Cod = $LASTEXITCODE; Linii = @($linii) }
 }
 function PortOcupat($port) {
@@ -34,6 +38,10 @@ New-Item -ItemType Directory -Force -Path $Tools, $Data, (Join-Path $Data "obiec
 # ----------------------------------------------------------------- 1. codul la zi
 Pas "Iau ultima versiune din GitHub"
 $pull = Extern { git pull --ff-only }
+if ($pull.Cod -ne 0) {
+    # pe unele rețele, git pe HTTP/2 primește „Empty reply from server”; reîncercăm pe HTTP/1.1, doar pentru comanda asta
+    $pull = Extern { git -c http.version=HTTP/1.1 pull --ff-only }
+}
 $pull.Linii | ForEach-Object { "    $_" }
 if ($pull.Cod -eq 0) { Ok "Cod la zi." } else { Atentie "git pull n-a mers. Continui cu ce e local." }
 
