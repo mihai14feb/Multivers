@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import re
+import unicodedata
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -15,11 +18,33 @@ FIXTURES = Path(__file__).parent.parent / "fixtures"
 MIN_PCT = 30.0
 
 
-def saved(track_id: str, fixtures: Path = FIXTURES) -> list[RadarVideo] | None:
-    path = fixtures / f"{track_id}.json"
-    if not path.exists():
-        return None
+def radar_id(track_id: str, youtube_id: str) -> str:
+    return "rdr_" + hashlib.sha256(f"{track_id}:{youtube_id}".encode()).hexdigest()[:16]
+
+
+def norm(text: str) -> str:
+    text = "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
+    return " ".join(re.sub(r"[^\w]+", " ", text.casefold()).split())
+
+
+def load(path: Path) -> list[RadarVideo]:
     return [RadarVideo.model_validate(r) for r in json.loads(path.read_text(encoding="utf-8"))]
+
+
+def saved(track, fixtures: Path = FIXTURES) -> list[RadarVideo] | None:
+    path = fixtures / f"{track.id}.json"
+    if path.exists():
+        return load(path)
+    title = norm(track.title)
+    if not title:
+        return None
+    for path in sorted(fixtures.glob("*.json")):
+        videos = load(path)
+        if videos and sum(title in norm(v.title) for v in videos) * 2 >= len(videos):
+            return [
+                v.model_copy(update={"id": radar_id(track.id, v.youtube_id), "track_id": track.id}) for v in videos
+            ]
+    return None
 
 
 def finish(redis, job_id: str, videos: list[RadarVideo], text: str) -> list[RadarVideo]:
@@ -40,17 +65,17 @@ def run(
         report(redis, job_id, status="running", progress=progress, step=text)
 
     track = job.track
-    if searcher is None and not os.environ.get("YOUTUBE_API_KEY") and (demo := saved(track.id)) is not None:
+    if searcher is None and not os.environ.get("YOUTUBE_API_KEY") and (demo := saved(track)) is not None:
         return finish(redis, job_id, demo, f"Gata: {len(demo)} variante neoficiale, din rezultatele salvate")
     step(5, "Caut variantele pe YouTube")
     try:
         found = (searcher or Searcher()).search_track(track.title)
     except (QuotaExceeded, YouTubeError):
-        if (demo := saved(track.id)) is None:
+        if (demo := saved(track)) is None:
             raise
         found = None
     if found is None or not (found.from_api or found.from_cache):
-        if (demo := saved(track.id)) is not None:
+        if (demo := saved(track)) is not None:
             return finish(redis, job_id, demo, f"YouTube nu e disponibil; {len(demo)} variante din rezultatele salvate")
         if found is None:
             raise YouTubeError("YouTube nu e disponibil.")
@@ -83,7 +108,7 @@ def run(
     when = now or datetime.now(UTC)
     videos = [
         RadarVideo(
-            id=f"rdr_{c.youtube_id}",
+            id=radar_id(track.id, c.youtube_id),
             track_id=track.id,
             youtube_id=c.youtube_id,
             url=c.url,
