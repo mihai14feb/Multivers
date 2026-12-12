@@ -1,5 +1,6 @@
 import shutil
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -141,3 +142,23 @@ def test_amprenta_masterului_din_stocarea_pe_disc(songs, tmp_path):
     put_bytes(store, "multivers", "tracks/trk_noapte/master.wav", (songs / "piesa.wav").read_bytes(), "audio/wav")
     from_store = match.fingerprint_key("tracks/trk_noapte/master.wav", store=store, bucket="multivers")
     assert from_store == match.fingerprint(songs / "piesa.wav")
+
+
+def test_amprenta_din_stocare_citeste_un_fisier_inchis(tmp_path, monkeypatch):
+    """Pe Windows, ffmpeg nu poate deschide un fișier temporar ținut deschis de Python."""
+    from multivers_contracts.storage import make_client, put_bytes
+
+    store = make_client(backend="local", directory=str(tmp_path / "obiecte"))
+    put_bytes(store, "multivers", "tracks/trk_x/master.flac", b"sunet", "audio/flac")
+    seen = []
+
+    def fake(path, start_sec=0, length_sec=120, rate=1.0):
+        seen.append(Path(path))
+        with open(path, "rb") as f:  # un al doilea cititor, ca ffmpeg
+            assert f.read() == b"sunet"
+        return [1, 2, 3]
+
+    monkeypatch.setattr(match, "fingerprint", fake)
+    assert match.fingerprint_key("tracks/trk_x/master.flac", store=store, bucket="multivers") == [1, 2, 3]
+    assert seen[0].suffix == ".flac" and not seen[0].exists()
+
