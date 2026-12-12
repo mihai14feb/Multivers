@@ -181,7 +181,8 @@ if (Get-Command ffmpeg -ErrorAction SilentlyContinue) {
 } else {
     try {
         Ok "Descarc ffmpeg (~105 MB). API-ul merge deja; poți folosi interfața între timp."
-        $zip = Join-Path $Tools "ffmpeg.zip"
+        # nume nou la fiecare rulare: o descărcare veche, blocată în altă fereastră, nu încurcă
+        $zip = Join-Path $Tools ("ffmpeg-{0:HHmmss}.zip" -f (Get-Date))
         # oglinda de pe GitHub e de obicei mult mai rapidă decât gyan.dev
         try { Invoke-WebRequest "https://github.com/GyanD/codexffmpeg/releases/download/8.1/ffmpeg-8.1-essentials_build.zip" -OutFile $zip }
         catch { Invoke-WebRequest "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile $zip }
