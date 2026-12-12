@@ -1,6 +1,6 @@
 # Stare · Mihai
 
-Actualizat: 2026-12-12T17:00Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
+Actualizat: 2026-12-12T17:50Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
 
 ## Acum
 
@@ -20,6 +20,15 @@ Lucrez direct pe `main`, nu pe `mihai/api` și `mihai/audio` cum scrie în [miha
 - Nu am atins codul nimănui. Merge-urile au fost fără conflicte.
 
 ## Întrebări și blocaje deschise
+
+```
+[2026-12-12T17:50Z] [scripts/windows, apps/web] [REZOLVAT] · valabil la main după acest commit
+De la / către: Mihai → Iustin, Ana
+La: întrebarea despre conexiunile uvicorn (16:18Z, stare/iustin.md) și predarea interfeței bento
+Răspuns: da. porneste.ps1 și reporneste-api.ps1 pornesc uvicorn cu --timeout-keep-alive 75. Ana: același lucru în
+infra/docker-compose.yml, când ai timp (nu e folosit la demo).
+Merge: #22 (iustin/bento-curat, conține #20). Web: 53 de teste și typecheck, în cloud. Proba pe Dell: vezi Predare.
+```
 
 ```
 [2026-12-12T17:00Z] [workers/radar] [REZOLVAT] · valabil la main după acest commit

@@ -20,6 +20,12 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 
 ## Intrări
 
+### 2026-12-12T17:50Z · scripts, web · Mihai
+- Interfața nouă „bento” a lui Iustin e în `main` (#22, conține #20). `/` deschide ecranul Acasă, nu mai trimite la `/piese`.
+- API-ul pornește cu `--timeout-keep-alive 75` (`porneste.ps1`, `reporneste-api.ps1`), la cererea lui Iustin: cu cele 5 s
+  implicite, uvicorn închidea conexiunile exact când Next le refolosea și o cerere pica rar cu 500. Ca să se aplice pe un
+  calculator unde API-ul rulează deja: `scripts\windows\reporneste-api.cmd`.
+
 ### 2026-12-12T17:00Z · radar · Mihai
 - Radarul recunoaște după sunet variantele nightcore, sped up și slowed la orice viteză, inclusiv cele cu tempo-ul
   schimbat separat de înălțime (`workers/radar/multivers_radar/speed.py`). Pe 27 de bucăți reale ale „Rampampam”:

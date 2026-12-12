@@ -13,7 +13,7 @@ foreach ($id in ($pids | Where-Object { $_ } | Sort-Object -Unique)) { taskkill 
 Start-Sleep -Seconds 2
 
 Write-Host "==> Pornesc API-ul pe http://localhost:8000" -ForegroundColor Cyan
-$cmd = "Set-Location '$Root\apps\api'; `$host.UI.RawUI.WindowTitle = 'Multivers API'; & '$py' -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000"
+$cmd = "Set-Location '$Root\apps\api'; `$host.UI.RawUI.WindowTitle = 'Multivers API'; & '$py' -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000 --timeout-keep-alive 75"
 Start-Process powershell -ArgumentList "-NoExit", "-ExecutionPolicy", "Bypass", "-Command", $cmd
 
 # 127.0.0.1, nu localhost: pe Windows, localhost încearcă întâi ::1 și pierde câte 2 secunde
