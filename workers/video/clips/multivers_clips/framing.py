@@ -15,7 +15,7 @@ Nimic de aici nu păstrează cadre sau fețe: în rezultat rămân doar numere.
 from __future__ import annotations
 
 import subprocess
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
@@ -24,14 +24,17 @@ from . import faces as face_model
 from .crop import Geometry, center_fraction, clamp_to_interval, feasible_interval, filter_chain, geometry, origin_for_target
 from .faces import Face
 
-SAMPLE_W, SAMPLE_H = face_model.INPUT_W, face_model.INPUT_H
+SAMPLE_W, SAMPLE_H = face_model.INPUT_W, face_model.INPUT_H   # cadrele pentru detector (prima trecere), mișcare, culoare
+WIDE_W, WIDE_H = 2 * SAMPLE_W, 2 * SAMPLE_H                    # cadrele citite din filmare: 640 × 480 (de două ori mai mari)
 SAMPLE_FPS = 2
+MAX_FRAMES = 120          # cel mult atâtea cadre citite, oricât de lungă e bucata (120 × 640 × 480 × 3 ≈ 110 MB)
 MAX_SAMPLES = 32          # cadre trecute prin detector (8 ms fiecare)
+FINE_SAMPLES = 5          # a doua trecere, pentru fețe mici: atâtea cadre × 9 bucăți, doar când prima n-a găsit nimic
 MIN_KEYFRAMES = 12        # de la atâtea cadre-cheie în sus, citim doar cadrele-cheie (de ~10 ori mai repede)
 MAX_KEYFRAME_GAP = 2.5    # secunde
 
 # fețe
-MIN_FACE_WIDTH = 0.02     # fracție din lățimea filmării; sub atât sunt oameni din public
+MIN_FACE_WIDTH = 0.015    # fracție din lățimea filmării; sub atât sunt oameni din public
 BODY = 1.5                # umerii: cadrul ține cont de 1,5 lățimi de față în stânga și în dreapta feței
 TIGHT = 0.75              # când umerii nu încap: fața și un sfert de lățime de fiecare parte
 MIN_PRESENCE = 0.3        # fața trebuie să apară în cel puțin 30 % din cadre...
@@ -129,39 +132,95 @@ def _keyframes_are_enough(times: list[float]) -> bool:
     return len(times) >= MIN_KEYFRAMES and max(np.diff(times)) <= MAX_KEYFRAME_GAP
 
 
-def sample_frames(src: str | Path, start_sec: float = 0.0, duration_sec: float | None = None) -> np.ndarray:
-    """Cadre mici (N × 240 × 320 × 3, RGB) din bucata [start, start + durată] a filmării.
+def sample_frames(src: str | Path, start_sec: float = 0.0, duration_sec: float | None = None,
+                  max_frames: int = MAX_FRAMES) -> np.ndarray:
+    """Cadre mici (N × 480 × 640 × 3, RGB) din bucata [start, start + durată] a filmării, cel mult `max_frames`.
 
     Filmările cu cadre-cheie dese (telefon) se citesc doar din cadrele-cheie. Celelalte se decodează întregi,
-    cu filtrele de calitate ale decodorului oprite (nu contează la 320 px), câte 2 cadre pe secundă.
+    cu filtrele de calitate ale decodorului oprite (nu contează la 640 px), câte 2 cadre pe secundă sau mai rar,
+    ca o bucată lungă să nu umple memoria.
     """
     try:
-        only_keys = _keyframes_are_enough(keyframe_times(src, start_sec, duration_sec))
+        keys = keyframe_times(src, start_sec, duration_sec)
     except subprocess.CalledProcessError:
-        only_keys = False
+        keys = []
+    only_keys = _keyframes_are_enough(keys)
+    span = duration_sec
+    if not span:
+        from .cut import probe_duration
+        try:
+            span = max(0.0, probe_duration(src) - start_sec)
+        except (subprocess.CalledProcessError, ValueError):
+            span = 0.0
+    scale = f"scale={WIDE_W}:{WIDE_H}:flags=fast_bilinear"
+    if only_keys:
+        every = max(1, -(-len(keys) // max_frames))  # din câte în câte cadre-cheie păstrăm unul
+        chain = f"select='not(mod(n\\,{every}))',{scale}" if every > 1 else scale
+        video = ["-vf", chain, "-fps_mode", "passthrough"]
+    else:
+        fps = min(float(SAMPLE_FPS), max_frames / span) if span > 0 else float(SAMPLE_FPS)
+        video = ["-vf", f"fps={fps:.4f},{scale}"]
     args = ["ffmpeg", "-hide_banner", "-loglevel", "error"]
     args += ["-skip_frame", "nokey"] if only_keys else ["-skip_loop_filter", "all", "-skip_frame", "noref", "-flags2", "fast"]
     args += ["-ss", f"{start_sec:.3f}", "-i", str(src)]
     if duration_sec:
         args += ["-t", f"{duration_sec:.3f}"]
-    scale = f"scale={SAMPLE_W}:{SAMPLE_H}:flags=fast_bilinear"
-    args += ["-vf", scale, "-fps_mode", "passthrough"] if only_keys else ["-vf", f"fps={SAMPLE_FPS},{scale}"]
-    args += ["-an", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+    args += [*video, "-an", "-frames:v", str(max_frames), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
     raw = subprocess.run(args, capture_output=True, check=True).stdout
-    frame = SAMPLE_W * SAMPLE_H * 3
+    frame = WIDE_W * WIDE_H * 3
     count = len(raw) // frame
-    return np.frombuffer(raw[:count * frame], np.uint8).reshape(count, SAMPLE_H, SAMPLE_W, 3)
+    return np.frombuffer(raw[:count * frame], np.uint8).reshape(count, WIDE_H, WIDE_W, 3)
+
+
+def coarse(frames: np.ndarray) -> np.ndarray:
+    """Cadrele de 640 × 480 aduse la 320 × 240 (media fiecărui pătrat de 2 × 2), cum le vrea detectorul."""
+    if frames.shape[1:3] == (SAMPLE_H, SAMPLE_W):
+        return frames
+    quad = frames.reshape(len(frames), SAMPLE_H, 2, SAMPLE_W, 2, 3)
+    total = quad[:, :, 0, :, 0].astype(np.uint16) + quad[:, :, 0, :, 1] + quad[:, :, 1, :, 0] + quad[:, :, 1, :, 1]
+    return ((total + 2) >> 2).astype(np.uint8)
 
 
 # ---- dovezile ----------------------------------------------------------------------------------------------------
 
 def detect_faces(frames: np.ndarray) -> list[list[Face]] | None:
-    """Fețele din cel mult MAX_SAMPLES cadre, răspândite egal. None dacă detectorul nu poate porni."""
+    """Fețele din cel mult MAX_SAMPLES cadre, răspândite egal. None dacă detectorul nu poate porni.
+
+    Primește cadrele de 640 × 480 sau pe cele deja micșorate (`coarse`), ca să nu le micșoreze de două ori.
+    """
     detector = face_model.load()
     if detector is None:
         return None
-    picks = np.unique(np.linspace(0, len(frames) - 1, min(len(frames), MAX_SAMPLES)).round().astype(int)) if len(frames) else []
-    return [detector.detect(frames[i]) for i in picks]
+    small = coarse(frames)
+    picks = np.unique(np.linspace(0, len(small) - 1, min(len(small), MAX_SAMPLES)).round().astype(int)) if len(small) else []
+    return [detector.detect(small[i]) for i in picks]
+
+
+TILES = [(x, y) for y in (0, (WIDE_H - SAMPLE_H) // 2, WIDE_H - SAMPLE_H) for x in (0, (WIDE_W - SAMPLE_W) // 2, WIDE_W - SAMPLE_W)]
+
+
+def detect_small_faces(frames: np.ndarray) -> list[list[Face]] | None:
+    """A doua trecere: 9 bucăți de 320 × 240, care se suprapun, din cadrele de 640 × 480: de două ori mai mult detaliu.
+
+    Pentru planurile largi (concert văzut din sală), unde fețele sunt prea mici pentru prima trecere.
+    Fețele găsite pe două bucăți care se suprapun se unesc.
+    """
+    detector = face_model.load()
+    if detector is None or len(frames) == 0 or frames.shape[1:3] != (WIDE_H, WIDE_W):
+        return None
+    picks = np.unique(np.linspace(0, len(frames) - 1, min(len(frames), FINE_SAMPLES)).round().astype(int))
+    out: list[list[Face]] = []
+    for i in picks:
+        found = []
+        for x, y in TILES:
+            for f in detector.detect(np.ascontiguousarray(frames[i, y:y + SAMPLE_H, x:x + SAMPLE_W])):
+                found.append(Face((x + f.x0 * SAMPLE_W) / WIDE_W, (y + f.y0 * SAMPLE_H) / WIDE_H,
+                                  (x + f.x1 * SAMPLE_W) / WIDE_W, (y + f.y1 * SAMPLE_H) / WIDE_H, f.score))
+        if found:
+            boxes = np.array([[f.x0, f.y0, f.x1, f.y1] for f in found])
+            found = [found[k] for k in face_model.nms(boxes, np.array([f.score for f in found]))]
+        out.append(found)
+    return out
 
 
 def face_subjects(detections: list[list[Face]]) -> list[Subject]:
@@ -352,7 +411,15 @@ def decide_crop(src: str | Path, start_sec: float = 0.0, duration_sec: float | N
         return _centered(geo, LOW_SIGNAL, notes=("READ_ERROR",), evidence={"error": type(err).__name__})
     if len(frames) == 0:
         return _centered(geo, LOW_SIGNAL, notes=("NO_FRAMES",))
-    return decide(geo, detect_faces(frames), frames)
+    small = coarse(frames)
+    detections = detect_faces(small)
+    if detections is not None and not face_subjects(detections):
+        fine = detect_small_faces(frames)
+        if fine and face_subjects(fine):
+            decision = decide(geo, fine, small)
+            return replace(decision, notes=decision.notes + ("SMALL_FACES",),
+                           evidence={**decision.evidence, "fine_pass": True})
+    return decide(geo, detections, small)
 
 
 def subject_center(src: str | Path, out_w: int = 1080, out_h: int = 1920, start_sec: float = 0.0,

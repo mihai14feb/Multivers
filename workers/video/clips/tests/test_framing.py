@@ -247,3 +247,64 @@ def test_miscarea_slaba_din_fundal_nu_strica_incadrarea_pe_subiectul_care_se_mis
     d = decide_crop(src)
     assert (d.status, d.source) == (OK, "motion") and d.center == pytest.approx(0.73, abs=0.07) and d.needs_review
     assert d.evidence["motion"]["share"] >= 0.8
+
+
+# ---- fețe mici și bucăți lungi --------------------------------------------------------------------------------------
+
+class TileDetector:
+    """Detector de probă: vede o „față” doar unde mijlocul bucății primite e luminos."""
+
+    def detect(self, frame):
+        if frame.shape != (240, 320, 3):
+            raise ValueError(frame.shape)
+        return [Face(0.45, 0.4, 0.55, 0.6, 0.9)] if frame[120, 160].mean() > 200 else []
+
+
+def test_a_doua_trecere_aduce_fetele_mici_la_locul_lor_din_cadru(monkeypatch):
+    from multivers_clips import faces as face_model
+    from multivers_clips.framing import detect_small_faces
+
+    monkeypatch.setattr(face_model, "load", lambda: TileDetector())
+    frames = np.zeros((10, 480, 640, 3), np.uint8)
+    frames[:, 236:244, 476:484] = 255  # mijlocul bucății care începe la (320, 120)
+    found = detect_small_faces(frames)
+    assert len(found) == 5 and all(len(f) == 1 for f in found)
+    face = found[0][0]
+    assert face.cx == pytest.approx(480 / 640, abs=0.002) and face.width == pytest.approx(32 / 640, abs=0.002)
+    assert face.y0 == pytest.approx((120 + 0.4 * 240) / 480, abs=0.002)
+
+
+def test_fetele_mici_se_cauta_doar_cand_prima_trecere_nu_gaseste_nimic(monkeypatch, tmp_path):
+    from multivers_clips import framing
+
+    src = film(tmp_path / "larg.mp4", size="1920x1080", d=2)
+    calls = []
+    monkeypatch.setattr(framing, "detect_faces", lambda frames: [[] for _ in range(len(frames))])
+    monkeypatch.setattr(framing, "detect_small_faces", lambda frames: calls.append(1) or [[face(0.8, 0.018)]] * 5)
+    d = decide_crop(src)
+    assert calls and (d.status, d.source) == (OK, "faces") and "SMALL_FACES" in d.notes and d.evidence["fine_pass"]
+    assert d.center == pytest.approx(0.8, abs=0.03)
+    monkeypatch.setattr(framing, "detect_faces", lambda frames: [[face(0.2)] for _ in range(len(frames))])
+    calls.clear()
+    assert decide_crop(src).center == pytest.approx(0.2, abs=0.03) and not calls
+
+
+@pytest.mark.parametrize("gop", [300, 30])
+def test_bucata_lunga_nu_umple_memoria(tmp_path, gop):
+    from multivers_clips.framing import sample_frames
+
+    src = tmp_path / f"lung{gop}.mp4"
+    ffmpeg("-f", "lavfi", "-i", "testsrc2=s=320x180:r=30:d=80", "-g", str(gop), "-pix_fmt", "yuv420p", str(src))
+    frames = sample_frames(src, max_frames=20)
+    assert 15 <= len(frames) <= 20 and frames.shape[1:] == (480, 640, 3)
+    assert len(sample_frames(src, 10, 5)) == 10  # bucată scurtă: 2 cadre pe secundă (sau toate cadrele-cheie)
+
+
+@pytest.mark.skipif(not os.environ.get("MULTIVERS_PROBA_FETE"), reason="pune în MULTIVERS_PROBA_FETE o poză cu o față")
+def test_detectorul_gaseste_o_fata_mica_intr_un_plan_larg(tmp_path):
+    """Fața are cam 1,8 % din lățimea filmării: prima trecere n-o vede, a doua da."""
+    src = tmp_path / "mic.mp4"
+    ffmpeg("-f", "lavfi", "-i", "color=c=0x202830:s=1920x1080:r=30:d=4", "-loop", "1", "-i", os.environ["MULTIVERS_PROBA_FETE"],
+           "-filter_complex", "[1]scale=200:200[f];[0][f]overlay=x=1400:y=420:shortest=1", "-t", "4", "-pix_fmt", "yuv420p", str(src))
+    d = decide_crop(src)
+    assert (d.status, d.source) == (OK, "faces") and "SMALL_FACES" in d.notes and d.center > 0.7

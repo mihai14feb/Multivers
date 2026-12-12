@@ -46,7 +46,7 @@ O filmare lată (16:9) tăiată la 9:16 păstrează 31,6 % din lățime. `framin
 
 **Dovezile, în ordine:**
 
-1. **Fețe.** Detectorul local se uită la cel mult 32 de cadre din bucata folosită. O față contează dacă apare în cel puțin 30 % din cadre și în cel puțin 3. Cadrul ține cont și de umeri (1,5 lățimi de față în fiecare parte).
+1. **Fețe.** Detectorul local se uită la cel mult 32 de cadre din bucata folosită. Dacă nu găsește pe nimeni, mai trece o dată, pe 5 cadre tăiate în 9 bucăți care se suprapun: de două ori mai mult detaliu, pentru planurile largi (nota `SMALL_FACES`). O față contează dacă apare în cel puțin 30 % din cadre și în cel puțin 3. Cadrul ține cont și de umeri (1,5 lățimi de față în fiecare parte).
 2. **Mișcare**, doar când nu sunt fețe: cel puțin 80 % din mișcare trebuie să fie într-un loc care încape în cadru, în același loc în cel puțin 70 % din timp. Un cadru ales doar pe mișcare cere mereu o privire de om.
 3. **Culoarea pielii** adaugă cel mult 5 % la încredere. Nu mută niciodată cadrul.
 4. **Mijlocul nu e o dovadă.** E doar locul unde rămâne cadrul când dovezile nu ajung.
@@ -62,7 +62,7 @@ O filmare lată (16:9) tăiată la 9:16 păstrează 31,6 % din lățime. `framin
 | `OFF` | analiza e oprită (`MULTIVERS_INCADRARE=mijloc`) | la mijloc |
 | `NOT_NEEDED` | filmarea e deja verticală | întreaga filmare |
 
-Note posibile: `TIGHT` (umerii nu încap, fețele da), `SECONDARY_OUT` (a doua persoană rămâne pe dinafară; principalul are de cel puțin 2 ori scorul ei), `CLAMPED` (corecția omului a fost oprită la marginea filmării), `READ_ERROR` (filmarea nu s-a putut citi).
+Note posibile: `SMALL_FACES` (fețele au fost găsite abia la a doua trecere), `TIGHT` (umerii nu încap, fețele da), `SECONDARY_OUT` (a doua persoană rămâne pe dinafară; principalul are de cel puțin 2 ori scorul ei), `CLAMPED` (corecția omului a fost oprită la marginea filmării), `READ_ERROR` (filmarea nu s-a putut citi).
 
 **Geometria** (`crop.py`), în pixelii filmării scalate, cu C = 1080 și W = lățimea după scalare:
 
@@ -72,7 +72,9 @@ Note posibile: `TIGHT` (umerii nu încap, fețele da), `SECONDARY_OUT` (a doua p
 
 **Limite cunoscute:**
 
-- Fețele mai înguste de circa 3 % din lățimea filmării (≈ 60 px la 1080p) nu sunt văzute: planurile foarte largi rămân la mijloc.
+- Fețele mai înguste de circa 1,5–2 % din lățimea filmării (≈ 30–40 px la 1080p) nu sunt văzute: planurile foarte largi rămân la mijloc.
+- Din filmare se citesc cel mult 120 de cadre (640 × 480), oricât de lungă e bucata: 2 pe secundă la bucățile scurte, mai rar la cele lungi.
+- Viteza, 30 s de 1920 × 1080, pe 2 nuclee (`python -m multivers_clips.masoara`): 0,95–1,05 s la filmările cu un cadru-cheie pe secundă (telefon); 2,1 s la cele cu cadre-cheie rare, unde decodarea singură ia 1,4 s. A doua trecere adaugă 0,3 s, doar la filmările fără fețe văzute.
 - Detectorul vede fețe, nu mâini sau instrumente. Un chitarist filmat de la gât în jos se încadrează doar dacă se mișcă.
 - Verificat pe filmări sintetice și pe o poză de probă pusă pe fundal. **Nu e verificat pe filmări reale cu artiști.**
 
