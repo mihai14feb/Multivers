@@ -17,7 +17,7 @@ interface TrackData {
   jobs: Job[];
   approval: Approval | undefined;
   requestApproval: () => Promise<Approval>;
-  /** Artistul a răspuns la toate variantele randate și a aprobat cel puțin una. */
+  /** Artistul a răspuns la toate variantele randate, a aprobat cel puțin una și i-a văzut clipurile. */
   releasable: boolean;
   refresh: () => Promise<void>;
   setClips: (clips: Clip[]) => void;
@@ -54,7 +54,7 @@ export function TrackProvider({ id, children }: { id: string; children: ReactNod
     return {
       track: track.data, variants: official, clips: clips.data, jobs, approval, requestApproval: request, refresh, setClips,
       radarCount: radar.data?.filter((r) => r.status === "new").length ?? 0,
-      releasable: isReleasable(official),
+      releasable: isReleasable(official, clips.data),
     };
   }, [track.data, variants.data, clips.data, radar.data, jobs, approval, request, refresh, setClips]);
 

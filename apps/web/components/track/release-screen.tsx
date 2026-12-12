@@ -15,7 +15,8 @@ import { plural } from "@/lib/format";
 import { useQuery } from "@/lib/hooks";
 import { normalizeIsrc } from "@/lib/upload";
 import type { Clip, Release } from "@/lib/types";
-import { stageOf, VARIANT_LABEL } from "@/lib/variants";
+import { stageOf, unseenClips, VARIANT_LABEL } from "@/lib/variants";
+import { ApprovalButton } from "./approval-button";
 import { useTrack } from "./track-context";
 import { TrackHeader } from "./track-header";
 
@@ -64,11 +65,13 @@ export function ReleaseScreen() {
 
   // Variantele respinse nu ajung aici: API-ul le lasă în afara pachetului.
   const waiting = release.items.filter((i) => i.approval !== "approved").length;
-  const exportable = release.items.length > 0 && waiting === 0;
+  // Un clip editat după aprobare ține și el exportul pe loc, până îl vede artistul.
+  const unseen = waiting === 0 ? unseenClips(variants, clips).length : 0;
+  const exportable = release.items.length > 0 && waiting === 0 && unseen === 0;
   // API-ul trece `package_key` când pornește exportul, deci un export eșuat nu înseamnă pachet gata. Job-urile vin de la cel mai nou.
   const lastExport = jobs.find((j) => j.kind === "release_export");
   const failed = lastExport?.status === "failed";
-  const packaged = release.package_key !== null && running.length === 0 && !failed;
+  const packaged = release.package_key !== null && running.length === 0 && !failed && unseen === 0;
 
   return (
     <>
@@ -76,7 +79,7 @@ export function ReleaseScreen() {
         actions={
           <>
             {packaged && !USES_MOCKS && <a className="mv-btn mv-btn--secondary" href={fileUrl.release(track.id, release.manifest_signature?.slice(0, 16))} download><Icon as={Download} />Descarcă arhiva</a>}
-            <Button variant="primary" icon={PackageCheck} busy={busy || running.length > 0} disabled={!exportable} onClick={() => void exportPackage()}>Exportă pachetul</Button>
+            {unseen > 0 ? <ApprovalButton /> : <Button variant="primary" icon={PackageCheck} busy={busy || running.length > 0} disabled={!exportable} onClick={() => void exportPackage()}>Exportă pachetul</Button>}
           </>
         }
       />
@@ -133,6 +136,7 @@ export function ReleaseScreen() {
               ))}
             </ul>
             <ReleaseDetails release={release} onSave={(patch) => void update(patch)} />
+            {unseen > 0 && <p className="mv-sub">{unseen === 1 ? "Un clip s-a schimbat după aprobare, iar artistul nu l-a văzut." : `${plural(unseen, "clip", "clipuri")} s-au schimbat după aprobare, iar artistul nu le-a văzut.`} Cere iar aprobarea, apoi poți exporta.</p>}
             {waiting > 0 && (
               <p className="mv-sub">Exportul se deschide după ce artistul aprobă {waiting === 1 ? "varianta rămasă" : `încă ${plural(waiting, "variantă", "variante")}`}.</p>
             )}

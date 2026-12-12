@@ -76,6 +76,23 @@ test("pachetul se exportă doar cu toate aprobările", () => {
   expect(mock.getRelease(db, "trk_noapte").package_key).toMatch(/\.zip$/);
 });
 
+test("un clip editat după aprobare oprește exportul până îl vede artistul", () => {
+  const later = NOW + 600_000;
+  const approveAll = (now: number) => {
+    const { token } = mock.requestApproval(db, "trk_noapte", now);
+    mock.submitApproval(db, token, answer(token, "approved"), now);
+  };
+  mock.advance(db, later);
+  approveAll(later);
+  const clip = mock.clipsOf(db, "trk_noapte")[0]!;
+  mock.updateClip(db, clip.id, { caption_cta: "alt text" }, later);
+  expect(() => mock.exportRelease(db, "trk_noapte", later)).toThrow(/1 clip făcut sau editat/);
+  expect(mock.getRelease(db, "trk_noapte").checklist.find((c) => c.key === "approval")).toMatchObject({ done: false, detail: expect.stringMatching(/1 clip nevăzut de artist$/) });
+  mock.advance(db, later + 600_000);
+  approveAll(later + 600_000);
+  expect(mock.exportRelease(db, "trk_noapte", later + 600_000).kind).toBe("release_export");
+});
+
 test("reglajele noi cer din nou aprobarea, și pentru clip", () => {
   const { params } = db.variants.find((v) => v.id === "var_noapte_sped_up")!;
   mock.updateVariant(db, "var_noapte_sped_up", { params: { ...params, tempo_pct: 10 } }, NOW);

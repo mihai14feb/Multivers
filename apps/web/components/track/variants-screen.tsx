@@ -18,7 +18,7 @@ import { api } from "@/lib/api";
 import { formatAgo, formatLufs, formatTime, handleOf } from "@/lib/format";
 import { currentBatch, jobName } from "@/lib/jobs";
 import type { Clip, Variant, VariantParams, VariantType } from "@/lib/types";
-import { GENERATED_TYPES, stageOf, VARIANT_LABEL } from "@/lib/variants";
+import { GENERATED_TYPES, stageOf, unseenClips, VARIANT_LABEL } from "@/lib/variants";
 import { ApprovalButton } from "./approval-button";
 import { Knobs } from "./knobs";
 import { useTrack } from "./track-context";
@@ -145,11 +145,13 @@ export function VariantsScreen() {
 }
 
 function ApprovalRow({ variant }: { variant: Variant }) {
-  const { approval } = useTrack();
+  const { approval, clips } = useTrack();
   const stage = stageOf(variant);
   const item = approval?.items.find((i) => i.variant_id === variant.id);
   const open = approval && !approval.submitted_at && item;
-  const text = stage === "approved"
+  const text = unseenClips([variant], clips).length > 0
+    ? "Artistul a aprobat varianta, dar nu i-a văzut clipul cel nou. Cere iar aprobarea."
+    : stage === "approved"
     ? `Artistul a aprobat varianta${item?.decided_at ? ` ${formatAgo(item.decided_at)}` : ""}.`
     : stage === "rejected"
       ? "Artistul a respins varianta. Schimbă reglajele și randeaz-o din nou."

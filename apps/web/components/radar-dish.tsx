@@ -16,8 +16,8 @@ export function RadarDish({ videos, selected, scanning, onSelect }: RadarDishPro
       <span className="bt-dish__sweep" aria-hidden="true" />
       {videos.map((v) => {
         const angle = ((hash(v.id) % 360) / 180) * Math.PI;
-        // Sub 60 % nu prea vine nimic, deci raza acoperă 60–100 %.
-        const far = 9 + (1 - Math.max(0, Math.min(1, (v.match_pct - 60) / 40))) * 35;
+        // Puterea sub 1 desface punctele din centru, unde stau cele mai multe.
+        const far = 9 + (1 - Math.max(0, Math.min(100, v.match_pct)) / 100) ** 0.6 * 36;
         return (
           <button
             key={v.id} type="button" className={`bt-dish__dot${v.status === "new" ? " is-new" : ""}`} aria-pressed={v.id === selected} title={v.title} aria-label={`Arată videoul „${v.title}”`}
