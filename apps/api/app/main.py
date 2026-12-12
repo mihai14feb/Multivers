@@ -47,7 +47,7 @@ def create_app(ctx: Ctx | None = None) -> FastAPI:
     async def lifespan(app: FastAPI):
         c = ctx or build_ctx(get_settings())
         app.state.ctx = c
-        # MinIO poate porni după API; verificarea bucket-ului nu blochează pornirea
+        # stocarea S3 poate porni după API; verificarea bucket-ului nu blochează pornirea
         bucket = asyncio.create_task(asyncio.to_thread(c.files.ensure_bucket))
         try:
             if await asyncio.to_thread(seed_if_empty, c):

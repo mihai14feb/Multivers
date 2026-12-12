@@ -18,6 +18,6 @@ workers/audio/
 ```
 
 **Primește:** id-ul piesei și varianta cerută, cu parametrii (tempo %, reverb %, înălțime).
-**Trimite:** fișierul variantei în MinIO, plus BPM, LUFS și durata, după contract.
+**Trimite:** fișierul variantei în stocare (`put_bytes`), plus BPM, LUFS și durata, după contract.
 
 Ordinea de prioritate: sped up → slowed + reverb → acapella → restul.

@@ -1,6 +1,6 @@
 # apps/api · backend
 
-**Responsabil:** Mihai (Claude) · FastAPI + Pydantic + SQLModel + Redis/RQ + MinIO + Claude API
+**Responsabil:** Mihai (Claude) · FastAPI + Pydantic + SQLModel + Redis/RQ + Claude API; fișierele pe disc
 
 Primește încărcările, pune job-urile în cozi, trimite progresul live prin SSE, cere de la Claude textele clipurilor, semnează aprobările și manifestul (prin `packages/pqcrypto`, când e gata) și servește fișierele.
 
@@ -15,7 +15,9 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 - Documentația interactivă a endpoint-urilor: http://localhost:8000/docs
 - Fără `DATABASE_URL` folosește SQLite în `apps/api/data/`. Cu Docker, Postgres din `.env`.
-- Are nevoie de Redis (`REDIS_URL`). MinIO poate porni și după API.
+- Are nevoie de Redis (`REDIS_URL`).
+- Fișierele stau în `data/obiecte` din rădăcina repo-ului (`MULTIVERS_STORAGE=local`). Cu `MULTIVERS_STORAGE=s3` și `MINIO_*`, într-un server compatibil S3.
+- Pe Windows: dublu-click pe `scripts/windows/porneste.cmd`.
 - La prima pornire, cu baza goală, încarcă datele demo („Noapte pe A2”, 6 piese). Le oprești cu `SEED_DEMO=false`.
 - Fără `ANTHROPIC_API_KEY`, hook-urile vin din textele de rezervă. Cu cheie, le scrie `claude-sonnet-5-5`.
 
@@ -31,7 +33,7 @@ apps/api/app/
 ├── services/
 │   ├── jobs.py     job-uri: înregistrare, cozi RQ, aplicarea rezultatelor
 │   ├── claude.py   hook-uri RO/EN/ES, descriere, șablon (JSON forțat prin tool)
-│   ├── files.py    MinIO, prin helperul comun din contract
+│   ├── files.py    fișierele, prin helperul comun din contract
 │   ├── signing.py  ML-DSA-65 prin multivers_pqcrypto
 │   └── music.py    compatibilitatea pentru mashup (tempo, roata Camelot)
 ├── store.py        câte un rând pe entitate, entitatea din contract ca JSON
