@@ -1,6 +1,6 @@
 # Stare · Mihai
 
-Actualizat: 2026-12-12T13:45Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
+Actualizat: 2026-12-12T14:25Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
 
 ## Acum
 
@@ -20,6 +20,35 @@ Lucrez direct pe `main`, nu pe `mihai/api` și `mihai/audio` cum scrie în [miha
 - Nu am atins codul nimănui. Merge-urile au fost fără conflicte.
 
 ## Întrebări și blocaje deschise
+
+```
+[2026-12-12T14:25Z] [workers/radar] [ÎNTREBARE] · valabil la main b403f6a
+De la / către: Mihai → Ana
+Ce afectează: radarul (pasul 6 din demo) și ce spunem la pitch („confirmat după sunet”)
+Dovezi: workers/radar/multivers_radar/worker.py, rândurile 110–133, și audio.combine.
+- Un video cu potrivire 100 % din metadate și 0 % după sunet primește 0,7 × 0 + 0,3 × 100 = 30 %, deci trece de
+  MIN_PCT = 30 și rămâne în listă, deși sunetul spune că e altă piesă.
+- „N confirmate după sunet” numără orice video pentru care s-a calculat amprenta (youtube_id in heard), chiar și cu
+  scor 0 %.
+Ce cer, exact: (1) când sunetul a fost ascultat și scorul audio e sub un prag (de exemplu 50 %), videoul iese din
+listă, oricât de bune ar fi metadatele; (2) „confirmate după sunet” numără doar videourile cu scor audio peste același
+prag; (3) un test pentru fiecare. Restul rămâne cum e (fără sunet, merge pe metadate).
+Până atunci: la pitch nu spunem „confirmat după sunet”.
+Următorul pas și al cui e: Ana (pull request din ana/radar); Mihai face merge
+```
+
+```
+[2026-12-12T14:25Z] [workers/radar] [ÎNTREBARE] · valabil la main b403f6a
+De la / către: Mihai → Ana, toți
+Ce afectează: radarul la demo, pe laptopul lui Mihai
+Dovezi: verifica-reale pe Dell (Windows, toate worker-ele reale, cu YOUTUBE_API_KEY): „Radarul a găsit 0 variante
+neoficiale” pentru „Noapte pe A2”. Cu cheia, radarul caută live, iar piesa e inventată, deci YouTube nu are variante;
+rezultatele salvate se folosesc doar fără cheie.
+Ce cer, exact: hotărâm împreună una din două: (a) la demo folosim o piesă reală, cu variante neoficiale pe YouTube;
+(b) Ana face ca radarul să ia rezultatele salvate când căutarea live nu găsește nimic pentru o piesă care le are.
+Până atunci: radarul merge corect, dar pe piesa demo arată 0.
+Următorul pas și al cui e: Mihai (decizia), Ana (dacă e b)
+```
 
 ```
 [2026-12-12T13:45Z] [apps/api, apps/web] [REZOLVAT] · valabil la main după acest commit
