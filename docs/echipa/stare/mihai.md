@@ -1,6 +1,6 @@
 # Stare · Mihai
 
-Actualizat: 2026-12-12T14:20Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
+Actualizat: 2026-12-12T14:45Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
 
 ## Acum
 
@@ -20,6 +20,29 @@ Lucrez direct pe `main`, nu pe `mihai/api` și `mihai/audio` cum scrie în [miha
 - Nu am atins codul nimănui. Merge-urile au fost fără conflicte.
 
 ## Întrebări și blocaje deschise
+
+```
+[2026-12-12T14:45Z] [workers/radar] [DECIZIE] · valabil la main 218ed86
+De la / către: Mihai → Ana
+Ce afectează: radarul (pasul 6 din demo) și pitch-ul
+Decizie: radarul descarcă sunetul videourilor găsite pe YouTube și le confirmă cu amprenta Chromaprint
+(match.py). Înlocuiește „nu descărcăm de pe YouTube” din decizia de la 11:45Z, de mai jos. Mihai știe că
+asta încalcă termenii YouTube și își asumă riscul pentru concurs.
+Ce cer, exact: amprenta audio în scanarea radarului, cu aceste limite:
+- descarci doar ~30 s din fiecare video (yt-dlp --download-sections), nu tot videoul, în data/ (ignorat de git);
+- doar pentru candidații rămași după potrivirea pe titlu, durată și descriere (5–10 videouri), nu pentru toți;
+- dacă descărcarea pică (blocare „nu ești robot”, Wi-Fi, yt-dlp lipsă sau vechi), rămâne match_pct din metadate și
+  scanarea se termină normal; radarul nu are voie să pice din cauza asta;
+- o limită de timp pe toată scanarea (de exemplu 60 s), ca să nu stea la demo;
+- rezultatele salvate (fără YOUTUBE_API_KEY) rămân cum sunt, ca demo-ul să meargă și fără internet;
+- teste fără rețea (descărcarea simulată); yt-dlp trecut în README-ul radarului, cu motivul.
+Ce nu se schimbă: contractul (RadarVideo, match_pct). Dacă îți trebuie un câmp nou (de exemplu „confirmat după
+sunet”), îmi scrii aici și îl adaug eu.
+Pitch: până intră în main, spunem tot „după titlu, durată și descriere”. După merge, putem spune „confirmat după
+amprenta audio”.
+Până atunci: radarul merge ca acum, după metadate.
+Următorul pas și al cui e: Ana (pull request din ana/radar); Mihai face merge după scripts/teste.py și verifica-reale
+```
 
 ```
 [2026-12-12T14:20Z] [main] [REZOLVAT] · valabil la main după merge-urile #9–#12
