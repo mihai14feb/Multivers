@@ -1,8 +1,9 @@
 ﻿# Multivers pe Windows: instalează și pornește worker-ele reale (video, radar, audio).
 # Worker-ul audio alege singur placa video sau procesorul; dacă nu se instalează, cozile lui rămân la cel simulat.
 # Pornire: dublu-click pe scripts\windows\workere-reale.cmd, după porneste.cmd.
-# Cu -Roti <folder>, pachetele Python se iau doar din acel folder, fără internet (vezi instaleaza-de-pe-stick.cmd).
-param([string]$Roti = "")
+# Cu -Roti <folder>, pachetele Python se iau doar din acel folder, fără internet (vezi scripts\windows\stick).
+# Cu -DoarPornire, nu descarcă nimic mare (Remotion, PyTorch): pornește worker-ele cu ce e deja instalat.
+param([string]$Roti = "", [switch]$DoarPornire)
 
 
 $ErrorActionPreference = "Stop"
@@ -82,7 +83,7 @@ function PornesteWorkere([bool]$audio, [bool]$video, [string]$separare) {
             $_.CommandLine -like "*worker_demo.py*" -or $_.CommandLine -like "*worker -w rq.worker.SimpleWorker*" -or
             $_.CommandLine -like "*multivers_audio worker*")
     }
-    foreach ($p in $vechi) { Extern { taskkill /PID $p.ProcessId /T /F } | Out-Null }
+    foreach ($p in $vechi) { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue }
     $simulate = @()
     $cmd = "Set-Location '$Root'; `$host.UI.RawUI.WindowTitle = 'Multivers worker radar'; & '$rq' worker -w rq.worker.SimpleWorker radar --url $($env:REDIS_URL)"
     Start-Process powershell -ArgumentList "-NoExit", "-ExecutionPolicy", "Bypass", "-Command", $cmd
@@ -132,8 +133,10 @@ PornesteWorkere $audioReal $false "simplu"
 # ----------------------------------------------------------------- 3. Remotion (clipurile reale, ~250 MB)
 Pas "Instalez Remotion (npm ci și browserul lui, ~250 MB)"
 $remotion = Join-Path $Root "workers\video\remotion"
-$npmOk = Test-Path (Join-Path $remotion "node_modules")
-if (-not $npmOk) {
+# npm scrie node_modules\.package-lock.json abia la final: fără el, instalarea a fost întreruptă
+$npmOk = Test-Path (Join-Path $remotion "node_modules\.package-lock.json")
+if (-not $npmOk -and $DoarPornire) { Atentie "Remotion nu e instalat complet; clipurile rămân pe worker-ul simulat." }
+elseif (-not $npmOk) {
     Push-Location $remotion
     $npm = Extern { npm ci --no-audit --no-fund --loglevel=error }
     Pop-Location
@@ -151,7 +154,14 @@ if ($npmOk) {
 
 # ----------------------------------------------------------------- 4. separarea pistelor cu model (PyTorch și modelul)
 $separare = "simplu"
-if ($audioReal) {
+if ($audioReal -and $DoarPornire) {
+    $eap = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+    & $py -c "import audio_separator, torch" 2>$null | Out-Null
+    $areModel = $LASTEXITCODE -eq 0
+    $ErrorActionPreference = $eap
+    if ($areModel) { $separare = "auto" } else { Atentie "Separarea cu model nu e instalată: acapella și karaoke folosesc separarea simplă." }
+    PornesteWorkere $true $videoReal $separare
+} elseif ($audioReal) {
     Pas "Instalez separarea pistelor cu model (PyTorch și modelul de separare)"
     if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) {
         Ok "Placă NVIDIA găsită. PyTorch cu CUDA are vreo 2,5 GB: prima instalare durează, lasă fereastra deschisă."
@@ -161,7 +171,9 @@ if ($audioReal) {
     # cât se instalează, audio trece pe worker-ul simulat: pachetele încărcate de un worker pornit nu se pot înlocui pe Windows
     PornesteWorkere $false $videoReal ""
     if ($Roti) { $cod = LaVedere { uv pip install --python $py @uvSursa -e "workers/audio[sep]" } }
-    else { $cod = LaVedere { uv pip install --python $py --torch-backend auto -e "workers/audio[sep]" } }
+    # fără placă NVIDIA: varianta pentru procesor. „auto” ar alege pe un laptop cu placă Intel varianta XPU, de câteva ori mai mare
+    elseif (Get-Command nvidia-smi -ErrorAction SilentlyContinue) { $cod = LaVedere { uv pip install --python $py --torch-backend auto -e "workers/audio[sep]" } }
+    else { $cod = LaVedere { uv pip install --python $py --torch-backend cpu -e "workers/audio[sep]" } }
     if ($cod -ne 0 -and -not $Roti) {
         Atentie "Instalarea cu alegerea automată a PyTorch a eșuat. Încerc varianta simplă (PyTorch pentru procesor)."
         $cod = LaVedere { uv pip install --python $py -e "workers/audio[sep]" }
@@ -183,6 +195,7 @@ if ($audioReal) {
 }
 
 # ----------------------------------------------------------------- 5. testele (nu opresc nimic dacă pică)
+if ($DoarPornire) { Write-Host ""; Write-Host "Gata: worker-ele merg cu ce e instalat." -ForegroundColor Green; Stop-Transcript | Out-Null; exit 0 }
 Pas "Rulez testele worker-elor"
 foreach ($d in "workers/audio", "workers/radar", "workers/video/clips", "workers/video/render") {
     if (-not (Test-Path (Join-Path $Root "$d\pyproject.toml"))) { continue }

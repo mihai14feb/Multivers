@@ -17,3 +17,4 @@
 - `windows/actualizeaza.cmd`: doar `git pull`, fără să repornească nimic; API-ul se reîncarcă singur.
 - `windows/porneste.cmd`: instalează Redis 8 și Python, completează `.env` și pornește API-ul.
 - `windows/stick/`: instalarea fără internet, pentru laptopul de demo. Copiezi folderul pe un stick (plus `workers/video/remotion/package.json` și `package-lock.json` în `remotion/`). Acasă, pe un Windows cu net bun, `1-pregateste-acasa.cmd` descarcă pachetele Python (fixate în `cerinte-windows.txt`), modelul de separare și Remotion cu browserul lui (~1 GB). Pe laptop, `2-instaleaza-pe-laptop.cmd` copiază tot și rulează `workere-reale.ps1 -Roti`, care instalează fără internet.
+- `windows/porneste-workere.cmd`: pornește worker-ele cu ce e deja instalat, fără descărcări mari (`workere-reale.ps1 -DoarPornire`). Ce lipsește merge pe worker-ul simulat sau pe separarea simplă.
