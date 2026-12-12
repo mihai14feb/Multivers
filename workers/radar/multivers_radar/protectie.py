@@ -16,6 +16,8 @@ FIXTURES = Path(__file__).parent.parent / "fixtures" / "protectie"
 REPORT = Path("data/radar/protectie.json")
 CATALOG_FORMAT = "multivers-catalog/1"
 LICENSE_FORMAT = "multivers-licenta/1"
+DECISION_FORMAT = "multivers-decizie-clona/1"
+ACTIONS = ("licenta", "eliminare", "venituri", "rezolvat")
 BY = {"artist": "Artistul", "label": "Casa de discuri"}
 
 
@@ -119,6 +121,30 @@ def check_samples(report: dict, track_id: str, master: Sequence[int], library: l
     return report
 
 
+def signed(body: dict) -> dict:
+    from multivers_pqcrypto import sign
+    signature, key_id = sign.sign(canonical(body))
+    return {**body, "key_id": key_id, "signature": base64.b64encode(signature).decode(), "verified": sign.verify(canonical(body), signature, key_id)}
+
+
+def decide_clone(report: dict, youtube_id: str, action: str, by: str) -> dict:
+    if action not in ACTIONS:
+        raise ValueError(f"Acțiune necunoscută: {action}.")
+    c = next((c for c in report.get("clones", []) if c["youtube_id"] == youtube_id), None)
+    if c is None:
+        raise ValueError(f"Nu există clona {youtube_id}.")
+    if action == "rezolvat" and not c.get("decision"):
+        raise ValueError("Întâi trimiți o cerere, apoi o marchezi rezolvată.")
+    step = signed({"format": DECISION_FORMAT, "action": action, "youtube_id": youtube_id, "url": c["url"], "title": c["title"],
+                   "channel": c["channel"], "artist": report.get("artist"), "by": by, "at": now(),
+                   "catalog_key_id": (report.get("signature") or {}).get("key_id")})
+    c.setdefault("history", []).append(step)
+    c["status"] = "rezolvat" if action == "rezolvat" else "trimis"
+    if action != "rezolvat":
+        c["decision"] = step
+    return report
+
+
 def license_sample(report: dict, track_id: str, ref_id: str, by: str) -> dict:
     from multivers_pqcrypto import sign
     items = [i for i in report.get("samples", {}).get(track_id, {}).get("items", []) if i["ref_id"] == ref_id]
@@ -164,6 +190,10 @@ def main(argv: Sequence[str] | None = None) -> None:
     li.add_argument("track_id")
     li.add_argument("ref_id")
     li.add_argument("--de", choices=sorted(BY), default="label")
+    dc = sub.add_parser("decizie")
+    dc.add_argument("youtube_id")
+    dc.add_argument("actiune", choices=ACTIONS)
+    dc.add_argument("--de", choices=sorted(BY), default="label")
     a = ap.parse_args(argv)
     if a.cmd == "demo":
         print(f"Raport demo: {demo(a.iesire)}")
@@ -183,6 +213,10 @@ def main(argv: Sequence[str] | None = None) -> None:
         report = check_samples(load(), a.track_id, master, library)
         items = report["samples"][a.track_id]["items"]
         print(f"{len(items)} fragmente găsite în {len(library)} piese de referință: {save(report)}")
+    elif a.cmd == "decizie":
+        report = load() if report_path().exists() else load(FIXTURES / "raport.json")
+        save(decide_clone(report, a.youtube_id, a.actiune, BY[a.de]))
+        print(json.dumps({"ok": True}))
     elif a.cmd == "licenta":
         report = load() if report_path().exists() else load(FIXTURES / "raport.json")
         save(license_sample(report, a.track_id, a.ref_id, BY[a.de]))

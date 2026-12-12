@@ -54,3 +54,34 @@ def test_licenta_semnata_marcheaza_fragmentul():
 def test_licenta_pentru_fragment_inexistent():
     with pytest.raises(ValueError):
         protectie.license_sample({"samples": {}}, "trk_a", "r", "Artistul")
+
+
+def test_decizia_pe_clona_e_semnata_si_se_poate_schimba():
+    from multivers_pqcrypto import sign
+    r = {"artist": "A", "clones": [{"youtube_id": "v1", "url": "u", "title": "T", "channel": "@c"}]}
+    protectie.decide_clone(r, "v1", "eliminare", "Casa de discuri")
+    d = r["clones"][0]["decision"]
+    body = {k: v for k, v in d.items() if k not in ("key_id", "signature", "verified")}
+    assert d["action"] == "eliminare" and d["verified"]
+    assert sign.verify(protectie.canonical(body), base64.b64decode(d["signature"]), d["key_id"])
+    protectie.decide_clone(r, "v1", "licenta", "Artistul")
+    assert r["clones"][0]["decision"]["action"] == "licenta" and r["clones"][0]["decision"]["by"] == "Artistul"
+
+
+def test_decizie_gresita():
+    with pytest.raises(ValueError):
+        protectie.decide_clone({"clones": []}, "v1", "licenta", "Artistul")
+    with pytest.raises(ValueError):
+        protectie.decide_clone({"clones": [{"youtube_id": "v1"}]}, "v1", "sterge", "Artistul")
+
+
+def test_istoricul_cazului_nou_trimis_rezolvat():
+    r = {"clones": [{"youtube_id": "v1", "url": "u", "title": "T", "channel": "@c"}]}
+    with pytest.raises(ValueError):
+        protectie.decide_clone(r, "v1", "rezolvat", "Artistul")
+    protectie.decide_clone(r, "v1", "eliminare", "Casa de discuri")
+    assert r["clones"][0]["status"] == "trimis"
+    protectie.decide_clone(r, "v1", "rezolvat", "Casa de discuri")
+    c = r["clones"][0]
+    assert c["status"] == "rezolvat" and c["decision"]["action"] == "eliminare"
+    assert [h["action"] for h in c["history"]] == ["eliminare", "rezolvat"] and all(h["verified"] for h in c["history"])
