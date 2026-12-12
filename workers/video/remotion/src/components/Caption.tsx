@@ -72,7 +72,6 @@ export const Caption: React.FC<Props> = ({ text, audio, startFrame }) => {
           padding: `${pt}px ${pr}px ${pb}px ${pl}px`,
           borderRadius: caption.radius,
           background: color.glass,
-          backdropFilter: 'blur(22px) saturate(1.15)',
           border: `1.5px solid ${color.glassEdge}`,
           boxShadow: `0 18px 48px ${color.glassShadow}`,
           opacity: t,

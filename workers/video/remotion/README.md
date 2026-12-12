@@ -28,6 +28,7 @@ npm run studio         # previzualizare în browser
 npm run render:demo    # out/hook-mare.mp4
 npm run render:zone    # același clip, cu zonele sigure desenate
 npm test && npm run typecheck
+python3 scripts/check-flicker.py out/hook-mare.mp4   # verifică fiecare cadru: hook-ul și caption-ul nu dispar
 ```
 
 Randarea pentru un clip real (o face worker-ul din `render/`):

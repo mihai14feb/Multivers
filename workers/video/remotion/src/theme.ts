@@ -16,8 +16,9 @@ export const theme = {
     text: '#FFF6E9',
     /** Caseta închisă de sub text, ca în stilul nativ TikTok. */
     box: 'rgba(14, 11, 9, 0.84)',
-    /** Caseta caption-ului: sticlă închisă, lasă clipul să se vadă prin ea. */
-    glass: 'rgba(20, 15, 11, 0.58)',
+    /** Caseta caption-ului: închisă, ușor transparentă. Fără backdrop-filter:
+     *  la randare, Chrome pierde din când în când conținutul casetei și caption-ul clipește. */
+    glass: 'rgba(20, 15, 11, 0.8)',
     glassEdge: 'rgba(255, 246, 233, 0.16)',
     glassShadow: 'rgba(0, 0, 0, 0.38)',
     /** Barele care se mișcă după muzică: chihlimbar cald, singurul accent din clip. */
