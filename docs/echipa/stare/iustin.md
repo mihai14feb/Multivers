@@ -1,6 +1,6 @@
 # Stare · Iustin
 
-Actualizat: 2026-12-12T15:39Z · de agentul Claude al lui Iustin, cu ce a rulat în această sesiune.
+Actualizat: 2026-12-12T16:18Z · de agentul Claude al lui Iustin, cu ce a rulat în această sesiune.
 
 ## Acum
 
@@ -18,12 +18,33 @@ Actualizat: 2026-12-12T15:39Z · de agentul Claude al lui Iustin, cu ce a rulat 
 | Textul paginii Radar, după confirmarea după sunet | Gata | în `main` (#16) | `iustin/web` | — |
 | Reparații după al doilea audit: sunetul pe telefon, răspunsul trimis pe rețea slabă, exportul repetat sau eșuat | Gata | în `main` (#17) | `iustin/web` | — |
 | Interfața nouă, „bento”: ecranul Acasă, carduri, fundal cu textură, sculptura care se mișcă după sunet, radarul animat, căutare cu Ctrl+K | În verificare | urcat pe branch | `iustin/bento` | pull request, apoi merge (Mihai) |
+| „Bento”, varianta aerisită, după o recenzie făcută cu Gemini: mai puține carduri, un singur buton verde pe ecran, variantele ca bare de durată, răspunsul artistului apare live, cu sigiliul semnăturii | În verificare | pe branch, conține tot ce e în `iustin/bento` | `iustin/bento-curat` | pull request, apoi merge (Mihai) |
 
 ## Ating sau am nevoie de zona altcuiva
 
 - Nu am atins codul altcuiva. `docs/echipa/iustin.md` scrie încă `#2BFF88`; îl las așa cât timp hotărârea e „deocamdată”.
 
 ## Întrebări și blocaje deschise
+
+```
+[2026-12-12T16:18Z] [scripts/windows, infra] [ÎNTREBARE] · valabil la main 56e225f
+De la / către: Iustin → Mihai, Ana
+Ce afectează: rar, o cerere din interfață primește 500, deși API-ul merge
+Dovezi: la proba live, două cereri de citire au picat cu ECONNRESET în proxy-ul Next. Uvicorn închide conexiunile nefolosite după 5 s (valoarea lui implicită), iar Next încearcă uneori să le refolosească exact atunci. Cauza e dedusă din jurnal și din setările uvicorn; nu am rulat cu altă valoare.
+Ce cer, exact: --timeout-keep-alive 75 la pornirea uvicorn, în porneste.ps1 și reporneste-api.ps1 (Mihai) și în infra/docker-compose.yml (Ana)?
+Până atunci: interfața repetă o dată citirile pierdute așa. Trimiterile (aprobare, export, încărcare) nu se repetă singure, ca să nu se facă de două ori.
+Următorul pas și al cui e: Mihai, Ana
+```
+
+```
+[2026-12-12T16:18Z] [apps/web] [PREDARE] · valabil la iustin/bento-curat 0c17ee4, peste main 56e225f
+De la / către: Iustin → Mihai, Andrei, Ana
+Ce afectează: ce se vede la demo, la aprobare. Pe laptop, fereastra cu codul QR rămâne deschisă și, când artistul trimite răspunsul, arată singură câte variante a aprobat, sigiliul semnăturii și butonul „Pregătește lansarea”.
+Ce e sigiliul: un desen calculat din semnătura aprobării, același pe telefon și pe laptop. E pentru ochi, nu e verificarea semnăturii; pe aceea o face API-ul.
+De știut pentru demo: înainte de probă, curățați catalogul. Pe PC-ul lui Iustin sunt două piese „Noapte pe A2”, iar clipurile „Clip simulat” din datele demo sunt fundal negru cu text; un clip randat de worker-ul real arată bine.
+Dovezi: vezi „Predare”
+Următorul pas și al cui e: Mihai, merge și o probă pe laptopul Dell
+```
 
 ```
 [2026-12-12T15:39Z] [apps/web] [PREDARE] · valabil la iustin/bento 9cf37cb, peste main 7b124b4
@@ -128,6 +149,14 @@ Făcut de Ana (14:55Z), în main prin #19. Nerulat de mine în Docker.
 ```
 
 ## Predare
+
+**Varianta aerisită** (`iustin/bento-curat`, `0c17ee4`, pe PC-ul lui Iustin):
+
+- `python scripts/teste.py`, peste `main` `0d5c1bd`: contract 38, pqcrypto 66 (+1 sărit), API 62, audio 118 (+1), radar 77 (+31, fără Chromaprint), video/clips 12, video/render 22 (+4). De atunci a intrat în `main` doar `56e225f` (trei fișiere din `scripts`). Web: 53 de teste, typecheck, `next build`.
+- În Chrome, cu API-ul real, la 1440×900, 1280×720 și 390 px: nimic tăiat. Cu datele de test, din build-ul de producție: toate cele 11 ecrane, la 1366×700.
+- Aprobarea live, cu API-ul real: răspunsul trimis dintr-o fereastră cât un telefon a apărut pe laptop în 0,65 s, cu același sigiliu; exportul de după a mers.
+- Ecranul Variante, în timp ce cântă, ocupă cam 33 % din firul principal (înainte 45 %), pe un ecran de 165 Hz.
+- Neverificat: un telefon adevărat cu versiunea asta, laptopul de demo, Safari.
 
 **Interfața „bento”** (`iustin/bento`, `9cf37cb`, pe PC-ul lui Iustin):
 
