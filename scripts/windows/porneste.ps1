@@ -18,6 +18,12 @@ catch { Start-Transcript -Path (Join-Path $PSScriptRoot ("porneste-{0:HHmmss}.lo
 function Pas($text) { Write-Host ""; Write-Host "==> $text" -ForegroundColor Cyan }
 function Ok($text) { Write-Host "    $text" -ForegroundColor Green }
 function Atentie($text) { Write-Host "    $text" -ForegroundColor Yellow }
+# rulează o comandă externă fără ca mesajele ei pe stderr (git, pytest) să oprească scriptul
+function Extern([scriptblock]$comanda) {
+    $eap = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+    try { $linii = & $comanda 2>&1 | ForEach-Object { "$_" } } finally { $ErrorActionPreference = $eap }
+    return @{ Cod = $LASTEXITCODE; Linii = @($linii) }
+}
 function PortOcupat($port) {
     $c = New-Object Net.Sockets.TcpClient
     try { $c.Connect("127.0.0.1", $port); return $true } catch { return $false } finally { $c.Dispose() }
@@ -27,7 +33,9 @@ New-Item -ItemType Directory -Force -Path $Tools, $Data, (Join-Path $Data "obiec
 
 # ----------------------------------------------------------------- 1. codul la zi
 Pas "Iau ultima versiune din GitHub"
-try { git pull --ff-only 2>&1 | ForEach-Object { "    $_" } } catch { Atentie "git pull n-a mers ($_). Continui cu ce e local." }
+$pull = Extern { git pull --ff-only }
+$pull.Linii | ForEach-Object { "    $_" }
+if ($pull.Cod -eq 0) { Ok "Cod la zi." } else { Atentie "git pull n-a mers. Continui cu ce e local." }
 
 # ----------------------------------------------------------------- 2. .env
 Pas "Completez .env (cheia Claude rămâne cum ai pus-o)"
@@ -92,7 +100,8 @@ Ok "Pachetele sunt instalate."
 
 Pas "Rulez testele"
 Push-Location (Join-Path $Root "apps\api")
-& $py -m pytest -q 2>&1 | Select-Object -Last 2 | ForEach-Object { "    $_" }
+$teste = Extern { & $py -m pytest -q }
+$teste.Linii | Select-Object -Last 2 | ForEach-Object { "    $_" }
 Pop-Location
 
 # ----------------------------------------------------------------- 6. API-ul
