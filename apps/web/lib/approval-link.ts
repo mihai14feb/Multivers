@@ -7,7 +7,7 @@ import { useQuery } from "./hooks";
 /** Cererea de aprobare curentă a piesei. Cât așteptăm artistul, o cerem des, ca răspunsul de pe telefon să apară imediat pe desktop. */
 export function useTrackApproval(trackId: string) {
   const [waiting, setWaiting] = useState(false);
-  const { data, set } = useQuery(`approval:${trackId}`, () => api.currentApproval(trackId), waiting ? 4000 : 20_000);
+  const { data, set } = useQuery(`approval:${trackId}`, () => api.currentApproval(trackId), waiting ? 2000 : 20_000);
   useEffect(() => setWaiting(Boolean(data && !data.submitted_at)), [data]);
   const request = useCallback(async () => {
     const approval = await api.requestApproval(trackId);

@@ -1,12 +1,14 @@
 "use client";
 
-import { Check, ChevronDown, Download, PackageCheck, Save } from "lucide-react";
+import { Check, ChevronDown, Download, ListChecks, PackageCheck, Save, ShieldCheck } from "lucide-react";
 import { useRef, useState, type FocusEvent, type FormEvent } from "react";
 import { StageBadge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { TextField } from "@/components/ui/field";
+import { CardHead } from "@/components/ui/card";
+import { SelectField, TextField } from "@/components/ui/field";
 import { Icon, VARIANT_ICON } from "@/components/ui/icon";
 import { JobProgress } from "@/components/ui/job-progress";
+import { Seal } from "@/components/ui/seal";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/state";
 import { useToast } from "@/components/ui/toast";
 import { api, fileUrl, USES_MOCKS } from "@/lib/api";
@@ -14,7 +16,8 @@ import { plural } from "@/lib/format";
 import { useQuery } from "@/lib/hooks";
 import { normalizeIsrc } from "@/lib/upload";
 import type { Clip, Release } from "@/lib/types";
-import { stageOf, VARIANT_LABEL } from "@/lib/variants";
+import { stageOf, unseenClips, VARIANT_LABEL } from "@/lib/variants";
+import { ApprovalButton } from "./approval-button";
 import { useTrack } from "./track-context";
 import { TrackHeader } from "./track-header";
 
@@ -63,11 +66,13 @@ export function ReleaseScreen() {
 
   // Variantele respinse nu ajung aici: API-ul le lasă în afara pachetului.
   const waiting = release.items.filter((i) => i.approval !== "approved").length;
-  const exportable = release.items.length > 0 && waiting === 0;
+  // Un clip editat după aprobare ține și el exportul pe loc, până îl vede artistul.
+  const unseen = waiting === 0 ? unseenClips(variants, clips).length : 0;
+  const exportable = release.items.length > 0 && waiting === 0 && unseen === 0;
   // API-ul trece `package_key` când pornește exportul, deci un export eșuat nu înseamnă pachet gata. Job-urile vin de la cel mai nou.
   const lastExport = jobs.find((j) => j.kind === "release_export");
   const failed = lastExport?.status === "failed";
-  const packaged = release.package_key !== null && running.length === 0 && !failed;
+  const packaged = release.package_key !== null && running.length === 0 && !failed && unseen === 0;
 
   return (
     <>
@@ -75,7 +80,7 @@ export function ReleaseScreen() {
         actions={
           <>
             {packaged && !USES_MOCKS && <a className="mv-btn mv-btn--secondary" href={fileUrl.release(track.id, release.manifest_signature?.slice(0, 16))} download><Icon as={Download} />Descarcă arhiva</a>}
-            <Button variant="primary" icon={PackageCheck} busy={busy || running.length > 0} disabled={!exportable} onClick={() => void exportPackage()}>Exportă pachetul</Button>
+            {unseen > 0 || (waiting > 0 && release.items.length > 0) ? <ApprovalButton /> : <Button variant="primary" icon={PackageCheck} busy={busy || running.length > 0} disabled={!exportable} onClick={() => void exportPackage()}>Exportă pachetul</Button>}
           </>
         }
       />
@@ -91,7 +96,9 @@ export function ReleaseScreen() {
         </EmptyState>
       ) : (
         <div className="mv-split mv-split--release">
-          <div className="mv-stack">
+          <div className="bt-col">
+            <section className="bt-card" aria-label="Pachetul pentru distribuitor">
+            <CardHead icon={PackageCheck} title="Pachetul pentru distribuitor" aside={<span className="bt-pill">{plural(release.items.length, "variantă", "variante")}</span>} />
             <div className="mv-tablewrap">
               <table className="mv-table">
                 <thead>
@@ -107,18 +114,22 @@ export function ReleaseScreen() {
                 </tbody>
               </table>
             </div>
+            </section>
             <JobProgress title="Pregătim pachetul" jobs={running} nameOf={() => "Arhiva pentru distribuitor"} />
             {failed && <ErrorState title="Pachetul nu s-a făcut" message={lastExport.error ?? "Exportă-l din nou."} />}
             {packaged && (
-              <div className="mv-panel">
-                <h2 className="mv-h2">Pachetul e gata</h2>
-                <p className="mv-sub">{USES_MOCKS ? "Pe datele de test, semnătura e demo și nu există arhivă de descărcat." : "Manifestul e semnat cu ML-DSA-65."}</p>
-                {release.manifest_signature && <p className="mv-code" style={{ marginTop: 12 }}>{release.manifest_signature.slice(0, 88)}…</p>}
-              </div>
+              <section className="bt-card bt-sealed" aria-label="Pachetul e gata">
+                {release.manifest_signature && <Seal signature={release.manifest_signature} size={132} />}
+                <div>
+                  <CardHead icon={ShieldCheck} title="Pachetul e gata" />
+                  <p className="mv-sub">{USES_MOCKS ? "Pe datele de test, semnătura e demo și nu există arhivă de descărcat." : "Manifestul e semnat cu ML-DSA-65. Sigiliul e desenat din semnătură: dacă se schimbă ceva în pachet, se schimbă și el."}</p>
+                  {release.manifest_signature && <p className="mv-code">{release.manifest_signature.slice(0, 60)}…</p>}
+                </div>
+              </section>
             )}
           </div>
-          <aside className="mv-panel mv-stack">
-            <h2 className="mv-h2">De verificat</h2>
+          <aside className="bt-card">
+            <CardHead icon={ListChecks} title="De verificat" aside={<span className="bt-pill">{release.checklist.filter((c) => c.done).length} / {release.checklist.length}</span>} />
             <ul className="mv-checklist">
               {release.checklist.map((c) => (
                 <li key={c.key}>
@@ -129,6 +140,7 @@ export function ReleaseScreen() {
               ))}
             </ul>
             <ReleaseDetails release={release} onSave={(patch) => void update(patch)} />
+            {unseen > 0 && <p className="mv-sub">{unseen === 1 ? "Un clip s-a schimbat după aprobare, iar artistul nu l-a văzut." : `${plural(unseen, "clip", "clipuri")} s-au schimbat după aprobare, iar artistul nu le-a văzut.`} Cere iar aprobarea, apoi poți exporta.</p>}
             {waiting > 0 && (
               <p className="mv-sub">Exportul se deschide după ce artistul aprobă {waiting === 1 ? "varianta rămasă" : `încă ${plural(waiting, "variantă", "variante")}`}.</p>
             )}
@@ -159,7 +171,7 @@ function IsrcForm({ trackId, onSaved }: { trackId: string; onSaved: () => Promis
     }
   };
   return (
-    <form className="mv-panel mv-stack" style={{ maxWidth: 480 }} onSubmit={(e) => void save(e)}>
+    <form className="bt-card" style={{ maxWidth: 480 }} onSubmit={(e) => void save(e)}>
       <div>
         <h2 className="mv-h2">Piesa nu are ISRC</h2>
         <p className="mv-sub">Adaugă codul de la casa de discuri. Variantele primesc coduri în continuarea lui, apoi poți face pachetul.</p>
@@ -207,16 +219,23 @@ function ReleaseRow({ item, clips, onChange }: { item: Item; clips: Clip[]; onCh
   );
 }
 
-/** Câmpurile se salvează când ieși din ele. */
+const HOURS = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, "0")}:00`);
+
+/** Câmpurile se salvează când ieși din ele; ora, când o alegi. */
 function ReleaseDetails({ release, onSave }: { release: Release; onSave: (patch: ReleasePatch) => void }) {
-  const save = (key: "release_date" | "release_time" | "distributor") => (e: FocusEvent<HTMLInputElement>) => {
+  const save = (key: "release_date" | "distributor") => (e: FocusEvent<HTMLInputElement>) => {
     const value = e.target.value.trim() || null;
     if (value !== release[key]) onSave({ [key]: value });
   };
+  const time = release.release_time?.slice(0, 5) ?? "";
   return (
     <div className="mv-stack">
       <TextField label="Data lansării" key={`d${release.release_date}`} type="date" defaultValue={release.release_date ?? ""} onBlur={save("release_date")} />
-      <TextField label="Ora" key={`o${release.release_time}`} type="time" defaultValue={release.release_time?.slice(0, 5) ?? ""} onBlur={save("release_time")} />
+      {/* Listă, nu câmp de oră: pe un Windows în engleză, browserul ar scrie „12:00 AM”. */}
+      <SelectField label="Ora" value={time} onChange={(e) => onSave({ release_time: e.target.value || null })}>
+        <option value="">Nestabilită</option>
+        {(HOURS.includes(time) || !time ? HOURS : [...HOURS, time].sort()).map((h) => <option key={h} value={h}>{h}</option>)}
+      </SelectField>
       <TextField label="Distribuitor" key={`n${release.distributor}`} defaultValue={release.distributor ?? ""} placeholder="Numele distribuitorului" onBlur={save("distributor")} />
     </div>
   );

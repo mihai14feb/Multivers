@@ -28,6 +28,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
     res = await fetch(BASE + path, { cache: "no-store", ...init });
+    // Next poate refolosi o conexiune pe care API-ul tocmai a închis-o și răspunde el cu 500, fără JSON.
+    // Citirile le repetăm o dată. Cele care schimbă ceva, nu: poate au ajuns deja.
+    if (res.status === 500 && !init?.method && !res.headers.get("content-type")?.includes("json")) res = await fetch(BASE + path, { cache: "no-store" });
   } catch {
     throw new Error("Nu ajungem la server. Verifică rețeaua și încearcă din nou.");
   }

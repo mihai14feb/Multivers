@@ -7,6 +7,8 @@ from array import array
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 
+import numpy as np
+
 SAMPLE_RATE = 11025
 RATES: tuple[float, ...] = (1.0, 0.75, 0.8, 0.85, 0.9, 0.95, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35)
 MIN_OVERLAP = 20
@@ -49,6 +51,48 @@ def fingerprint(path: Path | str, start_sec: float = 0, length_sec: float | None
     return decode_raw(proc.stdout)
 
 
+def pair_filter(pitch: float, tempo: float) -> str:
+    """Readuce la forma masterului o bucată cu înălțimea × `pitch` și tempo-ul × `tempo`.
+
+    Reeșantionarea cu 1/pitch repară înălțimea și lasă tempo-ul la tempo/pitch; `atempo` repară restul.
+    """
+    out = f"asetrate={SAMPLE_RATE / pitch:.3f},aresample={SAMPLE_RATE}"
+    return out if pitch == tempo else f"{out},atempo={pitch / tempo:.5f}"
+
+
+def fingerprints(
+    path: Path | str, start_sec: float, length_sec: float | None, pairs: Sequence[tuple[float, float]], batch: int = 24
+) -> list[list[int]]:
+    """Câte o amprentă pentru fiecare pereche (înălțime, tempo), cu o singură pornire de ffmpeg la `batch` perechi.
+
+    Pe Windows, pornirea lui ffmpeg costă mai mult decât amprenta, deci 20 de rulări separate ar dura de 5-6 ori mai mult.
+    """
+    out: list[list[int]] = []
+    for first in range(0, len(pairs), batch):
+        chunk = pairs[first : first + batch]
+        with tempfile.TemporaryDirectory(prefix="mv-amprente-") as tmp:
+            cmd = [ffmpeg_path(), "-v", "error", "-nostdin", "-y"]
+            if start_sec:
+                cmd += ["-ss", str(start_sec)]
+            if length_sec:
+                cmd += ["-t", str(length_sec)]
+            cmd += ["-i", str(path), "-vn"]
+            split = "".join(f"[s{i}]" for i in range(len(chunk)))
+            graph = f"[0:a]aformat=channel_layouts=mono,aresample={SAMPLE_RATE},asplit={len(chunk)}{split};"
+            graph += ";".join(f"[s{i}]{pair_filter(p, t)}[o{i}]" for i, (p, t) in enumerate(chunk))
+            cmd += ["-filter_complex", graph]
+            files = [Path(tmp) / f"{i}.fp" for i in range(len(chunk))]
+            for i, file in enumerate(files):
+                cmd += ["-map", f"[o{i}]", "-f", "chromaprint", "-fp_format", "raw", str(file)]
+            proc = subprocess.run(cmd, capture_output=True, check=False)
+            if proc.returncode != 0:
+                raise FingerprintError(
+                    f"Nu pot calcula amprentele pentru {Path(path).name}: {proc.stderr.decode(errors='replace').strip()[-400:]}"
+                )
+            out += [decode_raw(file.read_bytes()) for file in files]
+    return out
+
+
 def fingerprint_key(
     key: str, start_sec: float = 0, length_sec: float | None = 120, store=None, bucket=None
 ) -> list[int]:
@@ -84,18 +128,39 @@ def to_pct(similarity: float) -> float:
 
 
 def best_alignment(reference: Fingerprint, fragment: Fingerprint, min_overlap: int = MIN_OVERLAP) -> tuple[float, int]:
-    if not reference or not fragment:
+    """Cea mai bună așezare a fragmentului peste referință: (asemănarea biților, decalajul în cadre).
+
+    Cu numpy, fiindcă se cheamă pentru zeci de viteze pe bucată; aceeași ordine și aceleași rezultate ca varianta
+    cu bucle: decalajele negative, apoi cele cu fragmentul întreg în referință, apoi cele de la capăt.
+    """
+    if not len(reference) or not len(fragment):
         return 0.0, 0
-    need = min(max(min_overlap, len(fragment) // 2), len(reference), len(fragment))
+    ref = np.asarray(reference, dtype=np.uint32)
+    frag = np.asarray(fragment, dtype=np.uint32)
+    need = min(max(min_overlap, len(frag) // 2), len(ref), len(frag))
     best, best_offset = 0.0, 0
-    for offset in range(-(len(fragment) - need), len(reference) - need + 1):
-        ref = reference[max(0, offset) :]
-        frag = fragment[max(0, -offset) :]
-        if min(len(ref), len(frag)) < need:
-            continue
-        score = bit_similarity(ref, frag)
+
+    def partial(offset: int) -> None:
+        nonlocal best, best_offset
+        r, f = ref[max(0, offset) :], frag[max(0, -offset) :]
+        n = min(len(r), len(f))
+        if n < need:
+            return
+        score = 1 - int(np.bitwise_count(r[:n] ^ f[:n]).sum()) / (32 * n)
         if score > best:
             best, best_offset = score, offset
+
+    for offset in range(-(len(frag) - need), 0):
+        partial(offset)
+    full = len(ref) - len(frag)
+    if full >= 0:
+        errors = np.bitwise_count(np.lib.stride_tricks.sliding_window_view(ref, len(frag)) ^ frag).sum(axis=1)
+        i = int(errors.argmin())
+        score = 1 - int(errors[i]) / (32 * len(frag))
+        if score > best:
+            best, best_offset = score, i
+    for offset in range(max(0, full + 1), len(ref) - need + 1):
+        partial(offset)
     return best, best_offset
 
 

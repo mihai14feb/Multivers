@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/state";
 import { api } from "@/lib/api";
 import { useTrackApproval } from "@/lib/approval-link";
@@ -16,8 +16,11 @@ interface TrackData {
   radarCount: number;
   jobs: Job[];
   approval: Approval | undefined;
-  requestApproval: () => Promise<Approval>;
-  /** Artistul a răspuns la toate variantele randate și a aprobat cel puțin una. */
+  requestApproval: () => Promise<void>;
+  /** Cererea tocmai trimisă: cât e aici, fereastra cu codul QR e deschisă. */
+  asked: Approval | null;
+  closeAsked: () => void;
+  /** Artistul a răspuns la toate variantele randate, a aprobat cel puțin una și i-a văzut clipurile. */
   releasable: boolean;
   refresh: () => Promise<void>;
   setClips: (clips: Clip[]) => void;
@@ -46,17 +49,20 @@ export function TrackProvider({ id, children }: { id: string; children: ReactNod
   );
   const { jobs, reload: reloadJobs } = useTrackJobs(id, () => void reloadAll());
   const { approval, request } = useTrackApproval(id);
+  const [asked, setAsked] = useState<Approval | null>(null);
+  const requestApproval = useCallback(async () => setAsked(await request()), [request]);
+  const closeAsked = useCallback(() => setAsked(null), []);
   const refresh = useCallback(async () => void (await Promise.all([reloadAll(), reloadJobs()])), [reloadAll, reloadJobs]);
 
   const value = useMemo<TrackData | null>(() => {
     if (!track.data || !variants.data || !clips.data) return null;
     const official = variants.data.filter((v) => v.type !== "original");
     return {
-      track: track.data, variants: official, clips: clips.data, jobs, approval, requestApproval: request, refresh, setClips,
+      track: track.data, variants: official, clips: clips.data, jobs, approval, requestApproval, asked, closeAsked, refresh, setClips,
       radarCount: radar.data?.filter((r) => r.status === "new").length ?? 0,
-      releasable: isReleasable(official),
+      releasable: isReleasable(official, clips.data),
     };
-  }, [track.data, variants.data, clips.data, radar.data, jobs, approval, request, refresh, setClips]);
+  }, [track.data, variants.data, clips.data, radar.data, jobs, approval, requestApproval, asked, closeAsked, refresh, setClips]);
 
   if (value) return <TrackContext.Provider value={value}>{children}</TrackContext.Provider>;
   const error = track.error ?? variants.error ?? clips.error;

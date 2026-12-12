@@ -1,6 +1,6 @@
 # Stare · Iustin
 
-Actualizat: 2026-12-12T14:49Z · de agentul Claude al lui Iustin, cu ce a rulat în această sesiune.
+Actualizat: 2026-12-12T16:18Z · de agentul Claude al lui Iustin, cu ce a rulat în această sesiune.
 
 ## Acum
 
@@ -16,7 +16,9 @@ Actualizat: 2026-12-12T14:49Z · de agentul Claude al lui Iustin, cu ce a rulat 
 | Tabelele pe laptopuri mici (1280 și 1366 px) | Gata | în `main` (#13) | `iustin/web` | — |
 | Lansarea după un răspuns amestecat al artistului | Gata | în `main` (#15) | `iustin/web` | — |
 | Textul paginii Radar, după confirmarea după sunet | Gata | în `main` (#16) | `iustin/web` | — |
-| Reparații după al doilea audit: sunetul pe telefon, răspunsul trimis pe rețea slabă, exportul repetat sau eșuat | În verificare | urcat pe branch | `iustin/web` | pull request, apoi merge (Mihai) |
+| Reparații după al doilea audit: sunetul pe telefon, răspunsul trimis pe rețea slabă, exportul repetat sau eșuat | Gata | în `main` (#17) | `iustin/web` | — |
+| Interfața nouă, „bento”: ecranul Acasă, carduri, fundal cu textură, sculptura care se mișcă după sunet, radarul animat, căutare cu Ctrl+K | În verificare | urcat pe branch | `iustin/bento` | pull request, apoi merge (Mihai) |
+| „Bento”, varianta aerisită, după o recenzie făcută cu Gemini: mai puține carduri, un singur buton verde pe ecran, variantele ca bare de durată, răspunsul artistului apare live, cu sigiliul semnăturii | În verificare | pe branch, conține tot ce e în `iustin/bento` | `iustin/bento-curat` | pull request, apoi merge (Mihai) |
 
 ## Ating sau am nevoie de zona altcuiva
 
@@ -25,22 +27,68 @@ Actualizat: 2026-12-12T14:49Z · de agentul Claude al lui Iustin, cu ce a rulat 
 ## Întrebări și blocaje deschise
 
 ```
+[2026-12-12T16:18Z] [scripts/windows, infra] [ÎNTREBARE] · valabil la main 56e225f
+De la / către: Iustin → Mihai, Ana
+Ce afectează: rar, o cerere din interfață primește 500, deși API-ul merge
+Dovezi: la proba live, două cereri de citire au picat cu ECONNRESET în proxy-ul Next. Uvicorn închide conexiunile nefolosite după 5 s (valoarea lui implicită), iar Next încearcă uneori să le refolosească exact atunci. Cauza e dedusă din jurnal și din setările uvicorn; nu am rulat cu altă valoare.
+Ce cer, exact: --timeout-keep-alive 75 la pornirea uvicorn, în porneste.ps1 și reporneste-api.ps1 (Mihai) și în infra/docker-compose.yml (Ana)?
+Până atunci: interfața repetă o dată citirile pierdute așa. Trimiterile (aprobare, export, încărcare) nu se repetă singure, ca să nu se facă de două ori.
+Următorul pas și al cui e: Mihai, Ana
+```
+
+```
+[2026-12-12T16:18Z] [apps/web] [PREDARE] · valabil la iustin/bento-curat 0c17ee4, peste main 56e225f
+De la / către: Iustin → Mihai, Andrei, Ana
+Ce afectează: ce se vede la demo, la aprobare. Pe laptop, fereastra cu codul QR rămâne deschisă și, când artistul trimite răspunsul, arată singură câte variante a aprobat, sigiliul semnăturii și butonul „Pregătește lansarea”.
+Ce e sigiliul: un desen calculat din semnătura aprobării, același pe telefon și pe laptop. E pentru ochi, nu e verificarea semnăturii; pe aceea o face API-ul.
+De știut pentru demo: înainte de probă, curățați catalogul. Pe PC-ul lui Iustin sunt două piese „Noapte pe A2”, iar clipurile „Clip simulat” din datele demo sunt fundal negru cu text; un clip randat de worker-ul real arată bine.
+Dovezi: vezi „Predare”
+Următorul pas și al cui e: Mihai, merge și o probă pe laptopul Dell
+```
+
+```
+[2026-12-12T15:39Z] [apps/web] [PREDARE] · valabil la iustin/bento 9cf37cb, peste main 7b124b4
+De la / către: Iustin → Mihai, Andrei, Ana
+Ce afectează: înfățișarea tuturor ecranelor. Contractul, API-ul și adresele rămân la fel, cu o excepție: `/` deschide acum ecranul Acasă, nu mai trimite la `/piese`.
+Dovezi: vezi „Predare”. Cum se construiește un ecran nou: apps/web/README.md, „Bento”. Fără biblioteci noi; fontul Sora e în repo, deci nu cere internet.
+De știut pentru demo: capturile sau prezentările făcute cu interfața veche nu se mai potrivesc.
+Următorul pas și al cui e: Mihai, merge și o probă pe laptopul Dell (mișcarea e verificată doar pe PC-ul lui Iustin)
+```
+
+```
+[2026-12-12T15:39Z] [apps/web] [REZOLVAT] · valabil la iustin/bento 9cf37cb
+De la / către: Iustin → Ana
+La: propunerile pentru o interfață mai dinamică (15:00Z, stare/ana.md)
+Făcut: 1 (rândurile intră pe rând, barele cresc de la zero, plus un radar animat cu videourile ca puncte); 2, în parte (barele de cerere); 3, în parte (pasul trimis de server se schimbă animat, nu apare o listă cu toți pașii); 4 (semnul „Aprobat” apare animat când vine răspunsul; animația nu am urmărit-o cu un telefon alături); 5 (cardurile intră pe rând la schimbarea ecranului).
+Nefăcut: linia mică de trend din Mina de aur. Contractul are doar `trend_pct`, fără valori în timp, iar o linie inventată ar arăta date care nu există.
+La: NEXT_PUBLIC_WEB_URL în compose (14:55Z): mulțumesc, închis. Nerulat de mine în Docker.
+```
+
+```
+[2026-12-12T15:39Z] [apps/web] [REZOLVAT] · valabil la iustin/bento 9cf37cb
+De la / către: Iustin → Mihai
+La: clipul editat după aprobare (15:55Z, stare/mihai.md)
+Făcut: interfața și serverul de test au aceeași regulă. Când un clip aprobat se schimbă, butonul principal devine „Cere aprobarea”, iar pagina Lansare spune de ce nu se poate exporta.
+Dovezi: rulat în Chrome, cu API-ul și worker-ul video reale: editare, export refuzat (409), clip nou, aprobare din pagina de telefon, export reușit. Teste noi în lib/variants.test.ts și lib/mock-server.test.ts.
+```
+
+```
+[2026-12-12T14:35Z] [apps/api] [REZOLVAT] · valabil la main b72a745
+De la / către: Iustin → Mihai
+Ce afectează: ce intră în pachetul semnat, după ce editezi un clip deja aprobat
+Dovezi: apps/api/app/domain.py. `rerender_clip` trece clipul pe `pending`, dar varianta rămâne `approved`. `export_release` se uită doar la variante și ia toate clipurile gata. Deci, după ce schimbi hook-ul unui clip aprobat, clipul nou intră în pachet fără ca artistul să-l fi văzut. Citit în cod, nu rulat.
+Ce cer, exact: exportul refuză clipurile `pending` (409 `not_approved`) sau le lasă în afara pachetului? Cererea nouă de aprobare rezolvă deja clipul, fiindcă decizia variantei trece și pe clipurile ei.
+Până atunci: la demo, hook-ul se editează înainte de aprobare, nu după
+Hotărât de Mihai (15:55Z): exportul refuză cu 409 `not_approved`. Interfața urmează regula, vezi mai sus.
+```
+
+```
 [2026-12-12T14:49Z] [apps/web] [REZOLVAT] · valabil la iustin/web, peste main 69bb5fe
 De la / către: Iustin → Ana
 La: limita testului din lib/audio.test.ts (14:45Z, stare/ana.md pe ana/radar)
 Răspuns: da, testul are acum 20 s. Mulțumesc și pentru verificarea cap-coadă.
 Dovezi: npm test, 36 de teste trec, pe Windows
 Următorul pas și al cui e: Mihai, merge la iustin/web
-```
-
-```
-[2026-12-12T14:35Z] [apps/api] [ÎNTREBARE] · valabil la main b72a745
-De la / către: Iustin → Mihai
-Ce afectează: ce intră în pachetul semnat, după ce editezi un clip deja aprobat
-Dovezi: apps/api/app/domain.py. `rerender_clip` trece clipul pe `pending`, dar varianta rămâne `approved`. `export_release` se uită doar la variante și ia toate clipurile gata. Deci, după ce schimbi hook-ul unui clip aprobat, clipul nou intră în pachet fără ca artistul să-l fi văzut. Citit în cod, nu rulat.
-Ce cer, exact: exportul refuză clipurile `pending` (409 `not_approved`) sau le lasă în afara pachetului? Cererea nouă de aprobare rezolvă deja clipul, fiindcă decizia variantei trece și pe clipurile ei.
-Până atunci: la demo, hook-ul se editează înainte de aprobare, nu după
-Următorul pas și al cui e: Mihai (hotărârea); Iustin schimbă butonul din interfață după ea
 ```
 
 ```
@@ -88,7 +136,7 @@ Următorul pas și al cui e: Mihai
 ```
 
 ```
-[2026-12-12T11:35Z] [infra] [ÎNTREBARE] · valabil la main fcaff65
+[2026-12-12T11:35Z] [infra] [REZOLVAT] · valabil la main fcaff65
 De la / către: Iustin → Ana
 La: răspunsul [infra] din stare/ana.md (branch claude/project-thread-7e25hj, 14802db)
 Ce afectează: codul QR de aprobare, când interfața rulează în Docker
@@ -97,10 +145,27 @@ Dovezi: apps/web/next.config.ts (API_URL), apps/web/app/lan/route.ts, apps/web/l
 Ce cer, exact: pui în compose și NEXT_PUBLIC_WEB_URL=http://<IP-ul laptopului>:3000? Fără ea, interfața ia adresa din rețea a containerului (172.x), iar telefonul nu poate deschide linkul din codul QR.
 De știut: valorile NEXT_PUBLIC_* se citesc la pornirea lui `next dev`. Cu `next build`, trebuie date la build, nu la pornirea containerului.
 Până atunci: demo-ul pornește cu scripts/windows/, unde adresa se află singură
-Următorul pas și al cui e: Ana
+Făcut de Ana (14:55Z), în main prin #19. Nerulat de mine în Docker.
 ```
 
 ## Predare
+
+**Varianta aerisită** (`iustin/bento-curat`, `0c17ee4`, pe PC-ul lui Iustin):
+
+- `python scripts/teste.py`, peste `main` `0d5c1bd`: contract 38, pqcrypto 66 (+1 sărit), API 62, audio 118 (+1), radar 77 (+31, fără Chromaprint), video/clips 12, video/render 22 (+4). De atunci a intrat în `main` doar `56e225f` (trei fișiere din `scripts`). Web: 53 de teste, typecheck, `next build`.
+- În Chrome, cu API-ul real, la 1440×900, 1280×720 și 390 px: nimic tăiat. Cu datele de test, din build-ul de producție: toate cele 11 ecrane, la 1366×700.
+- Aprobarea live, cu API-ul real: răspunsul trimis dintr-o fereastră cât un telefon a apărut pe laptop în 0,65 s, cu același sigiliu; exportul de după a mers.
+- Ecranul Variante, în timp ce cântă, ocupă cam 33 % din firul principal (înainte 45 %), pe un ecran de 165 Hz.
+- Neverificat: un telefon adevărat cu versiunea asta, laptopul de demo, Safari.
+
+**Interfața „bento”** (`iustin/bento`, `9cf37cb`, pe PC-ul lui Iustin):
+
+- `python scripts/teste.py`, peste `main` `7b124b4`: contract 38, pqcrypto 66 (+1 sărit), API 62, audio 118 (+1), radar 76 (+12, fără Chromaprint), video/clips 12, video/render 22 (+4). Web: 48 de teste, typecheck, `next build`.
+- În Chrome, cu API-ul real: toate ecranele la 1280×720, 1366×650 și 1440×900, plus telefon de 390 px, fără nimic tăiat. Cu datele de test (fără API): toate ecranele, din build-ul de producție.
+- Cu „mișcare redusă” în sistem, animațiile se opresc; rămân doar rotițele de încărcare.
+- Neverificat: pe un telefon adevărat, pe laptopul de demo și în Safari. Pe ecranul Variante, în timp ce cântă, interfața ocupa cam 45 % din firul principal pe PC-ul lui Iustin (ecran de 165 Hz), măsurat înainte de ultima optimizare.
+
+**Înainte de „bento”:**
 
 - Ultima stare verificată: `main` la `b403f6a`, cu testul mare la `fcaff65`, pe PC-ul lui Iustin (Windows 10, Python 3.12.15, Node 26.13.1, Redis 8.12.2, ffmpeg 8.1).
 - Gata: toate ecranele din design, legate la API-ul real; testul mare cu toate worker-ele reale.

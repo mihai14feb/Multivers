@@ -63,13 +63,13 @@ interface SliderProps {
   onChange: (value: number) => void;
 }
 
-export function Slider({ label, value, min, max, step = 1, display, led = "on", disabled, onChange }: SliderProps) {
+export function Slider({ label, value, min, max, step = 1, display, led, disabled, onChange }: SliderProps) {
   const id = useId();
   return (
     <div className="mv-field">
       <label className="mv-label" htmlFor={id}>
         {label}
-        <output className="mv-tele mv-tele--sm" htmlFor={id}><Led tone={led} />{display}</output>
+        <output className="mv-tele mv-tele--sm" htmlFor={id}>{led && <Led tone={led} />}{display}</output>
       </label>
       <input
         id={id} type="range" className="mv-range" min={min} max={max} step={step} value={value} disabled={disabled}
@@ -85,15 +85,6 @@ export function Switch({ label, checked, onChange, compact }: { label: ReactNode
     <label className={`mv-check${compact ? " mv-check--compact" : ""}`}>
       {label}
       <input type="checkbox" role="switch" className="mv-switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-    </label>
-  );
-}
-
-export function SearchField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
-  return (
-    <label className="mv-search">
-      <Icon as={Search} />
-      <input className="mv-input" type="search" placeholder={label} aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} />
     </label>
   );
 }
