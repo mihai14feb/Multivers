@@ -39,3 +39,18 @@ def test_raport_lipsa_e_gol(tmp_path):
 def test_sample_uri_pastreaza_alte_piese():
     r = protectie.check_samples({"samples": {"trk_b": {"items": []}}}, "trk_a", [1] * 10, [])
     assert set(r["samples"]) == {"trk_a", "trk_b"} and r["samples"]["trk_a"]["items"] == []
+
+
+def test_licenta_semnata_marcheaza_fragmentul():
+    from multivers_pqcrypto import sign
+    item = {"ref_id": "r", "title": "T", "artist": "A", "start_sec": 1.0, "end_sec": 9.0, "licensed": False}
+    r = protectie.license_sample({"samples": {"trk_a": {"items": [item, {**item, "ref_id": "x"}]}}}, "trk_a", "r", "Casa de discuri")
+    a, b = r["samples"]["trk_a"]["items"]
+    assert a["licensed"] and not b["licensed"] and a["license"]["by"] == "Casa de discuri" and a["license"]["verified"]
+    body = {k: v for k, v in a["license"].items() if k not in ("key_id", "signature", "verified")}
+    assert sign.verify(protectie.canonical(body), base64.b64decode(a["license"]["signature"]), a["license"]["key_id"])
+
+
+def test_licenta_pentru_fragment_inexistent():
+    with pytest.raises(ValueError):
+        protectie.license_sample({"samples": {}}, "trk_a", "r", "Artistul")

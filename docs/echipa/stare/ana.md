@@ -21,7 +21,7 @@ Actualizat: 2026-12-12T14:55Z · de agentul Claude al Anei, la cererea Anei: ver
 ```
 [2026-12-12T18:40Z] [apps/web] [ÎNTREBARE] · valabil la main daffd5c
 De la / către: Ana → Iustin
-Ce afectează: zona ta: pagina nouă /protectie (components/protection-screen.tsx, lib/protection.ts, app/protectie-raport/route.ts), „Protecție” în meniu, câteva clase mv-* la finalul styles/app.css
+Ce afectează: zona ta: pagina nouă /protectie (components/protection-screen.tsx, lib/protection.ts, app/protectie-raport/route.ts: GET citește raportul, POST semnează licența unui sample prin python -m multivers_radar.protectie licenta), „Protecție” în meniu, meniul animat la cererea Anei (components/shell/side.tsx: marcajul paginii curente alunecă între intrări, intrările vin pe rând, numărul de la Radar pulsează), clase noi la finalul styles/app.css
 Dovezi: npm test și typecheck trec; doar componente și tokenuri din design system
 Ce cer, exact: o accepți așa pentru demo, sau o muți tu unde vrei?
 Până atunci: e pe ana/radar; dacă nu o vrei, se scoate fără să atingă altceva

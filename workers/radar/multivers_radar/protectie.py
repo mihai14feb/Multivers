@@ -11,11 +11,12 @@ from pathlib import Path
 
 from multivers_contracts.storage import repo_root
 
-from . import clone, mostre
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "protectie"
 REPORT = Path("data/radar/protectie.json")
 CATALOG_FORMAT = "multivers-catalog/1"
+LICENSE_FORMAT = "multivers-licenta/1"
+BY = {"artist": "Artistul", "label": "Casa de discuri"}
 
 
 def report_path() -> Path:
@@ -102,6 +103,7 @@ def fixture_videos() -> list[dict]:
 
 
 def check_clones(report: dict, artist: str, tracks: list[dict], videos: list[dict], demo: bool) -> dict:
+    from . import clone, mostre
     audio = {v["youtube_id"]: v["audio_pct"] for v in videos if v.get("audio_pct") is not None}
     report.update(artist=artist, catalog=[{"track_id": t["id"], "title": t["title"]} for t in tracks if t["artist"] == artist],
                   signature=sign_catalog(artist, [t for t in tracks if t["artist"] == artist]), passports=passports(),
@@ -110,13 +112,30 @@ def check_clones(report: dict, artist: str, tracks: list[dict], videos: list[dic
 
 
 def check_samples(report: dict, track_id: str, master: Sequence[int], library: list[dict]) -> dict:
+    from . import clone, mostre
     found = mostre.find(master, library, skip=[f"mst_{track_id}"])
     report.setdefault("samples", {})[track_id] = {"checked_at": now(), "duration_sec": round(len(master) * mostre.FRAME_SEC, 1),
                                                   "library_size": len(library), "items": [s.as_dict() for s in found]}
     return report
 
 
+def license_sample(report: dict, track_id: str, ref_id: str, by: str) -> dict:
+    from multivers_pqcrypto import sign
+    items = [i for i in report.get("samples", {}).get(track_id, {}).get("items", []) if i["ref_id"] == ref_id]
+    if not items:
+        raise ValueError(f"Nu există fragmentul {ref_id} în {track_id}.")
+    at = now()
+    for i in items:
+        body = {"format": LICENSE_FORMAT, "track_id": track_id, "ref_id": ref_id, "title": i["title"], "artist": i["artist"],
+                "start_sec": i["start_sec"], "end_sec": i["end_sec"], "by": by, "at": at}
+        signature, key_id = sign.sign(canonical(body))
+        i.update(licensed=True, license={**body, "key_id": key_id, "signature": base64.b64encode(signature).decode(),
+                                         "verified": sign.verify(canonical(body), signature, key_id)})
+    return report
+
+
 def demo(path: Path | None = None) -> Path:
+    from . import clone, mostre
     artist, tracks = catalog("http://127.0.0.1:9")
     report = check_clones({"samples": {}}, artist, tracks, fixture_videos(), demo=True)
     library = mostre.load_library(FIXTURES / "mostre")
@@ -141,6 +160,10 @@ def main(argv: Sequence[str] | None = None) -> None:
     m.add_argument("--titlu", required=True)
     m.add_argument("--artist", required=True)
     m.add_argument("--licentiat", action="store_true")
+    li = sub.add_parser("licenta")
+    li.add_argument("track_id")
+    li.add_argument("ref_id")
+    li.add_argument("--de", choices=sorted(BY), default="label")
     a = ap.parse_args(argv)
     if a.cmd == "demo":
         print(f"Raport demo: {demo(a.iesire)}")
@@ -150,6 +173,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         report = check_clones(load(), artist, tracks, youtube_videos(artist) if real else fixture_videos(), demo=not real)
         print(f"{len(report['clones'])} clone posibile pentru {artist}: {save(report)}")
     elif a.cmd == "piesa":
+        from . import mostre
         library = mostre.load_library(mostre.library_dir(), FIXTURES / "mostre")
         if a.master:
             master = mostre.fingerprint(a.master, 0, None)
@@ -159,7 +183,12 @@ def main(argv: Sequence[str] | None = None) -> None:
         report = check_samples(load(), a.track_id, master, library)
         items = report["samples"][a.track_id]["items"]
         print(f"{len(items)} fragmente găsite în {len(library)} piese de referință: {save(report)}")
+    elif a.cmd == "licenta":
+        report = load() if report_path().exists() else load(FIXTURES / "raport.json")
+        save(license_sample(report, a.track_id, a.ref_id, BY[a.de]))
+        print(json.dumps({"ok": True}))
     else:
+        from . import mostre
         e = mostre.add(a.fisier, a.titlu, a.artist, a.licentiat)
         print(f"Adăugată în bibliotecă: {e['id']}")
 

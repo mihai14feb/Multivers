@@ -122,6 +122,7 @@ python -m multivers_radar.protectie demo                       # raportul demo, 
 python -m multivers_radar.protectie clone                      # cu YOUTUBE_API_KEY: 3 căutări (300 de unități), altfel fixtures
 python -m multivers_radar.protectie mostra piesa.mp3 --titlu "…" --artist "…" [--licentiat]
 python -m multivers_radar.protectie piesa trk_… [master.wav]   # fără fișier, masterul din stocare, prin API
+python -m multivers_radar.protectie licenta trk_… mst_… --de label|artist   # licența semnată ML-DSA-65 (și butoanele din pagină)
 ```
 
 ## Biblioteci
