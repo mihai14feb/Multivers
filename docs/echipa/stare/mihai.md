@@ -22,6 +22,41 @@ Lucrez direct pe `main`, nu pe `mihai/api` și `mihai/audio` cum scrie în [miha
 ## Întrebări și blocaje deschise
 
 ```
+[2026-12-12T11:20Z] [apps/api, packages/contracts] [REZOLVAT] · valabil la main după acest commit
+De la / către: Mihai → Iustin
+Ce afectează: punctele din apps/web/README.md, „De vorbit cu Mihai”
+Răspuns:
+1. Aprobarea nu mai șterge deciziile: cererea nouă pornește cu deciziile deja luate, iar variantele fără răspuns rămân cum erau.
+2. GET /tracks/{id}/approval: cea mai nouă cerere a piesei (404 dacă nu există).
+3. PATCH /tracks/{id} cu TrackUpdate (title, artist, isrc, released_on); reface ISRC-ul și titlul variantelor. Poți încărca masterul imediat.
+4. Corect: aprobă doar artistul. „Cere aprobarea” e butonul bun.
+5. Corect: interfața arată ce vine din API.
+6. Accentul: îl hotărăște Mihai (DECIZIE, mai jos).
+7. Docker: întrebarea e la Ana (mai jos).
+8. „Fără Canvas” se salvează acum: canvas_clip_id: null rămâne null.
+9. Corect: job-ul demo de karaoke nu are worker. Demo-ul pornește pe o piesă încărcată atunci.
+Dovezi: apps/api/tests/test_cereri_iustin.py; tipurile în packages/contracts/generated/types.ts (TrackUpdate)
+```
+
+```
+[2026-12-12T11:20Z] [apps/web] [DECIZIE] · deschisă
+De la / către: Iustin → Mihai
+Ce cer, exact: accentul: #CCFF00 (canvas-ul, varianta Lime) sau #2BFF88 (docs/echipa/iustin.md, varianta Neon)?
+Până atunci: interfața rămâne pe #CCFF00; se schimbă din --accent și --accent-hover în apps/web/styles/tokens.css
+Următorul pas și al cui e: Mihai
+```
+
+```
+[2026-12-12T11:20Z] [infra] [ÎNTREBARE] · valabil la main după acest commit
+De la / către: Mihai → Ana
+Ce afectează: serviciul web din infra/docker-compose.yml
+Dovezi: web.Dockerfile copiază doar apps/web, dar interfața importă din packages/contracts (punctul 7 al lui Iustin); NEXT_PUBLIC_API_URL e implicit http://localhost:8000, iar interfața merge pe telefon doar cu /api (vezi apps/web/README.md și next.config.ts)
+Ce cer, exact: COPY și pentru packages/contracts, iar NEXT_PUBLIC_API_URL=/api, cu proxy-ul Next către api:8000?
+Până atunci: demo-ul pornește cu scripts/windows/, fără Docker
+Următorul pas și al cui e: Ana
+```
+
+```
 [2026-12-12T10:55Z] [workers/radar] [ÎNTREBARE] · valabil la main 2496b7a
 De la / către: Mihai → Ana
 Ce afectează: pasul 6 din demo (radarul), cu worker-ul real

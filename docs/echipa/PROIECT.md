@@ -47,17 +47,17 @@ Verificare: `apps/api/tests/test_worker_results.py` (de exemplu `test_clipul_ran
 
 ## Drumul demo: ce e real și ce e simulat
 
-Stare la `02f4255` din `main`. „În `main`” înseamnă că există cod; nu înseamnă că a fost verificat pe laptopul de demo. Tabelul îl ține la zi cine face merge (propunerea `P-DEMO-2`).
+Stare la `main` după merge-urile #1–#4 (2026-12-12, ținut de Mihai, `P-DEMO-2`). „Verificat” spune unde a rulat cap-coadă; pe Windows, cu worker-ele reale, testul mare se face pe PC-ul lui Iustin (`D-8`).
 
-| Pasul din [demo.md](../demo.md) | Cod real | Unde e | Dacă lipsește |
-| --- | --- | --- | --- |
-| 1. Încarcă masterul, apar tempo-ul și tonalitatea | încărcarea: API; analiza: `workers/audio` | API-ul e în `main`; `workers/audio` nu are cod pe GitHub | `scripts/worker_demo.py` dă tempo și tonalitate de test |
-| 2. Generează variantele, cu progres live | `workers/audio` | nu are cod pe GitHub | `worker_demo.py`: sped up și slowed prin schimbarea vitezei |
-| 3. Ascultă comparația A/B | `apps/web` | nu are cod pe GitHub | Necunoscut |
-| 4. Clipul, cu hook-ul scris de Claude | textele: API; randarea: `workers/video` | API-ul e în `main`; video e în pull requestul nr. 4 | `worker_demo.py`: clip simplu, făcut cu ffmpeg |
-| 5. Aprobarea pe telefon, semnată ML-DSA | API, `packages/pqcrypto`, `apps/web` | API-ul e în `main`; semnătura e în pull requestul nr. 2 | Necunoscut |
-| 6. Radarul | `workers/radar` | pull requestul nr. 1 | `worker_demo.py`: rezultatele din `packages/contracts/mocks/radar.json` |
-| 7. Mina de aur | API (`GET /goldmine`), `apps/web` | API-ul e în `main` | Necunoscut |
+| Pasul din [demo.md](../demo.md) | Cod real | Unde e | Verificat | Dacă lipsește |
+| --- | --- | --- | --- | --- |
+| 1. Încarcă masterul, apar tempo-ul și tonalitatea | încărcarea: API; analiza: `workers/audio` | API în `main`; `workers/audio` fără cod | API: Linux și Windows | `scripts/worker_demo.py`: tempo și tonalitate de test |
+| 2. Generează variantele, cu progres live | `workers/audio` | fără cod | — | `worker_demo.py`: sped up și slowed prin schimbarea vitezei |
+| 3. Ascultă comparația A/B | `apps/web` | `iustin/web`, așteaptă pull requestul | Linux, cu API-ul real | — |
+| 4. Clipul, cu hook-ul scris de Claude | textele: API; randarea: `workers/video` | `main` | Linux, Remotion real; hook-urile de la Claude: Windows | `worker_demo.py`: clip făcut cu ffmpeg |
+| 5. Aprobarea pe telefon, semnată ML-DSA | API, `packages/pqcrypto`, `apps/web` | `main`; interfața pe `iustin/web` | semnătura: Linux; telefonul: neîncercat | fără pqcrypto: aprobare nesemnată |
+| 6. Radarul | `workers/radar` | `main` | Linux: merge pe piesele cu rezultate salvate; pe piesa nou încărcată, doar cu `YOUTUBE_API_KEY` | `worker_demo.py`: rezultatele din `mocks/radar.json` |
+| 7. Mina de aur | API (`GET /goldmine`), `apps/web` | API în `main`; interfața pe `iustin/web` | Linux | — |
 
 ## Cuvintele proiectului
 

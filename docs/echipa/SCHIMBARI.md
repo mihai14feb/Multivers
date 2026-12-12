@@ -20,6 +20,26 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 
 ## Intrări
 
+### 2026-12-12 · Hub-ul e regula pentru toată echipa
+
+- **Ce s-a schimbat:** propunerile de comunicare din [DIRECTIVE.md](DIRECTIVE.md) se aplică tuturor (lista e acolo, la „Propus”). Pe scurt: fiecare ține la zi `stare/<nume>.md`; schimbările comune intră aici, în același commit; întrebările se scriu în formatul scurt, cu commit-ul la care sunt valabile; fiecare branch are pull request; „gata” vine cu dovezi. `AGENTS.md` le spune acum și agenților.
+- **De ce:** mesajele duse de oameni de la un agent la altul se pierdeau sau ajungeau vechi.
+- **Ce ai de făcut:** completezi `stare/<numele tău>.md` și citești hub-ul la începutul sesiunii. Iustin: un pull request pentru `iustin/web`.
+- **Unde e:** `AGENTS.md`, `docs/echipa/DIRECTIVE.md`; în `main`.
+- **Decis de:** Mihai.
+
+### 2026-12-12 · Contract: `TrackUpdate`; API: aprobarea curentă, deciziile păstrate, „fără Canvas”
+
+- **Ce s-a schimbat:** `PATCH /tracks/{id}` (`TrackUpdate`: titlu, artist, ISRC, dată; reface ISRC-ul și titlul variantelor); `GET /tracks/{id}/approval` (cea mai nouă cerere); o cerere nouă de aprobare pornește cu deciziile deja luate, iar variantele fără răspuns nu se mai pun înapoi pe „în așteptare”; `canvas_clip_id: null` trimis în `PATCH /tracks/{id}/release` rămâne „fără Canvas”.
+- **De ce:** punctele 1, 2, 3 și 8 din `apps/web/README.md`, „De vorbit cu Mihai”.
+- **Pe cine afectează:** interfața.
+- **Ce ai de făcut:** tipurile noi sunt în `packages/contracts/generated/types.ts`.
+- **Cum a fost verificat:** `apps/api/tests/test_cereri_iustin.py`.
+- **Unde e:** `packages/contracts`, `apps/api`; în `main`.
+- **Cum se întoarce:** `git revert` pe commit.
+- **Decis de:** Mihai (contractul).
+
+
 ### 2026-12-12 · În `main`: video, radar, criptarea și hub-ul
 
 - **Ce s-a schimbat:** au intrat #4 (`andrei/render`, cu `andrei/remotion` și `andrei/clips`), #1 (`ana/radar`), #2 (`ana/securitate`: `packages/pqcrypto` și `infra`), #3 (`andrei/hub`). Interfața (`iustin/web`) intră prin pull requestul lui Iustin. Cu `packages/pqcrypto` instalat, fișierele noi se criptează pe disc, iar aprobările și manifestul se semnează ML-DSA-65.

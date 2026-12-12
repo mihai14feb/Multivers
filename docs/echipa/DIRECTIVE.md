@@ -43,6 +43,8 @@ Regulile complete rămân în [AGENTS.md](../../AGENTS.md) și în README-uri. A
 
 Niciuna nu e obligatorie pentru echipă până nu o acceptă Mihai (el ține contractul și integrarea) sau echipa.
 
+**Acceptate pentru toată echipa** de Mihai, pe 2026-12-12 (intrarea din [SCHIMBARI.md](SCHIMBARI.md)): `P-COM-1`, `P-COM-2`, `P-COM-3`, `P-COM-4`, `P-COM-5`, `P-GIT-1`, `P-DOV-1`, `P-AI-1`, `P-AI-2`, `P-STARE-1`, `P-INST-1`, `P-SEC-1`, `P-DEMO-1`, `P-DEMO-2`, `P-VERIF-1`. Se aplică ca regulile confirmate; rândurile rămân aici, cu ID-urile lor. Încă propuse: `P-VIDEO-1` (aplicată în `workers/video`), `P-DEMO-3`.
+
 **Unde se aplică deja:** Andrei le-a adoptat pe toate pentru `workers/video`, pe 2026-12-12. Cum arată în practică e la „Aplicate în `workers/video`”, mai jos.
 
 | ID | Propunerea | Problema pe care o rezolvă | Cum știm că merge |
@@ -90,11 +92,11 @@ Niciuna nu e obligatorie pentru echipă până nu o acceptă Mihai (el ține con
 | `D-1` | Pe ce canal se anunță o urgență (ceva care oprește demo-ul)? Repo-ul nu poate anunța pe nimeni. | toți | Niciun canal nu e scris în repo | echipa |
 | `D-2` | Cine poate schimba ce intră în demo și ordinea priorităților? | toți | `mihai.md` îi dă lui Mihai integrarea și pitch-ul, nu și scopul | echipa |
 | `D-3` | Cine face merge când Mihai nu e disponibil? E nevoie de o verificare a altcuiva înainte de merge? | toți | Tot istoricul din `main` e al lui Mihai; nu apare nicio aprobare | Mihai |
-| `D-4` | Motorul video intră în `main` prin pull requestul nr. 4 (`andrei/render`, care conține și `andrei/remotion`, și `andrei/clips`)? | Andrei, Mihai | pull requestul nr. 4 | Mihai |
+| `D-4` | **Rezolvat.** Motorul video a intrat în `main` prin #4 (cu `andrei/remotion` și `andrei/clips`). | Andrei, Mihai | merge `329b5f6` | Mihai |
 | `D-5` | **Rezolvat.** `apps/api/dump.rdb` era urmărit de git; a fost scos. | Mihai | commit `02f4255` | Mihai |
-| `D-6` | Criptarea e scrisă, dar nu e în `main` (pull requestul nr. 2). Până intră, fișierele se scriu necriptate. După ce intră: cine instalează `packages/pqcrypto` în fiecare worker și cine verifică drumul demo cu criptarea pornită? | toți cei cu worker-e, pitch-ul | `encryption_enabled` din `multivers_contracts/storage.py`; testele din `workers/video/render` trec cu criptarea activă | Mihai, Ana |
+| `D-6` | **Rezolvat.** Criptarea e în `main` (#2). `scripts/windows/porneste.cmd` o instalează pentru API și îi rulează testele; dacă pică pe acel calculator, o scoate și demo-ul merge în clar. `scripts/windows/workere-reale.cmd` o instalează pentru worker-e. Verificată cap-coadă în cloud (semnături și fișiere criptate); pe Windows, în testul mare (`D-8`). | toți | `scripts/verifica_complet.py` | Mihai |
 | `D-7` | Care e drumul oficial de pornire pentru demo: scriptul de Windows sau Docker Compose? README-ul din rădăcină le descrie pe amândouă; fișierul de Compose e doar în pull requestul nr. 2. | toți | `infra/` are în `main` doar README | Mihai, Ana |
-| `D-8` | Cine verifică worker-ele reale pe calculatorul de demo și când? | Andrei, Ana, Mihai | Worker-ul video a rulat doar pe Linux, cu Redis simulat; pentru radar nu e scris | echipa |
+| `D-8` | **Hotărât.** Testul mare, cu worker-ele reale, se face pe PC-ul lui Iustin: `porneste.cmd`, `workere-reale.cmd`, `verifica-reale.cmd`. | Iustin, Andrei, Ana, Mihai | `scripts/windows/` | Mihai |
 
 ## Cum se schimbă o directivă
 

@@ -222,6 +222,18 @@ def rerender_variant(ctx: Ctx, variant: Variant, params: VariantParams) -> Job:
     return job
 
 
+def update_track(ctx: Ctx, track: Track, changes: dict) -> Track:
+    """Schimbă datele piesei și reface ISRC-ul și titlul de distribuitor ale variantelor."""
+    track = track.model_copy(update={**changes, "updated_at": now()})
+    ctx.store.put("track", track)
+    for v in variants_of(ctx, track.id):
+        if v.type in ("original", "mashup"):
+            continue
+        ctx.store.put("variant", v.model_copy(update={"isrc": variant_isrc(track, v.type),
+                                                       "title_at_distributor": f"{track.title} ({TITLES[v.type]})"}))
+    return track
+
+
 # --------------------------------------------------------------------------- aprobare
 
 
@@ -232,11 +244,19 @@ def create_approval(ctx: Ctx, track: Track) -> Approval:
     t = now()
     approval = Approval(
         token=f"apv_{secrets.token_hex(16)}", track_id=track.id, track_title=track.title, requested_by="Manager label",
-        items=[ApprovalItem(variant_id=v.id, variant_type=v.type) for v in variants],
+        # o variantă deja aprobată sau respinsă intră cu decizia ei; artistul o poate schimba
+        items=[ApprovalItem(variant_id=v.id, variant_type=v.type, decision=v.approval) for v in variants],
         requested_at=t, expires_at=t + timedelta(days=7),
     )
     ctx.store.put("approval", approval, id=approval.token)
     return approval
+
+
+def latest_approval(ctx: Ctx, track: Track) -> Approval:
+    approvals = [a for a in ctx.store.list("approval", Approval, track_id=track.id)]
+    if not approvals:
+        raise ApiProblem(404, "not_found", "Piesa nu are încă o cerere de aprobare. Apasă „Cere aprobarea”.")
+    return max(approvals, key=lambda a: a.requested_at)
 
 
 def get_approval(ctx: Ctx, token: str) -> Approval:
@@ -272,6 +292,8 @@ def submit_approval(ctx: Ctx, token: str, body: ApprovalSubmit) -> Approval:
     approval = approval.model_copy(update={"signature": signature, "signer_key_id": key_id})
     ctx.store.put("approval", approval, id=approval.token)
     for item in items:
+        if item.variant_id not in decisions:  # fără răspuns acum: varianta rămâne cum era
+            continue
         v = ctx.store.get("variant", item.variant_id, Variant)
         if v:
             ctx.store.put("variant", v.model_copy(update={"approval": item.decision}))
@@ -296,7 +318,7 @@ def build_release(ctx: Ctx, track: Track) -> Release:
         prev = overrides.get(v.id)
         items.append(ReleaseItem(variant_id=v.id, variant_type=v.type, title_at_distributor=v.title_at_distributor or v.type,
                                  isrc=v.isrc, content_id=prev.content_id if prev else v.type != "acapella",
-                                 canvas_clip_id=prev.canvas_clip_id if prev and prev.canvas_clip_id else canvas, approval=v.approval))
+                                 canvas_clip_id=prev.canvas_clip_id if prev else canvas, approval=v.approval))
     n = len(items)
     approved = sum(1 for i in items if i.approval == ApprovalDecision.approved)
     canvases = sum(1 for i in items if i.canvas_clip_id)
