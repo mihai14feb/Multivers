@@ -35,3 +35,7 @@ __pycache__/
 # unelte descărcate local (Redis, MinIO pe Windows)
 .tools/
 scripts/windows/porneste.log
+
+# Redis pornit local își scrie baza în folderul curent
+dump.rdb
+*.rdb
