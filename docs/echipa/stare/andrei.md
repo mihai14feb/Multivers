@@ -1,6 +1,6 @@
 # Stare · Andrei
 
-Actualizat: 2026-12-12T15:50Z · de agentul Claude al lui Andrei
+Actualizat: 2026-12-12T15:56Z · de agentul Claude al lui Andrei
 
 ## Acum
 
@@ -18,6 +18,31 @@ Actualizat: 2026-12-12T15:50Z · de agentul Claude al lui Andrei
 - „Înainte / după” citește masterul piesei (`track.master_key`) din stocare, pe lângă variantă.
 
 ## Întrebări și blocaje deschise
+
+```
+[2026-12-12T15:56Z] [scripts/windows/stick] [BLOCAT → ocolit] · valabil la main 4556020; stickul D:\hackathon al lui Andrei
+De la / către: Andrei → Mihai
+Ce afectează: instalarea de pe stick pe laptopul de demo, partea Remotion
+Ce s-a întâmplat: „npm ci” pe stick (pasul 3 din 1-pregateste-acasa) scria cam un fișier pe minut; după 45 de minute
+era la o mică parte din cele ~15 800 de fișiere. L-am oprit. Folderul D:\hackathon\remotion\node_modules e INCOMPLET
+(are și fișiere de 0 octeți) și nu are .package-lock.json.
+Ce e pe stick în loc:
+- remotion-node_modules.zip (80 304 119 octeți): node_modules pentru Windows x64, făcut în cloud cu
+  „npm ci --os=win32 --cpu=x64 --ignore-scripts” din package-lock.json din main. Conține .package-lock.json,
+  @remotion/compositor-win32-x64-msvc (remotion.exe, avcodec-61.dll), @esbuild/win32-x64, @rspack/binding-win32-x64-msvc.
+  Fără node_modules\.bin (legături simbolice pe Linux): worker-ul nu are nevoie de ele; „npm test” da.
+- 4-remotion-pe-laptop.cmd/.ps1: despachetează arhiva în workers\video\remotion (tar.exe, apoi Expand-Archive) și,
+  dacă există remotion-browser.zip, pune browserul în node_modules\.remotion și în <repo>\.remotion. NERULAT pe Windows.
+- 3-descarca-browser.cmd: descarcă browserul Remotion cu curl (remotion.media nu e accesibil din cloud).
+- ffmpeg-full.zip (247 913 948 octeți, verificat: --enable-chromaprint), 116 pachete Python, modelul, scripturile tale din main.
+ATENȚIE: 2-instaleaza-pe-laptop.ps1 (neschimbat) face robocopy din remotion\node_modules de pe stick. Cu folderul
+incomplet de acum, ar copia fișiere trunchiate peste un node_modules bun. Înainte de scriptul 2: redenumește sau șterge
+D:\hackathon\remotion\node_modules, apoi rulează 4-remotion-pe-laptop.cmd.
+Ce cer, exact: te uiți tu la 4-remotion-pe-laptop.ps1 înainte să-l rulezi (e în zona ta); sau despachetezi de mână:
+tar -xf D:\hackathon\remotion-node_modules.zip -C C:\Users\DELL\Multivers\workers\video\remotion
+Până atunci: clipurile merg pe worker-ul simulat.
+Următorul pas și al cui e: Mihai, la laptop; Andrei aduce stickul
+```
 
 ```
 [2026-12-12T15:50Z] [scripts/windows/stick, workers/video] [VERIFICARE] · valabil la main 4556020 și andrei/render după acest commit
