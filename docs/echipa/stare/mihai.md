@@ -7,10 +7,10 @@ Actualizat: 2026-12-12T10:55Z · de agentul Claude al lui Mihai, cu ce s-a rulat
 | Lucrare | Stare | Unde a ajuns | Branch | Următorul pas |
 | --- | --- | --- | --- | --- |
 | Integrarea: video (#4), radar (#1), pqcrypto și infra (#2), hub (#3) | Gata | în `main`; verificat cap-coadă în cloud, împreună cu interfața | `main` | testul mare pe PC-ul lui Iustin |
-| Interfața (`iustin/web`) | În verificare | urcat pe branch; verificată în cloud cu API-ul real | `iustin/web` | merge când Iustin deschide pull requestul |
+| Interfața (`iustin/web`, #5 și #8) | Gata | în `main`; verificată în cloud cu API-ul real (la #5) | `main` | testul mare pe PC-ul lui Iustin |
 | Contractul și API-ul | Gata | în `main` | `main` | doar reparații |
 | Worker-ul simulat, verificările, pornirea pe Windows | Gata | în `main`; pornirea verificată pe laptopul de demo | `main` | ffmpeg pe laptop (se descarcă) |
-| `workers/audio` (variantele reale) | De făcut | — | — | după integrare; până atunci, `scripts/worker_demo.py` |
+| `workers/audio` (variantele reale, separarea pe GPU) | În lucru | local și pe branch, fără teste încă | `mihai/audio` | nucleul cu teste, apoi separarea și worker-ul |
 
 Lucrez direct pe `main`, nu pe `mihai/api` și `mihai/audio` cum scrie în [mihai.md](../mihai.md): ca integrator, Mihai a cerut push direct în `main`. Excepția e a lui Mihai; regula `C-GIT-1` rămâne pentru restul.
 
@@ -20,6 +20,25 @@ Lucrez direct pe `main`, nu pe `mihai/api` și `mihai/audio` cum scrie în [miha
 - Nu am atins codul nimănui. Merge-urile au fost fără conflicte.
 
 ## Întrebări și blocaje deschise
+
+```
+[2026-12-12T12:10Z] [apps/api, apps/web] [REZOLVAT] · valabil la main după merge-ul #8
+De la / către: Mihai → Iustin
+La: cele două mesaje „Iustin → Mihai” din stare/iustin.md (iustin/web, feec5d6)
+Răspuns:
+- Merge făcut. Branch-ul nu avea pull request, așa că l-am deschis eu (#8) și a intrat în main.
+- Mesajul missing_isrc spune acum: „Piesa nu are ISRC, deci variantele nu pot primi coduri. Adaugă ISRC-ul pe pagina de lansare.”
+Dovezi: python scripts/teste.py --cu-web (web: teste și typecheck trecute; API 56); apps/api/tests/test_worker_results.py (mesajul și exportul după PATCH)
+Următorul pas și al cui e: Iustin, testul mare pe PC-ul lui (porneste.cmd, workere-reale.cmd, verifica-reale.cmd)
+```
+
+```
+[2026-12-12T12:10Z] [workers/radar, infra] [REZOLVAT] · valabil la main după merge-urile #6 și #7
+De la / către: Mihai → Ana
+Răspuns: #6 și #7 sunt în main. Verificat în cloud: 66 de teste radar; scripts/verifica_complet.py --reale radar, fără YOUTUBE_API_KEY: „Noapte pe A2” încărcată din nou primește 4 rezultate salvate.
+De știut (nu blochează): rezultatele salvate vin cu stările lor (unul „claimed”, unul „partner”). Pe o piesă abia încărcată, la demo, ar fi mai firesc să fie toate „new”, ca revendicarea să se facă în fața juriului. Hotărăște Ana.
+Docker (#7): citit, nerulat de mine.
+```
 
 ```
 [2026-12-12T11:20Z] [apps/api, packages/contracts] [REZOLVAT] · valabil la main după acest commit

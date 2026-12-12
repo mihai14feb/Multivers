@@ -1,6 +1,6 @@
 import type {
   Approval, ApprovalSubmit, Clip, ClipUpdate, GoldmineItem, Job, JobEvent, MashupFit, MashupRequest, RadarAction, RadarVideo, Release,
-  ReleaseUpdate, Track, TrackCreate, TrackListItem, Variant, VariantParams, VariantsRequest,
+  ReleaseUpdate, Track, TrackCreate, TrackListItem, TrackUpdate, Variant, VariantParams, VariantsRequest,
 } from "./types";
 
 /** Cu `NEXT_PUBLIC_API_URL` setat, cererile merg prin `/api` la FastAPI; fără el, la serverul de test. */
@@ -16,6 +16,14 @@ export interface Health {
   semnaturi_ml_dsa: boolean;
 }
 
+class RequestError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
@@ -25,7 +33,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   if (!res.ok) {
     const problem = (await res.json().catch(() => null)) as { message?: unknown } | null;
-    throw new Error(typeof problem?.message === "string" ? problem.message : `Serverul a răspuns cu eroarea ${res.status}. Încearcă din nou.`);
+    throw new RequestError(res.status, typeof problem?.message === "string" ? problem.message : `Serverul a răspuns cu eroarea ${res.status}. Încearcă din nou.`);
   }
   return (await res.json()) as T;
 }
@@ -52,6 +60,7 @@ export const api = {
     files.forEach((f) => form.append("files", f));
     return request<Track>(`/tracks/${enc(trackId)}/footage`, { method: "POST", body: form });
   },
+  updateTrack: (id: string, patch: TrackUpdate) => send<Track>("PATCH", `/tracks/${enc(id)}`, patch),
   jobs: (trackId: string) => request<Job[]>(`/tracks/${enc(trackId)}/jobs`),
   variants: (trackId: string) => request<Variant[]>(`/tracks/${enc(trackId)}/variants`),
   startVariants: (trackId: string, req: VariantsRequest) => send<Job[]>("POST", `/tracks/${enc(trackId)}/variants`, req),
@@ -60,6 +69,12 @@ export const api = {
   updateClip: (id: string, patch: ClipUpdate) => send<Clip>("PATCH", `/clips/${enc(id)}`, patch),
   newHooks: (id: string) => send<Clip>("POST", `/clips/${enc(id)}/hooks`),
   requestApproval: (trackId: string) => send<Approval>("POST", `/tracks/${enc(trackId)}/approval`),
+  /** Cea mai nouă cerere de aprobare a piesei; null dacă nu s-a cerut încă. */
+  currentApproval: (trackId: string) =>
+    request<Approval>(`/tracks/${enc(trackId)}/approval`).catch((e: unknown) => {
+      if (e instanceof RequestError && e.status === 404) return null;
+      throw e;
+    }),
   approval: (token: string) => request<Approval>(`/approvals/${enc(token)}`),
   submitApproval: (token: string, body: ApprovalSubmit) => send<Approval>("POST", `/approvals/${enc(token)}`, body),
   radar: (trackId?: string) => request<RadarVideo[]>(trackId ? `/radar?track_id=${enc(trackId)}` : "/radar"),

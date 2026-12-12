@@ -348,7 +348,7 @@ def export_release(ctx: Ctx, track: Track) -> Job:
     if not release.items:
         if not track.isrc and any(v.status == ProcessStatus.ready for v in variants_of(ctx, track.id)):
             raise ApiProblem(409, "missing_isrc", "Piesa nu are ISRC, deci variantele nu pot primi coduri. "
-                                                  "Încarc-o din nou cu ISRC-ul de la casa de discuri.")
+                                                  "Adaugă ISRC-ul pe pagina de lansare.")
         raise ApiProblem(409, "empty_release", "Nu există variante gata pentru lansare. Așteaptă să se termine randarea.")
     not_approved = [i for i in release.items if i.approval != ApprovalDecision.approved]
     if not_approved:

@@ -84,6 +84,7 @@ async function handle(req: NextRequest, { params }: Context): Promise<Response> 
       case "GET tracks": return Response.json(mock.listTracks(db));
       case "POST tracks": return await upload(req, now);
       case "GET tracks :id": return Response.json(mock.getTrack(db, id));
+      case "PATCH tracks :id": return Response.json(mock.updateTrack(db, id, await body(req), now));
       case "POST tracks :id footage": return await footage(req, id, now);
       case "GET tracks :id jobs": return Response.json(mock.trackJobs(db, id));
       case "GET tracks :id variants": return Response.json(mock.variantsOf(db, id));
@@ -97,6 +98,7 @@ async function handle(req: NextRequest, { params }: Context): Promise<Response> 
       case "GET jobs :id": return Response.json(mock.getJob(db, id));
       case "GET jobs :id events": return jobEvents(id, req.signal);
       case "POST tracks :id approval": return Response.json(mock.requestApproval(db, id, now), { status: 201 });
+      case "GET tracks :id approval": return Response.json(mock.currentApproval(db, id));
       case "GET approvals :id": return Response.json(mock.getApproval(db, id));
       case "POST approvals :id": return Response.json(mock.submitApproval(db, id, await body(req), now));
       case "GET radar": return Response.json(mock.listRadar(db, query.get("track_id"), query.get("status")));

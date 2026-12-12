@@ -32,7 +32,7 @@ Pornește `postgres`, `redis` (7.4; RQ are nevoie de LMOVE), `chei`, `api` și w
 - `data/obiecte` și `data/keys` sunt montate în api și în toate worker-ele, cu `MULTIVERS_STORAGE=local` și `MULTIVERS_STORAGE_DIR=/app/data/obiecte`.
 - Restul variabilelor (cheia Claude, YouTube) vin din `.env`, dacă există.
 - Profiluri în plus, cu `--profile`:
-  - `web`: interfața, la `http://localhost:3000` (după ce `apps/web` are `package.json`);
+  - `web`: interfața, la `http://localhost:3000`. Browserul (și telefonul) cheamă `/api`, iar Next trimite cererile la `NEXT_PUBLIC_API_URL`, implicit `http://api:8000`. Nu pune `/api` aici: în container, `/api` ar merge la `127.0.0.1:8000`, unde nu e API-ul;
   - `gpu`: un worker separat pe coada `gpu`, cu placa NVIDIA;
   - `https`: Caddy, cu HTTPS și schimb de chei X25519MLKEM768 (post-cuantic): interfața la `https://localhost`, API-ul la `https://localhost:8443`. Certificatul e local, deci browserul cere o dată să-l accepți;
   - `demo`: worker-ul simulat (`scripts/worker_demo.py`). Nu-l porni peste worker-ele reale pe aceleași cozi.

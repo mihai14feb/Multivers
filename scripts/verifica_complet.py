@@ -200,7 +200,7 @@ def main() -> int:
 
         # 1. încărcare
         master = wav_sintetic(24.0)
-        rsp = c.post("/tracks", data={"title": "Piesă de verificare", "artist": "Quaternion", "isrc": "ro-a12-26-00900"},
+        rsp = c.post("/tracks", data={"title": "Noapte pe A2", "artist": "Artist Demo", "isrc": "ro-a12-26-00900"},
                      files={"master": ("master.wav", master, "audio/wav")})
         if rsp.status_code != 201:
             nu(f"Încărcarea masterului a răspuns {rsp.status_code}: {rsp.text[:200]}")

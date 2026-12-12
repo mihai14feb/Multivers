@@ -53,11 +53,11 @@ Stare la `main` după merge-urile #1–#4 (2026-12-12, ținut de Mihai, `P-DEMO-
 | --- | --- | --- | --- | --- |
 | 1. Încarcă masterul, apar tempo-ul și tonalitatea | încărcarea: API; analiza: `workers/audio` | API în `main`; `workers/audio` fără cod | API: Linux și Windows | `scripts/worker_demo.py`: tempo și tonalitate de test |
 | 2. Generează variantele, cu progres live | `workers/audio` | fără cod | — | `worker_demo.py`: sped up și slowed prin schimbarea vitezei |
-| 3. Ascultă comparația A/B | `apps/web` | `iustin/web`, așteaptă pull requestul | Linux, cu API-ul real | — |
+| 3. Ascultă comparația A/B | `apps/web` | `main` (#5, #8) | Linux, cu API-ul real; Windows, pe datele de test (Iustin) | — |
 | 4. Clipul, cu hook-ul scris de Claude | textele: API; randarea: `workers/video` | `main` | Linux, Remotion real; hook-urile de la Claude: Windows | `worker_demo.py`: clip făcut cu ffmpeg |
-| 5. Aprobarea pe telefon, semnată ML-DSA | API, `packages/pqcrypto`, `apps/web` | `main`; interfața pe `iustin/web` | semnătura: Linux; telefonul: neîncercat | fără pqcrypto: aprobare nesemnată |
-| 6. Radarul | `workers/radar` | `main` | Linux: merge pe piesele cu rezultate salvate; pe piesa nou încărcată, doar cu `YOUTUBE_API_KEY` | `worker_demo.py`: rezultatele din `mocks/radar.json` |
-| 7. Mina de aur | API (`GET /goldmine`), `apps/web` | API în `main`; interfața pe `iustin/web` | Linux | — |
+| 5. Aprobarea pe telefon, semnată ML-DSA | API, `packages/pqcrypto`, `apps/web` | `main`; interfața în `main` | semnătura: Linux; telefonul: neîncercat | fără pqcrypto: aprobare nesemnată |
+| 6. Radarul | `workers/radar` | `main` (#1, #6) | Linux: fără `YOUTUBE_API_KEY`, „Noapte pe A2” încărcată din nou primește rezultatele salvate | `worker_demo.py`: rezultatele din `mocks/radar.json` |
+| 7. Mina de aur | API (`GET /goldmine`), `apps/web` | API în `main`; interfața în `main` | Linux | — |
 
 ## Cuvintele proiectului
 

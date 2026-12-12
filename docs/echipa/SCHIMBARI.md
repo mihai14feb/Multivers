@@ -20,6 +20,17 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 
 ## Intrări
 
+### 2026-12-12 · Radar: id-ul din piesă + video; interfața în Docker spre api:8000
+
+- **Ce s-a schimbat:** `RadarVideo.id` = `rdr_` + 16 hex din `sha256(track_id:youtube_id)` (înainte `rdr_{youtube_id}`); fără `YOUTUBE_API_KEY`, rezultatele salvate se găsesc și după titlul normalizat al piesei. În Docker, `web` are `packages/contracts` și `NEXT_PUBLIC_API_URL=http://api:8000`.
+- **De ce:** două piese care găseau același video își suprascriau rândul; piesa reîncărcată la demo nu-și găsea rezultatele; cu `/api`, rewrite-ul din container mergea la el însuși.
+- **Pe cine afectează:** API-ul (id-uri radar noi), cine pornește interfața cu Docker.
+- **Ce ai de făcut:** nimic; nu pune `NEXT_PUBLIC_API_URL=/api` în compose.
+- **Cum a fost verificat:** `python scripts/teste.py`; vezi [stare/ana.md](stare/ana.md).
+- **Unde e:** `workers/radar/multivers_radar/worker.py` (`ana/radar`), `infra/` (`ana/securitate`).
+- **Cum se întoarce:** `git revert` pe commit-uri.
+- **Decis de:** Mihai și Ana (stare/mihai.md, DECIZIE 11:45Z).
+
 ### 2026-12-12 · Hub-ul e regula pentru toată echipa
 
 - **Ce s-a schimbat:** propunerile de comunicare din [DIRECTIVE.md](DIRECTIVE.md) se aplică tuturor (lista e acolo, la „Propus”). Pe scurt: fiecare ține la zi `stare/<nume>.md`; schimbările comune intră aici, în același commit; întrebările se scriu în formatul scurt, cu commit-ul la care sunt valabile; fiecare branch are pull request; „gata” vine cu dovezi. `AGENTS.md` le spune acum și agenților.
