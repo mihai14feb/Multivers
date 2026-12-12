@@ -223,3 +223,12 @@ def test_403_quota_devine_quota_exceeded(monkeypatch):
     monkeypatch.setattr(search.urllib.request, "urlopen", refuse)
     with pytest.raises(QuotaExceeded):
         search.http_fetch("search", {"q": "x"})
+
+
+def test_memoria_sta_in_radacina_repo_ului(monkeypatch, tmp_path):
+    (tmp_path / "AGENTS.md").write_text("x")
+    (tmp_path / "workers" / "radar").mkdir(parents=True)
+    monkeypatch.chdir(tmp_path / "workers" / "radar")
+    cache = Cache()
+    assert (tmp_path / "data" / "radar" / "youtube_cache.sqlite").exists()
+    cache.db.close()

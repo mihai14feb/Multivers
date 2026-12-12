@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+import tempfile
 from array import array
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
@@ -46,6 +47,18 @@ def fingerprint(path: Path | str, start_sec: float = 0, length_sec: float | None
             f"Nu pot calcula amprenta pentru {Path(path).name}: {proc.stderr.decode(errors='replace').strip()}"
         )
     return decode_raw(proc.stdout)
+
+
+def fingerprint_key(
+    key: str, start_sec: float = 0, length_sec: float | None = 120, store=None, bucket=None
+) -> list[int]:
+    from multivers_contracts.storage import bucket_name, get_bytes, make_client
+
+    data = get_bytes(store or make_client(), bucket or bucket_name(), key)
+    with tempfile.NamedTemporaryFile(suffix=Path(key).suffix) as tmp:
+        tmp.write(data)
+        tmp.flush()
+        return fingerprint(tmp.name, start_sec, length_sec)
 
 
 def decode_raw(raw: bytes) -> list[int]:

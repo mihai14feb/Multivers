@@ -15,6 +15,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from multivers_contracts.storage import repo_root
+
 API_URL = "https://www.googleapis.com/youtube/v3"
 
 SUFFIXES: tuple[str, ...] = ("sped up", "slowed", "reverb", "nightcore", "bass boosted", "8d", "karaoke")
@@ -176,6 +178,7 @@ class Cache:
     def __init__(self, path: Path | str = DEFAULT_CACHE_PATH):
         path = Path(path)
         if str(path) != ":memory:":
+            path = path if path.is_absolute() else repo_root() / path
             path.parent.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(str(path))
         self.db.executescript(

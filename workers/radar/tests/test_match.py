@@ -129,3 +129,13 @@ def test_reurcarea_e_duplicat(songs):
         "alta": match.fingerprint(songs / "alta.wav", 10, 30),
     }
     assert match.dedupe(fps, {"original": 900, "reurcat": 40}) == {"original": ["reurcat"], "alta": []}
+
+
+@needs_ffmpeg
+def test_amprenta_masterului_din_stocarea_pe_disc(songs, tmp_path):
+    from multivers_contracts.storage import make_client, put_bytes
+
+    store = make_client(backend="local", directory=str(tmp_path / "obiecte"))
+    put_bytes(store, "multivers", "tracks/trk_noapte/master.wav", (songs / "piesa.wav").read_bytes(), "audio/wav")
+    from_store = match.fingerprint_key("tracks/trk_noapte/master.wav", store=store, bucket="multivers")
+    assert from_store == match.fingerprint(songs / "piesa.wav")

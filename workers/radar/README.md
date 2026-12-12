@@ -25,7 +25,7 @@ python -m multivers_radar.search "Noapte pe A2"
 
 - Caută „titlu + sufix” pentru: sped up, slowed, reverb, nightcore, bass boosted, 8d, karaoke. Videourile găsite de mai multe căutări apar o singură dată.
 - Aduce vizualizările (`videos.list`) și abonații canalelor (`channels.list`), câte 50 de id-uri pe apel.
-- **Memoria:** totul se salvează în `data/radar/youtube_cache.sqlite` (ignorat de git). O căutare se refolosește 7 zile, vizualizările 24 de ore. Același titlu scris cu altă literă mare nu mai costă nimic.
+- **Memoria:** totul se salvează în `data/radar/youtube_cache.sqlite` din rădăcina repo-ului (folderul cu `AGENTS.md`), oricare ar fi folderul din care pornești (ignorat de git). O căutare se refolosește 7 zile, vizualizările 24 de ore. Același titlu scris cu altă literă mare nu mai costă nimic.
 - **Cota:** 10.000 de unități pe zi; o căutare costă 100, statisticile 1. Unitățile consumate se țin în aceeași bază. Când nu mai încape o căutare, sufixul se sare și apare în `SearchReport.skipped`. Cota se reface la miezul nopții, ora Pacificului (10:00 la noi).
 - Cheia vine din `YOUTUBE_API_KEY`.
 - Fără biblioteci noi: HTTP cu `urllib`, memoria cu `sqlite3`, ambele din Python.
@@ -41,6 +41,7 @@ cd workers/radar && uv run --with pytest --with-editable ../../packages/contract
 - `match_pct(amprenta_piesei, fișier)`: scorul de potrivire 0–100 % și viteza la care s-a potrivit. Pentru sped up, nightcore și slowed, încearcă vitezele din `RATES` (0,75–1,35) și inversează schimbarea de viteză înainte de amprentă, altfel Chromaprint nu le recunoaște.
 - `dedupe(amprente, vizualizări)`: grupează videourile reurcate (potrivire ≥ 85 %) și îl păstrează pe cel cu cele mai multe vizualizări.
 - Scara: 0 % înseamnă cât de asemănătoare sunt două piese fără legătură (`RANDOM_SIMILARITY = 0.65` din biți), 100 % înseamnă identic. Pragurile sunt calibrate pe audio sintetic; le ajustăm pe videouri reale.
+- `fingerprint_key(cheie)`: amprenta unui fișier din stocare (de exemplu masterul), citit doar prin `multivers_contracts.storage` (`make_client`, `bucket_name`, `get_bytes`), de pe disc din `data/obiecte`.
 - Fără biblioteci Python noi. Cere `ffmpeg` instalat (are Chromaprint inclus).
 
 ## classify.py
@@ -52,6 +53,13 @@ cd workers/radar && uv run --with pytest --with-editable ../../packages/contract
 ## goldmine.py
 
 - `goldmine(piese, videouri_radar, variante)` întoarce `GoldmineItem` pe piesă, sortate după vizualizări: vizualizările neoficiale adunate, varianta cea mai cerută (`top_variant` și `demand`), câte variante oficiale sunt gata, trendul față de perioada anterioară. Videourile ignorate nu se numără.
+
+## Pornirea worker-ului
+
+```
+rq worker radar --url $REDIS_URL
+rq worker -w rq.worker.SimpleWorker radar --url redis://127.0.0.1:6379/0    # pe Windows
+```
 
 ## metadata.py
 
