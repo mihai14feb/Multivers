@@ -10,7 +10,7 @@ from pathlib import Path
 
 from multivers_contracts import JobResult, RadarScanJob, RadarVideo, report
 
-from .audio import Target, combine, confirm
+from .audio import Target, combine, confirm, confirmed_by_audio, rejected_by_audio
 from .classify import Classifier
 from .metadata import estimate_pct, reupload_groups, speed
 from .search import QuotaExceeded, Searcher, YouTubeError
@@ -109,7 +109,8 @@ def run(
     targets = [Target(c.youtube_id, c.duration_sec, speed(c.duration_sec, track.duration_sec)) for c, _ in top]
     heard = confirm(targets, track.master_key) if confirm_audio else {}
     pct = {i: combine(p, heard.get(i)) for i, p in pct.items()}
-    kept = [(c, t) for c, t in kept if pct[c.youtube_id] >= MIN_PCT]
+    # sunetul are ultimul cuvânt: un video ascultat care nu seamănă cu piesa iese, chiar cu metadate perfecte
+    kept = [(c, t) for c, t in kept if pct[c.youtube_id] >= MIN_PCT and not rejected_by_audio(heard.get(c.youtube_id))]
 
     when = now or datetime.now(UTC)
     videos = [
@@ -129,7 +130,7 @@ def run(
         for c, t in kept
     ]
     done = f"Gata: {len(videos)} variante neoficiale"
-    if confirmed := sum(v.youtube_id in heard for v in videos):
+    if confirmed := sum(confirmed_by_audio(heard.get(v.youtube_id)) for v in videos):
         done += f", {confirmed} confirmate după sunet"
     if found.skipped:
         done += f"; cota YouTube s-a terminat, am sărit: {', '.join(found.skipped)}"

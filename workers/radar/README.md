@@ -52,7 +52,8 @@ Decizia lui Mihai (stare/mihai.md, 14:45Z): radarul confirmă variantele după s
 - Din fiecare, doar 30 s (`yt-dlp --download-sections`), după primele 30 s când videoul e destul de lung, în `data/radar/audio/` (ignorat de git; un clip descărcat se refolosește).
 - 4 descărcări deodată și 60 s pentru toată confirmarea; ce nu e gata până atunci rămâne pe metadate.
 - Viteza estimată din durată alege primele 4 viteze încercate la amprentă.
-- `match_pct = 70 % amprentă + 30 % metadate` pentru videourile confirmate; videourile care ajung sub 30 % se scot.
+- `match_pct = 70 % amprentă + 30 % metadate` pentru videourile ascultate; videourile care ajung sub 30 % se scot.
+- Un video ascultat cu amprenta sub 50 % (`AUDIO_MIN_PCT`) e altă piesă: iese din listă, oricât de bune ar fi metadatele. „Confirmate după sunet” numără doar videourile cu amprenta de cel puțin 50 %. Un video neascultat rămâne pe metadate.
 - Dacă lipsește yt-dlp sau Chromaprint, masterul nu se poate citi sau descărcarea pică, scanarea se termină normal, pe metadate.
 - Testele nu ating rețeaua: descărcarea e simulată (`tests/conftest.py` o blochează în toate testele, în afară de cele marcate `descarcari`).
 

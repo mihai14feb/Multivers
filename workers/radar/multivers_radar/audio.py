@@ -21,6 +21,8 @@ MAX_VIDEOS = 10
 BUDGET_SEC = 60.0
 WORKERS = 4
 AUDIO_WEIGHT = 0.7
+# sub acest scor după sunet, videoul e altă piesă: iese din listă oricât de bune ar fi titlul și descrierea
+AUDIO_MIN_PCT = 50.0
 AUDIO_DIR = Path("data/radar/audio")
 EXTS = (".m4a", ".webm", ".opus", ".mp3", ".ogg", ".wav")
 
@@ -135,3 +137,13 @@ def combine(meta_pct: float, audio_pct: float | None) -> float:
     if audio_pct is None:
         return meta_pct
     return round(AUDIO_WEIGHT * audio_pct + (1 - AUDIO_WEIGHT) * meta_pct, 1)
+
+
+def rejected_by_audio(audio_pct: float | None) -> bool:
+    """Sunetul a fost ascultat și nu seamănă cu piesa."""
+    return audio_pct is not None and audio_pct < AUDIO_MIN_PCT
+
+
+def confirmed_by_audio(audio_pct: float | None) -> bool:
+    """Sunetul a fost ascultat și seamănă cu piesa."""
+    return audio_pct is not None and audio_pct >= AUDIO_MIN_PCT
