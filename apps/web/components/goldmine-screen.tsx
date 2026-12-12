@@ -1,0 +1,108 @@
+"use client";
+
+import { Radar, TrendingUp, WandSparkles } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { PageHead } from "@/components/shell/page-head";
+import { Badge } from "@/components/ui/badge";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { Cover } from "@/components/ui/cover";
+import { ProgressBar } from "@/components/ui/readout";
+import { EmptyState, ErrorState, Skeleton } from "@/components/ui/state";
+import { useToast } from "@/components/ui/toast";
+import { api } from "@/lib/api";
+import { formatCompact, formatSigned, plural } from "@/lib/format";
+import { useQuery } from "@/lib/hooks";
+import type { GoldmineItem, VariantType } from "@/lib/types";
+import { GENERATED_TYPES, VARIANT_LABEL } from "@/lib/variants";
+
+export function GoldmineScreen() {
+  const { data, error, reload } = useQuery("goldmine", api.goldmine);
+  const [choice, setChoice] = useState<string | null>(null);
+  const selected = data?.find((g) => g.track_id === choice) ?? data?.[0];
+
+  return (
+    <>
+      <PageHead title="Mina de aur" lead="Piesele pe care fanii le ascultă deja sped up sau slowed, dar fără variantă oficială. Cele mai cerute sunt sus." />
+      {error && !data ? <ErrorState message={error} onRetry={() => void reload()} /> : !data ? <Skeleton rows={5} /> : !selected ? (
+        <EmptyState icon={TrendingUp} title="Încă nu știm ce se cere">Scanează piesele în Radar și aici apare cererea pentru fiecare.</EmptyState>
+      ) : (
+        <div className="mv-split">
+          <div className="mv-tablewrap">
+            <table className="mv-table">
+              <thead><tr><th scope="col">Piesă</th><th scope="col" className="mv-num">Vizualizări</th><th scope="col" className="mv-num">Trend</th><th scope="col">Cea mai cerută</th><th scope="col" className="mv-num">Oficiale</th></tr></thead>
+              <tbody>
+                {data.map((g) => (
+                  <tr key={g.track_id} className={`is-clickable${g.track_id === selected.track_id ? " is-selected" : ""}`} onClick={() => setChoice(g.track_id)}>
+                    <td>
+                      <div className="mv-celltrack">
+                        <Cover track={{ id: g.track_id, title: g.title }} />
+                        <button type="button" className="mv-cell-title mv-cellbtn" aria-pressed={g.track_id === selected.track_id}><b>{g.title}</b><span>{g.subtitle}</span></button>
+                      </div>
+                    </td>
+                    <td className="mv-num">{formatCompact(g.unofficial_views)}</td>
+                    <td className="mv-num">{formatSigned(Math.round(g.trend_pct), "%")}</td>
+                    <td className="mv-nowrap">{VARIANT_LABEL[g.top_variant]}</td>
+                    <td className="mv-num">{g.official_variants} / 6</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <Demand key={selected.track_id} item={selected} />
+        </div>
+      )}
+    </>
+  );
+}
+
+function Demand({ item }: { item: GoldmineItem }) {
+  const router = useRouter();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const variants = useQuery(`variants:${item.track_id}`, () => api.variants(item.track_id));
+  const top = Math.max(1, ...item.demand.map((d) => d.views));
+  const existing = new Set(variants.data?.map((v) => v.type));
+  // Ce se cere, se poate genera și nu există încă, în ordinea cererii.
+  const missing = [...item.demand].sort((a, b) => b.views - a.views).map((d) => d.variant_type)
+    .filter((t) => (GENERATED_TYPES as readonly VariantType[]).includes(t) && !existing.has(t));
+
+  const generate = async () => {
+    setBusy(true);
+    try {
+      await api.startVariants(item.track_id, { types: missing as [VariantType, ...VariantType[]], generate_clips: true, hook_langs: ["ro", "en"] });
+      router.push(`/piese/${item.track_id}/variante`);
+    } catch (e) {
+      toast({ tone: "error", title: "Generarea nu a pornit", text: (e as Error).message });
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="mv-panel mv-detail mv-sticky" aria-label={`Cererea pentru ${item.title}`}>
+      <div>
+        <h2 className="mv-h2">{item.title}</h2>
+        <p className="mv-sub">{plural(item.videos_count, "video neoficial", "videouri neoficiale")} pe {plural(item.channels_count, "canal", "canale")}</p>
+      </div>
+      <div className="mv-demand">
+        {item.demand.map((d) => (
+          <div key={d.variant_type}>
+            <span>{VARIANT_LABEL[d.variant_type]}</span>
+            <ProgressBar value={(d.views / top) * 100} label={`Cererea pentru ${VARIANT_LABEL[d.variant_type]}`} />
+            <span className="mv-mono">{formatCompact(d.views)}</span>
+          </div>
+        ))}
+      </div>
+      <div className="mv-row">
+        <Badge tone={item.content_id_claimed ? "neutral" : "wait"}>{item.content_id_claimed ? "Content ID revendicat" : "Content ID nerevendicat"}</Badge>
+      </div>
+      <div className="mv-stack" style={{ gap: "var(--space-2)" }}>
+        {variants.data && missing.length === 0
+          ? <ButtonLink variant="primary" block href={`/piese/${item.track_id}/variante`}>Deschide variantele</ButtonLink>
+          : <Button variant="primary" block icon={WandSparkles} busy={busy} disabled={!variants.data} onClick={() => void generate()}>{missing.length === 1 ? "Generează varianta cerută" : "Generează variantele cerute"}</Button>}
+        <ButtonLink block icon={Radar} href={`/radar?piesa=${item.track_id}`}>Vezi videourile</ButtonLink>
+      </div>
+      {missing.length > 0 && <p className="mv-sub">Generăm: {missing.map((t) => VARIANT_LABEL[t].toLowerCase()).join(", ")}.</p>}
+    </section>
+  );
+}
