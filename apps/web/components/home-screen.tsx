@@ -14,6 +14,7 @@ import { EmptyState, ErrorState, Skeleton } from "@/components/ui/state";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import { variantStream } from "@/lib/demo-audio";
+import { useAccount } from "@/lib/account";
 import { formatCompact, formatDate, formatTime, plural } from "@/lib/format";
 import { useQuery } from "@/lib/hooks";
 import { beatLevel } from "@/lib/motion";
@@ -28,7 +29,7 @@ export function HomeScreen() {
   // aceeași cheie ca pe ecranul Radar, la „Toate piesele”; cât ascultă radarul, cifrele cresc singure
   const radar = useQuery("radar:null", () => api.radar(), 15_000);
   const releases = useQuery("releases", loadReleases, 30_000);
-  const artist = tracks?.[0]?.track.artist;
+  const artist = useAccount(tracks?.[0]?.track.artist)?.name ?? tracks?.[0]?.track.artist;
 
   const facts = tracks && overviewOf(tracks, radar.data);
   const head = (

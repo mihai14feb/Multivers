@@ -567,9 +567,27 @@ export function radarAction(db: Db, id: string, action: RadarAction): RadarVideo
   return video;
 }
 
+const FINDS: { type: VariantType; title: (t: string) => string; channel: string }[] = [
+  { type: "sped_up", title: (t) => `${t.toLowerCase()} (sped up) 🔥`, channel: "@speedup.romania" },
+  { type: "slowed_reverb", title: (t) => `${t} – slowed + reverb (3am vibe)`, channel: "@noapte.lofi" },
+  { type: "bass_boost", title: (t) => `${t.toUpperCase()} BASS BOOSTED`, channel: "@bassline.ro" },
+  { type: "karaoke", title: (t) => `${t} karaoke (versuri)`, channel: "@karaoke.acasa" },
+];
+
 export function scanRadar(db: Db, trackId: string, now: number): Job {
-  getTrack(db, trackId);
-  return enqueue(db, "radar_scan", trackId, trackId, now);
+  const track = getTrack(db, trackId);
+  return enqueue(db, "radar_scan", trackId, trackId, now, {
+    onDone: () => {
+      const seen = db.radar.filter((r) => r.track_id === trackId).length;
+      const find = FINDS[(seen + track.title.length) % FINDS.length]!;
+      const n = db.radar.length + 1;
+      const yt = `scan${String(n).padStart(7, "0")}`;
+      db.radar.push({
+        id: `rdr_scan_${n}`, track_id: trackId, youtube_id: yt, url: `https://www.youtube.com/watch?v=${yt}`, title: find.title(track.title), channel: find.channel,
+        channel_subscribers: 8_000 + ((n * 7919) % 90_000), variant_type: find.type, match_pct: 78 + ((n * 37) % 21), views: 12_000 + ((n * 104_729) % 480_000), found_at: iso(Date.now()), status: "new", duration_sec: null, published_at: null, audio_pct: null, audio_speed: null, audio_pitch: null, audio_judge: null, has_clip: false,
+      });
+    },
+  });
 }
 
 export function goldmine(db: Db): GoldmineItem[] {
