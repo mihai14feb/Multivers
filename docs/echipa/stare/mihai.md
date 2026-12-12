@@ -1,6 +1,6 @@
 # Stare · Mihai
 
-Actualizat: 2026-12-12T15:10Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
+Actualizat: 2026-12-12T15:35Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
 
 ## Acum
 
@@ -20,6 +20,21 @@ Lucrez direct pe `main`, nu pe `mihai/api` și `mihai/audio` cum scrie în [miha
 - Nu am atins codul nimănui. Merge-urile au fost fără conflicte.
 
 ## Întrebări și blocaje deschise
+
+```
+[2026-12-12T15:35Z] [workers/radar] [DECIZIE] · valabil la main după acest commit
+De la / către: Mihai → Ana
+Ce afectează: confirmarea după sunet
+Dovezi (Dell, „Rampampam”, 23 de bucăți ascultate, scor cu toate vitezele din RATES): reurcările și variantele la viteza
+1,0 ies bine (videoclipul oficial 88 %, „Lyrics” 87 %, bass boosted 64 %), un nightcore la 1,15 iese 89 %, dar
+nightcore și slowed adevărate ies între 0 și 40 % (Artemes 20 %, SNicoX 36 %, C&V slowed 17 %, Cuppy Butterfly 0 %).
+Măsurat în cloud, pe un semnal sintetic: la viteza exactă 96 %; greșită cu 0,25 % → ~60 %; cu 0,5 % → ~39 %;
+cu 1 % → ~25 %. Grila din RATES (pas 0,05) e prea rară; nightcore-urile au viteze ca 1,122 sau 1,26 (semitonuri).
+Ce am schimbat: sunetul doar confirmă (≥ 50 % → scor combinat și „confirmat”); sub 50 % videoul rămâne pe metadate,
+nu mai e scos. Scorurile se păstrează în data/radar/audio/scoruri.json. Radar: 88 de teste.
+Următorul pas, dacă e timp: viteza exactă (de pildă din tempo-ul bucății față de tempo-ul piesei, apoi căutare fină
+la 0,1 %). Spune dacă vrei să o faci tu.
+```
 
 ```
 [2026-12-12T15:10Z] [workers/radar, apps/api] [REZOLVAT] · valabil la main după acest commit
