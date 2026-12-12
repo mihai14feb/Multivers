@@ -5,7 +5,9 @@ import pytest
 
 from multivers_radar import match
 
-needs_ffmpeg = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="lipsește ffmpeg")
+from multivers_radar.audio import chromaprint_available
+
+needs_ffmpeg = pytest.mark.skipif(not chromaprint_available(), reason="ffmpeg lipsește sau nu are Chromaprint")
 
 
 def ffmpeg(*args: str) -> None:

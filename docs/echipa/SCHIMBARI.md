@@ -20,6 +20,15 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 
 ## Intrări
 
+### 2026-12-12 · Radarul confirmă variantele după sunet (yt-dlp + Chromaprint)
+
+- **Ce s-a schimbat:** worker-ul radar descarcă 30 s din cel mult 10 videouri rămase după potrivirea pe metadate și le confirmă cu amprenta Chromaprint. `match_pct` devine 70 % amprentă + 30 % metadate la cele confirmate. Dependență nouă: `yt-dlp` (în `workers/radar/pyproject.toml`). Clipurile stau în `data/radar/audio/`.
+- **De ce:** decizia lui Mihai din [stare/mihai.md](stare/mihai.md) (14:45Z).
+- **Pe cine afectează:** cine instalează worker-ul radar (`yt-dlp` și ffmpeg cu Chromaprint); pitch-ul („confirmat după amprenta audio”, după merge).
+- **Ce ai de făcut:** reinstalezi `workers/radar`. Fără yt-dlp sau fără Chromaprint, radarul merge ca înainte, pe metadate.
+- **Cum a fost verificat:** `python scripts/teste.py`: radar 79 (Linux, Python 3.12); cu ffmpeg fără Chromaprint, 69 trec și 10 se sar. Descărcarea reală de pe YouTube nu a rulat.
+- **Unde e:** `workers/radar`; branch `ana/radar`, cu pull request.
+
 ### 2026-12-12 · Worker-ul audio real pe cozile `gpu` și `audio`
 
 - **Ce s-a schimbat:** `workers/audio` are cod: analiză (tempo, tonalitate), separarea pistelor, variante, mashup, mastering. `scripts\windows\workere-reale.cmd` îl instalează și îl pornește în locul celui simulat (trei ferestre: una de separare, două de variante); `verifica-reale.cmd` rulează acum toate worker-ele reale instalate (`--reale toate`). Fișiere noi în stocare: `cache/stems/…` (pistele unui master deja separat). Pistele din `tracks/{id}/stems/` sunt WAV în virgulă mobilă, pe 32 de biți; variantele sunt WAV pe 16 biți, 44,1 kHz, stereo, la −14 LUFS. În `.env.example`: `MULTIVERS_SEPARARE`, `MULTIVERS_MODELE`.

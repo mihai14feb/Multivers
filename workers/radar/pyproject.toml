@@ -8,6 +8,7 @@ dependencies = [
     "anthropic>=2.0",
     "redis>=5",
     "rq>=1.16",
+    "yt-dlp>=2025.1",
 ]
 
 [project.optional-dependencies]
@@ -26,3 +27,4 @@ packages = ["multivers_radar"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+markers = ["descarcari: testul folosește descărcarea simulată, nu blocarea implicită"]

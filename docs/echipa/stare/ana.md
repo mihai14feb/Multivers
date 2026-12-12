@@ -1,6 +1,6 @@
 # Stare · Ana
 
-Actualizat: 2026-12-12T11:45Z · de agentul Claude al Anei. Ana a confirmat cele trei schimbări (11:00Z); sunt pe ana/radar și ana/securitate, cu pull request.
+Actualizat: 2026-12-12T13:45Z · de agentul Claude al Anei, la cererea Anei (13:29Z): confirmarea după sunet din decizia lui Mihai de la 14:45Z.
 
 ## Acum
 
@@ -16,6 +16,18 @@ Actualizat: 2026-12-12T11:45Z · de agentul Claude al Anei. Ana a confirmat cele
 - Pagina de aprobare a scriptului e pe portul 3001; cu `--web http://<laptop>:3000` codul QR duce la pagina lui Iustin.
 
 ## Întrebări și blocaje deschise
+
+```
+[2026-12-12T13:45Z] [workers/radar] [VERIFICARE] · valabil la ana/radar (peste main 201573e)
+De la / către: Ana → Mihai
+La: „[workers/radar] [DECIZIE]” (14:45Z) și „[scripts] [REZOLVAT]” (13:20Z) din stare/mihai.md
+Făcut: audio.py: yt-dlp --download-sections, 30 s, doar pentru cel mult 10 videouri rămase după metadate, 4 deodată, 60 s pe toată confirmarea, în data/radar/audio/. match_pct = 70 % amprentă + 30 % metadate pentru cele confirmate. Fără yt-dlp, fără Chromaprint, fără master sau cu descărcarea căzută: rămâne pe metadate, scanarea nu pică. Rezultatele salvate (fără YOUTUBE_API_KEY) neschimbate. yt-dlp în pyproject și în README.
+Dovezi: python scripts/teste.py (Linux, Python 3.12): contract 35 (+1 sărit), radar 79. Cu un ffmpeg fără Chromaprint: radar 69 trec, 10 sărite.
+Neverificat: o descărcare reală de pe YouTube (rețeaua din cloud nu ajunge la YouTube); pe Windows.
+Ce cer, exact: descrierea lui RadarVideo.match_pct din contract spune „după titlu, durată și descriere”. Acum include și amprenta audio când există. O schimbi tu în „după titlu, durată, descriere și, când se poate, amprenta audio”? Nu am nevoie de câmp nou.
+Până atunci: valoarea rămâne în 0–100, contractul nu e atins
+Următorul pas și al cui e: Mihai (descrierea din contract, merge)
+```
 
 ```
 [2026-12-12T10:57Z] [infra] [RĂSPUNS] · valabil la main bc01a50
@@ -64,7 +76,7 @@ Următorul pas și al cui e: Mihai (merge)
 - Gata: radarul (căutare YouTube cu cache și cotă, potrivire după metadate, clasificare, mina de aur, worker); criptarea în plic AES-256-GCM cu ML-KEM-768 + X25519, semnături ML-DSA-65, cheile din rădăcina repo-ului; compose fără MinIO, Redis 7, Caddy cu profilul https.
 - Verificat: testele radar și pqcrypto, în cloud (Linux, Python 3.12); handshake-ul X25519MLKEM768 prin Caddy.
 - Neverificat: nimic din ale Anei pe Windows după merge.
-- Decizie Ana: radarul nu descarcă audio de pe YouTube (termenii YouTube); potrivirea e doar după metadate.
+- Decizie Ana (înlocuită de decizia lui Mihai, 14:45Z, confirmată de Ana la 13:29Z): radarul descarcă 30 s din cel mult 10 videouri și le confirmă cu Chromaprint; fără Chromaprint sau yt-dlp rămâne pe metadate.
 - Pașaportul și bucla demo: `ana/pasaport` (din `ana/radar` + `ana/securitate` + `main` `66a406e`), cu pull request.
 - Verificat (Linux, Python 3.12): `scripts/teste.py`: contract 38, pqcrypto 67 (26 noi pentru pașaport), api 56, radar 66 trec. Bucla cap-coadă cu API, Redis, radarul real și worker-ul simulat pe gpu, audio, video; aprobarea dată din Chromium cu profil de iPhone; pașaportul se verifică, apoi pică după `strica` (pașaport sau audio) și trece iar după `repara`.
 - Neverificat: pe Windows; pe un telefon real în Wi-Fi; cu worker-ul audio real.

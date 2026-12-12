@@ -7,6 +7,7 @@ workers/radar/
 ├── multivers_radar/
 │   ├── search.py      căutări YouTube pe titlu + „sped up”, „slowed”, „nightcore” etc.
 │   ├── match.py       amprentă Chromaprint, scor de potrivire, deduplicare
+│   ├── audio.py       ~30 s descărcate cu yt-dlp, confirmate cu amprenta
 │   ├── classify.py    ce tip de variantă e (Claude Haiku)
 │   ├── goldmine.py    vizualizări neoficiale pe piesă → mina de aur
 │   └── worker.py      consumă coada radar
@@ -42,7 +43,18 @@ cd workers/radar && uv run --with pytest --with-editable ../../packages/contract
 - `dedupe(amprente, vizualizări)`: grupează videourile reurcate (potrivire ≥ 85 %) și îl păstrează pe cel cu cele mai multe vizualizări.
 - Scara: 0 % înseamnă cât de asemănătoare sunt două piese fără legătură (`RANDOM_SIMILARITY = 0.65` din biți), 100 % înseamnă identic. Pragurile sunt calibrate pe audio sintetic; le ajustăm pe videouri reale.
 - `fingerprint_key(cheie)`: amprenta unui fișier din stocare (de exemplu masterul), citit doar prin `multivers_contracts.storage` (`make_client`, `bucket_name`, `get_bytes`), de pe disc din `data/obiecte`.
-- Fără biblioteci Python noi. Cere `ffmpeg` instalat (are Chromaprint inclus).
+- Cere `ffmpeg` cu Chromaprint (`ffmpeg -muxers` arată `chromaprint`). ffmpeg „essentials” de pe Windows nu-l are: vine ffmpeg „full” prin stick. Fără el, scanarea rămâne pe metadate, iar testele care cer amprenta se sar.
+
+## audio.py
+
+Decizia lui Mihai (stare/mihai.md, 14:45Z): radarul confirmă variantele după sunet. Mihai știe că descărcarea încalcă termenii YouTube și își asumă riscul pentru concurs.
+- Doar videourile rămase după potrivirea pe titlu, durată și descriere, cel mult 10, în ordinea scorului.
+- Din fiecare, doar 30 s (`yt-dlp --download-sections`), după primele 30 s când videoul e destul de lung, în `data/radar/audio/` (ignorat de git; un clip descărcat se refolosește).
+- 4 descărcări deodată și 60 s pentru toată confirmarea; ce nu e gata până atunci rămâne pe metadate.
+- Viteza estimată din durată alege primele 4 viteze încercate la amprentă.
+- `match_pct = 70 % amprentă + 30 % metadate` pentru videourile confirmate; videourile care ajung sub 30 % se scot.
+- Dacă lipsește yt-dlp sau Chromaprint, masterul nu se poate citi sau descărcarea pică, scanarea se termină normal, pe metadate.
+- Testele nu ating rețeaua: descărcarea e simulată (`tests/conftest.py` o blochează în toate testele, în afară de cele marcate `descarcari`).
 
 ## classify.py
 
@@ -74,11 +86,13 @@ Reurcările: același tip, durată la ±2 s și titlu normalizat aproape identic
 ## worker.py
 
 - `multivers_radar.worker.scan(job_id, payload)` pentru coada `radar`: caută, clasifică, apoi trimite `JobResult(kind="radar", data=[RadarVideo...])`. Progresul (5, 40, 60, 85, 100) merge în Redis prin `report`.
-- Nu descărcăm audio de pe YouTube (ar încălca termenii). `match_pct` e estimat din metadate de `metadata.py`, iar videourile sub 30 % se scot. Reurcările se grupează și rămâne cea cu cele mai multe vizualizări.
+- `match_pct` vine din metadate (`metadata.py`), apoi, pentru cel mult 10 videouri, din amprenta audio (`audio.py`). Videourile sub 30 % se scot. Reurcările se grupează și rămâne cea cu cele mai multe vizualizări.
 - **Rezultatele salvate** (`fixtures/{track_id}.json`, liste de `RadarVideo`): worker-ul le întoarce când `YOUTUBE_API_KEY` lipsește, iar dacă YouTube cade sau cota e terminată, trece pe ele. Pentru demo: lași `YOUTUBE_API_KEY` gol și radarul întoarce videourile salvate pentru „Noapte pe A2” (`trk_noapte`), fără niciun apel YouTube. Dacă piesa e încărcată din nou și are alt id, rezultatele se caută după titlul normalizat (fără diacritice, litere mici) și primesc id-ul piesei noi.
 - **Id-ul** unui `RadarVideo` e `rdr_` + 16 caractere hex din `sha256(track_id:youtube_id)`: același video găsit de două piese dă două rânduri, iar o scanare nouă a aceleiași piese îl regăsește.
 
 ## Biblioteci
+
+- `yt-dlp`: descarcă doar 30 s din videourile de confirmat; e singurul instrument întreținut care mai merge cu YouTube.
 
 - `anthropic`: clasificarea cu Claude Haiku (SDK-ul oficial).
 - `redis`, `rq`: coada `radar` și progresul, ca la celelalte worker-e.
