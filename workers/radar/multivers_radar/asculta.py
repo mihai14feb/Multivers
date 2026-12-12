@@ -103,10 +103,10 @@ def listen(
             label = "nedescărcat" if h is None else f"{h:.1f} % {verdict(h)}, tempo {h.tempo}, înălțime {h.pitch}, după {h.ref}"
             out(f"[{n}/{len(todo)} · {time.monotonic() - started:.0f} s] {v['title'][:60]} · {label}")
             since_scan += h is not None
-            if since_scan >= every:
+            if every and since_scan >= every:
                 scan()
                 since_scan = 0
-    if since_scan:
+    if every and since_scan:
         scan()
     heard = [h for h in results.values() if h is not None]
     out(f"Gata în {time.monotonic() - started:.0f} s: {len(heard)} ascultate, {sum(h >= AUDIO_MIN_PCT for h in heard)} confirmate, "
@@ -121,6 +121,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--fire", type=int, default=WORKERS, help="câte videouri deodată")
     p.add_argument("--la-fiecare", type=int, default=SCAN_EVERY, help="o scanare nouă după atâtea videouri ascultate")
     p.add_argument("--cel-mult", type=int, default=None, help="câte videouri, cel mult")
+    p.add_argument("--fara-scanari", action="store_true", help="doar ascultă și scrie scorurile, fără scanări noi în API")
     args = p.parse_args(argv)
     sys.stdout.reconfigure(errors="replace")
     if not chromaprint_available():
@@ -130,7 +131,7 @@ def main(argv: list[str] | None = None) -> int:
         print("Lipsește yt-dlp.", file=sys.stderr)
         return 1
     try:
-        listen(args.piesa, args.api.rstrip("/"), args.fire, args.la_fiecare, args.cel_mult, out=lambda s: print(s, flush=True))
+        listen(args.piesa, args.api.rstrip("/"), args.fire, 0 if args.fara_scanari else args.la_fiecare, args.cel_mult, out=lambda s: print(s, flush=True))
     except OSError as exc:
         print(f"Nu pot începe: {exc}", file=sys.stderr)
         return 1

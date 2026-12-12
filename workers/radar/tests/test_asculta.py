@@ -90,3 +90,12 @@ def test_scanarea_vede_dovada_ascultatorului(piese, tmp_path, monkeypatch):
     asculta.listen("trk_x", "", fetch=fake_fetch({"sped": piese / "sped.wav"}), folder=tmp_path, refs=refs, out=lambda s: None)
     heard = audio.confirm([Target("sped", 32, 1.25)], "", fetch=lambda *a: pytest.fail("descărcare"), reference=refs, folder=tmp_path)
     assert heard["sped"] >= 85 and abs(heard["sped"].tempo - 1.25) < 0.01
+
+
+def test_fara_scanari_doar_asculta(tmp_path, monkeypatch):
+    api = FakeApi([video("v")])
+    monkeypatch.setattr(asculta, "call", api)
+    monkeypatch.setattr(audio, "score_piece", lambda refs, path, sp: Heard.of(70, {"ref": "master"}))
+    fetch = lambda i, start, folder, t: (folder.mkdir(parents=True, exist_ok=True), (folder / f"{i}.wav").write_bytes(b"x"), folder / f"{i}.wav")[2]
+    out = asculta.listen("trk_x", "", every=0, fetch=fetch, folder=tmp_path, refs=[("master", Reference([1, 2, 3]))], out=lambda s: None)
+    assert out["v"] == 70 and api.scans == 0

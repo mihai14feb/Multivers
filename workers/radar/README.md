@@ -82,6 +82,7 @@ Decizia lui Mihai (stare/mihai.md, 14:45Z): radarul confirmă variantele după s
 ```
 python -m multivers_radar.asculta trk_2d80dc925ac6
 python -m multivers_radar.asculta trk_2d80dc925ac6 --fire 6 --la-fiecare 20 --cel-mult 50
+python -m multivers_radar.asculta trk_2d80dc925ac6 --fara-scanari   # pe API-ul de la demo: doar scorurile, fără job-uri noi
 ```
 
 - Ia piesa și lista din API (`GET /tracks/{id}`, `GET /radar?track_id=…`; adresa din `MULTIVERS_API_URL`, altfel `NEXT_PUBLIC_API_URL`, altfel `http://localhost:8000`) și ascultă toate videourile neascultate, fără limita de 60 s a scanării: întâi ce e deja descărcat, apoi după potrivire și vizualizări.
