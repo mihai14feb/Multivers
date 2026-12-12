@@ -5,25 +5,14 @@ import Link from "next/link";
 import { PageHead } from "@/components/shell/page-head";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
+import { CardHead } from "@/components/ui/card";
 import { Cover } from "@/components/ui/cover";
 import { ProgressBar } from "@/components/ui/readout";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/state";
-import { api } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { useQuery } from "@/lib/hooks";
-import type { Release, TrackListItem } from "@/lib/types";
-
-interface Row {
-  track: TrackListItem["track"];
-  release: Release;
-}
-
-/** Contractul nu are o listă de pachete, deci o compunem din pachetul fiecărei piese care are variante gata. */
-async function loadReleases(): Promise<Row[]> {
-  const tracks = (await api.tracks()).filter((t) => t.variants.some((v) => v.status === "ready"));
-  const rows = await Promise.all(tracks.map(async ({ track }) => ({ track, release: await api.release(track.id) })));
-  return rows.filter((r) => r.release.items.length > 0).sort((a, b) => (a.release.release_date ?? "9999").localeCompare(b.release.release_date ?? "9999"));
-}
+import { loadReleases } from "@/lib/releases";
+import type { Release } from "@/lib/types";
 
 function state({ status, package_key }: Release): { tone: "ok" | "neutral" | "wait"; text: string } {
   if (status === "sent") return { tone: "neutral", text: "Trimis" };
@@ -39,7 +28,7 @@ export function ReleasesScreen() {
       {error && !data ? <ErrorState message={error} onRetry={() => void reload()} /> : !data ? <Skeleton rows={4} /> : data.length === 0 ? (
         <EmptyState icon={Send} title="Niciun pachet în pregătire" action={<ButtonLink href="/piese">Deschide catalogul</ButtonLink>}>Un pachet apare aici când prima variantă a unei piese e gata.</EmptyState>
       ) : (
-        <div className="mv-tablewrap">
+        <section className="bt-card" aria-label="Pachete"><CardHead icon={Send} title="Pachete" aside={<span className="bt-pill">{data.length}</span>} /><div className="mv-tablewrap">
           <table className="mv-table">
             <thead><tr><th scope="col">Piesă</th><th scope="col">Data lansării</th><th scope="col" className="mv-num">Variante</th><th scope="col">Verificări</th><th scope="col">Stare</th><th scope="col"><span className="mv-hidden">Acțiuni</span></th></tr></thead>
             <tbody>
@@ -60,7 +49,7 @@ export function ReleasesScreen() {
               })}
             </tbody>
           </table>
-        </div>
+        </div></section>
       )}
     </>
   );

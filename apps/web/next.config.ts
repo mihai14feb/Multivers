@@ -21,9 +21,6 @@ const config: NextConfig = {
   agentRules: false,
   // În dev, pagina de aprobare se deschide de pe telefon, prin rețeaua locală.
   allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "172.*.*.*"],
-  async redirects() {
-    return [{ source: "/", destination: "/piese", permanent: false }];
-  },
   // Browserul vorbește mereu cu aceeași adresă. Așa merge și telefonul, fără CORS.
   async rewrites() {
     return API_URL ? [{ source: "/api/:path*", destination: `${API_URL}/:path*` }] : [];

@@ -1,19 +1,21 @@
 "use client";
 
-import { Disc, Plus, SearchX } from "lucide-react";
+import { Disc, ListMusic, Plus, SearchX } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { CatalogStats } from "@/components/home-screen";
 import { PageHead } from "@/components/shell/page-head";
-import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { CardHead } from "@/components/ui/card";
 import { Cover } from "@/components/ui/cover";
 import { SearchField } from "@/components/ui/field";
-import { Led, Readout } from "@/components/ui/readout";
+import { Readout } from "@/components/ui/readout";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/state";
 import { ChipGroup } from "@/components/ui/tabs";
 import { api } from "@/lib/api";
-import { fold, formatCompact, formatDay, formatNumber, formatTime, plural } from "@/lib/format";
+import { fold, formatDay, formatNumber, formatTime, plural } from "@/lib/format";
 import { useQuery } from "@/lib/hooks";
+import { overviewOf } from "@/lib/overview";
 import type { TrackListItem } from "@/lib/types";
 import { OFFICIAL_TYPES, STAGE_TEXT, stageOf, trackStage, VARIANT_LABEL, type TrackStage } from "@/lib/variants";
 
@@ -25,10 +27,10 @@ const FILTERS: { value: Filter; label: string; test: (t: TrackListItem) => boole
   { value: "unofficial", label: "Cu variante neoficiale", test: (t) => t.unofficial_count > 0 },
 ];
 
-export function CatalogScreen() {
+export function CatalogScreen({ show }: { show?: string }) {
   const { data, error, reload } = useQuery("tracks", api.tracks, 6000);
   const goldmine = useQuery("goldmine", api.goldmine);
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useState<Filter>(FILTERS.find((f) => f.value === show)?.value ?? "all");
   const [search, setSearch] = useState("");
 
   const needle = fold(search.trim());
@@ -46,54 +48,19 @@ export function CatalogScreen() {
         title="Piese" lead={`${artist ? `Catalogul ${artist}. ` : ""}Fiecare piesă are până la șase variante oficiale și clipurile lor.`}
         actions={<ButtonLink variant="primary" icon={Plus} href="/piese/noua">Încarcă piesă</ButtonLink>}
       />
-      {data && <Kpis tracks={data} lostViews={goldmine.data?.filter((g) => !g.content_id_claimed).reduce((sum, g) => sum + g.unofficial_views, 0)} />}
+      {data && data.length > 0 && <CatalogStats row tracks={data} facts={overviewOf(data, goldmine.data)} goldmine={goldmine.data} />}
       {error && !data ? <ErrorState message={error} onRetry={() => void reload()} /> : !rows ? <Skeleton rows={6} /> : data?.length === 0 ? (
         <EmptyState icon={Disc} title="Catalogul e gol">Încarcă primul master și îți propunem variantele oficiale.</EmptyState>
       ) : (
-        <>
-          <div className="mv-toolbar">
-            <ChipGroup label="Filtrează piesele" options={FILTERS} value={filter} onChange={setFilter} />
-            <span className="mv-spacer" />
-            <SearchField label="Caută după titlu sau ISRC" value={search} onChange={setSearch} />
-          </div>
+        <section className="bt-card" aria-label="Catalog">
+          <CardHead icon={ListMusic} title="Catalog" aside={<SearchField label="Caută după titlu sau ISRC" value={search} onChange={setSearch} />} />
+          <ChipGroup label="Filtrează piesele" options={FILTERS} value={filter} onChange={setFilter} />
           {rows.length === 0 ? (
             <EmptyState icon={SearchX} title="Nicio piesă nu se potrivește" action={<Button onClick={reset}>Arată toate piesele</Button>}>Schimbă filtrul sau textul căutat.</EmptyState>
           ) : <TrackTable rows={rows} />}
-        </>
+        </section>
       )}
     </>
-  );
-}
-
-function Kpis({ tracks, lostViews }: { tracks: TrackListItem[]; lostViews: number | undefined }) {
-  const all = tracks.flatMap((t) => t.variants).filter((v) => v.type !== "original");
-  const approved = all.filter((v) => stageOf(v) === "approved").length;
-  const pending = all.filter((v) => stageOf(v) === "pending").length;
-  const clips = tracks.reduce((sum, t) => sum + t.clips_count, 0);
-  return (
-    <section className="mv-kpis" aria-label="Pe scurt">
-      <div className="mv-kpi">
-        <div className="mv-kpi__top">Catalog</div>
-        <div className="mv-kpi__num">{tracks.length}</div>
-        <div className="mv-kpi__label">piese și {plural(clips, "clip", "clipuri")}</div>
-      </div>
-      <div className="mv-kpi mv-kpi--ok">
-        <div className="mv-kpi__top">Oficiale<Led /></div>
-        <div className="mv-kpi__num">{approved}</div>
-        <div className="mv-kpi__label">{approved === 1 ? "variantă aprobată" : "variante aprobate"} de artist</div>
-      </div>
-      <div className="mv-kpi">
-        <div className="mv-kpi__top">La artist<Led tone={pending ? "amber" : "off"} pulse={pending > 0} /></div>
-        <div className="mv-kpi__num">{pending}</div>
-        <div className="mv-kpi__label">{pending === 1 ? "variantă așteaptă" : "variante așteaptă"} aprobarea</div>
-      </div>
-      <div className="mv-kpi mv-kpi--alert">
-        <div className="mv-kpi__top">Nerevendicat<Led tone="amber" /></div>
-        <div className="mv-kpi__num">{lostViews === undefined ? "…" : formatCompact(lostViews)}</div>
-        <div className="mv-kpi__label">vizualizări pe variante neoficiale</div>
-        <Link className="mv-kpi__link" href="/mina-de-aur">Vezi piesele cu cerere</Link>
-      </div>
-    </section>
   );
 }
 
@@ -141,7 +108,7 @@ function TrackTable({ rows }: { rows: TrackListItem[] }) {
                       : 0}
                   </td>
                   <td className="mv-nowrap">{formatDay(track.updated_at)}</td>
-                  <td><Badge tone={stage.tone}>{stage.text}</Badge></td>
+                  <td><span className={`bt-st bt-st--${stage.tone}`}><i />{stage.text}</span></td>
                   <td className="mv-act">
                     <ButtonLink size="sm" href={href}>{trackStage(row.variants) === "empty" ? "Alege variante" : "Deschide piesa"}</ButtonLink>
                   </td>
