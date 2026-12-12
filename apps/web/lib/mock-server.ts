@@ -480,7 +480,10 @@ export function submitApproval(db: Db, token: string, body: ApprovalSubmit, now:
 export function getRelease(db: Db, trackId: string): Release {
   const stored = db.releases.get(trackId);
   const clips = clipsOf(db, trackId).filter((c) => c.status === "ready");
-  const items = variantsOf(db, trackId).filter((v) => v.type !== "original" && v.status === "ready" && v.isrc).map((v): Release["items"][number] => {
+  const ready = variantsOf(db, trackId).filter((v) => v.type !== "original" && v.status === "ready" && v.isrc);
+  // Artistul a spus nu: varianta nu pleacă la distribuitor.
+  const rejected = ready.filter((v) => v.approval === "rejected").length;
+  const items = ready.filter((v) => v.approval !== "rejected").map((v): Release["items"][number] => {
     const prev = stored?.items.find((i) => i.variant_id === v.id);
     return {
       variant_id: v.id, variant_type: v.type, title_at_distributor: v.title_at_distributor ?? VARIANT_LABEL[v.type], isrc: v.isrc!,
@@ -497,7 +500,7 @@ export function getRelease(db: Db, trackId: string): Release {
     { key: "isrc", label: "ISRC pentru fiecare variantă", done: n > 0, detail: `${n} / ${n}` },
     { key: "canvas", label: "Spotify Canvas din clipuri", done: canvas > 0, detail: `${canvas} ${canvas === 1 ? "clip" : "clipuri"}` },
     { key: "content_id", label: "Content ID pornit", done: contentId > 0, detail: `${contentId} / ${n}` },
-    { key: "approval", label: "Aprobarea artistului", done: n > 0 && approved === n, detail: `${approved} / ${n}` },
+    { key: "approval", label: "Aprobarea artistului", done: n > 0 && approved === n, detail: `${approved} / ${n}${rejected ? ` · ${rejected} ${rejected === 1 ? "respinsă" : "respinse"}, în afara pachetului` : ""}` },
     { key: "manifest", label: "Manifest semnat (ML-DSA)", done: Boolean(signature), detail: signature ? "semnat" : "după aprobare" },
   ];
   return {
@@ -524,9 +527,12 @@ export function exportRelease(db: Db, trackId: string, now: number): Job {
   if (release.items.length === 0 && !getTrack(db, trackId).isrc && variantsOf(db, trackId).some((v) => v.status === "ready")) {
     throw new ApiProblem(409, "missing_isrc", "Piesa nu are ISRC, deci variantele nu pot primi coduri. Adaugă ISRC-ul pe pagina de lansare.");
   }
+  if (release.items.length === 0 && variantsOf(db, trackId).some((v) => v.status === "ready" && v.approval === "rejected")) {
+    throw new ApiProblem(409, "all_rejected", "Artistul a respins toate variantele, deci pachetul ar fi gol. Regenerează variantele și cere din nou aprobarea.");
+  }
   if (release.items.length === 0) throw new ApiProblem(409, "empty_release", "Nu există variante gata pentru lansare. Așteaptă să se termine randarea.");
   const waiting = release.items.filter((i) => i.approval !== "approved").length;
-  if (waiting > 0) throw new ApiProblem(409, "not_approved", `${waiting} variante nu sunt aprobate de artist. Retrimite linkul de aprobare.`);
+  if (waiting > 0) throw new ApiProblem(409, "not_approved", `${waiting} ${waiting === 1 ? "variantă așteaptă" : "variante așteaptă"} răspunsul artistului. Retrimite linkul de aprobare.`);
   const signed: Release = { ...release, manifest_signature: demoSignature(release.id + now) };
   db.releases.set(trackId, signed);
   return enqueue(db, "release_export", trackId, release.id, now, {

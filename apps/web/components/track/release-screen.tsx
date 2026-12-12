@@ -14,7 +14,7 @@ import { plural } from "@/lib/format";
 import { useQuery } from "@/lib/hooks";
 import { normalizeIsrc } from "@/lib/upload";
 import type { Clip, Release } from "@/lib/types";
-import { VARIANT_LABEL } from "@/lib/variants";
+import { stageOf, VARIANT_LABEL } from "@/lib/variants";
 import { useTrack } from "./track-context";
 import { TrackHeader } from "./track-header";
 
@@ -22,7 +22,7 @@ import { TrackHeader } from "./track-header";
 type ReleasePatch = Partial<Pick<Release, "items" | "release_date" | "release_time" | "distributor">>;
 
 export function ReleaseScreen() {
-  const { track, jobs, clips, refresh } = useTrack();
+  const { track, variants, jobs, clips, refresh } = useTrack();
   const running = jobs.filter((j) => j.kind === "release_export" && (j.status === "queued" || j.status === "running"));
   const { data: release, error, reload, set } = useQuery(`release:${track.id}`, () => api.release(track.id), running.length > 0 ? 1500 : 6000);
   const [busy, setBusy] = useState(false);
@@ -60,9 +60,9 @@ export function ReleaseScreen() {
     }
   };
 
-  const waiting = release.items.filter((i) => i.approval === "pending").length;
-  const rejected = release.items.filter((i) => i.approval === "rejected").length;
-  const exportable = release.items.length > 0 && waiting + rejected === 0;
+  // Variantele respinse nu ajung aici: API-ul le lasă în afara pachetului.
+  const waiting = release.items.filter((i) => i.approval !== "approved").length;
+  const exportable = release.items.length > 0 && waiting === 0;
   const packaged = release.package_key !== null && running.length === 0;
 
   return (
@@ -77,6 +77,10 @@ export function ReleaseScreen() {
       />
       {release.items.length === 0 && !track.isrc ? (
         <IsrcForm trackId={track.id} onSaved={async () => void (await Promise.all([refresh(), reload()]))} />
+      ) : release.items.length === 0 && variants.some((v) => stageOf(v) === "rejected") ? (
+        <EmptyState icon={PackageCheck} title="Artistul a respins toate variantele" action={<ButtonLink href={`/piese/${track.id}/variante`}>Deschide variantele</ButtonLink>}>
+          Schimbă reglajele, randează din nou și cere iar aprobarea.
+        </EmptyState>
       ) : release.items.length === 0 ? (
         <EmptyState icon={PackageCheck} title="Nimic de lansat deocamdată" action={<ButtonLink href={`/piese/${track.id}/variante`}>Deschide variantele</ButtonLink>}>
           Pachetul se completează singur cu variantele gata, care au ISRC.
@@ -114,15 +118,12 @@ export function ReleaseScreen() {
               {release.checklist.map((c) => (
                 <li key={c.key}>
                   {c.done ? <span className="mv-ok"><Icon as={Check} /></span> : <span className="mv-todo" />}
-                  <span>{c.label}<span className="mv-hidden">{c.done ? ", gata" : ", de făcut"}</span></span>
-                  <span>{c.detail}</span>
+                  <span>{c.label}<span className="mv-hidden">{c.done ? ", gata" : ", de făcut"}</span>{noteOf(c.detail) && <small>{noteOf(c.detail)}</small>}</span>
+                  <span>{c.detail?.split(" · ")[0]}</span>
                 </li>
               ))}
             </ul>
             <ReleaseDetails release={release} onSave={(patch) => void update(patch)} />
-            {rejected > 0 && (
-              <p className="mv-sub">Artistul a respins {rejected === 1 ? "o variantă" : plural(rejected, "variantă", "variante")}. Schimbă reglajele, randează din nou și cere iar aprobarea.</p>
-            )}
             {waiting > 0 && (
               <p className="mv-sub">Exportul se deschide după ce artistul aprobă {waiting === 1 ? "varianta rămasă" : `încă ${plural(waiting, "variantă", "variante")}`}.</p>
             )}
@@ -163,6 +164,9 @@ function IsrcForm({ trackId, onSaved }: { trackId: string; onSaved: () => Promis
     </form>
   );
 }
+
+/** „2 / 2 · 2 respinse, în afara pachetului”: ce urmează după cifră stă sub etichetă, altfel nu încape. */
+const noteOf = (detail: string | null) => detail?.split(" · ").slice(1).join(" · ");
 
 type Item = Release["items"][number];
 

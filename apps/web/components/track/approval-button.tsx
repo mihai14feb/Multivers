@@ -10,11 +10,11 @@ import { useTrack } from "./track-context";
 
 /** Acțiunea principală pe Variante și Clipuri. Contractul lasă aprobarea doar artistului, prin link semnat. */
 export function ApprovalButton() {
-  const { track, variants, allApproved, requestApproval } = useTrack();
+  const { track, variants, releasable, requestApproval } = useTrack();
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<Approval | null>(null);
   const toast = useToast();
-  if (allApproved) return <ButtonLink variant="primary" icon={Send} href={`/piese/${track.id}/lansare`}>Pregătește lansarea</ButtonLink>;
+  if (releasable) return <ButtonLink variant="primary" icon={Send} href={`/piese/${track.id}/lansare`}>Pregătește lansarea</ButtonLink>;
 
   const ask = async () => {
     setBusy(true);
