@@ -1,14 +1,15 @@
 "use client";
 
 import { ArrowDown, Search } from "lucide-react";
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { SelectField } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
 import { ProgressBar } from "@/components/ui/readout";
 import { ChipGroup } from "@/components/ui/tabs";
-import { formatAgo, formatDate, formatNumber, formatPercent, plural } from "@/lib/format";
-import { filterVideos, PROOF_LABEL, proofOf, speedWords, type RadarFilter, type RadarSort } from "@/lib/radar";
+import { shownPct } from "@/lib/evidence";
+import { formatAgo, formatDay, formatNumber, formatPercent, plural } from "@/lib/format";
+import { filterVideos, PROOF_LABEL, proofOf, soundPct, speedWords, type RadarFilter, type RadarSort } from "@/lib/radar";
 import type { RadarStatus, RadarVideo, VariantType } from "@/lib/types";
 import { VARIANT_LABEL } from "@/lib/variants";
 
@@ -41,7 +42,7 @@ export function VideoFilters({ videos, filter, onChange }: FiltersProps) {
           <input type="search" className="mv-input" placeholder="Caută titlu sau canal" aria-label="Caută după titlu sau canal" autoComplete="off" value={filter.text} onChange={(e) => onChange({ text: e.target.value })} />
         </label>
         <SelectField label="Tipul variantei" hideLabel value={filter.type} onChange={(e) => onChange({ type: e.target.value as RadarFilter["type"] })}>
-          <option value="all">Toate variantele</option>
+          <option value="all">Toate tipurile</option>
           {types.map((t) => <option key={t} value={t}>{typeName(t)}</option>)}
         </SelectField>
         <SelectField label="Starea" hideLabel value={filter.state} onChange={(e) => onChange({ state: e.target.value as RadarFilter["state"] })}>
@@ -50,8 +51,8 @@ export function VideoFilters({ videos, filter, onChange }: FiltersProps) {
           <option value="all">Orice stare</option>
         </SelectField>
         <SelectField label="Ordinea" hideLabel value={filter.sort} onChange={(e) => onChange({ sort: e.target.value as RadarSort })}>
-          <option value="views">După vizualizări</option>
-          <option value="match">După potrivire</option>
+          <option value="views">Vizualizări</option>
+          <option value="match">Potrivire</option>
           <option value="date">Cele mai noi</option>
         </SelectField>
       </div>
@@ -61,6 +62,8 @@ export function VideoFilters({ videos, filter, onChange }: FiltersProps) {
 
 interface ListProps {
   rows: RadarVideo[];
+  /** Filtrul, ca text: când se schimbă, lista începe iar cu primele rânduri. */
+  view: string;
   selected: string | undefined;
   showStatus: boolean;
   sort: RadarSort;
@@ -68,17 +71,19 @@ interface ListProps {
   onSelect: (id: string) => void;
 }
 
-/** Tabelul cu videouri. Primește `key` după filtru, ca la fiecare schimbare să înceapă de sus. */
-export function VideoList({ rows, selected, showStatus, sort, onSort, onSelect }: ListProps) {
-  const [limit, setLimit] = useState(PAGE);
+/** Tabelul cu videouri. Rândurile vin pe rând, pe măsură ce derulezi. */
+export function VideoList({ rows, view, selected, showStatus, sort, onSort, onSelect }: ListProps) {
+  const [seen, setSeen] = useState({ view, limit: PAGE });
+  const limit = seen.view === view ? seen.limit : PAGE;
+  const grow = useCallback(() => setSeen((s) => ({ view, limit: (s.view === view ? s.limit : PAGE) + PAGE })), [view]);
   const more = rows.length - limit;
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (more <= 0 || !end.current) return;
-    const seen = new IntersectionObserver(([entry]) => entry?.isIntersecting && setLimit((n) => n + PAGE));
-    seen.observe(end.current);
-    return () => seen.disconnect();
-  }, [more]);
+    const eye = new IntersectionObserver(([entry]) => entry?.isIntersecting && grow());
+    eye.observe(end.current);
+    return () => eye.disconnect();
+  }, [more, grow]);
 
   const sortable = (value: RadarSort, label: string, className?: string) => (
     <th scope="col" className={className} aria-sort={sort === value ? "descending" : undefined}>
@@ -93,7 +98,7 @@ export function VideoList({ rows, selected, showStatus, sort, onSort, onSelect }
       </table>
       <div ref={end} className="rd-more">
         <span role="status">{more > 0 ? `Primele ${limit} din ${formatNumber(rows.length)}` : plural(rows.length, "video", "videouri")}</span>
-        {more > 0 && <Button size="sm" onClick={() => setLimit((n) => n + PAGE)}>Arată următoarele {Math.min(PAGE, more)}</Button>}
+        {more > 0 && <Button size="sm" onClick={grow}>Arată următoarele {Math.min(PAGE, more)}</Button>}
       </div>
     </>
   );
@@ -101,13 +106,14 @@ export function VideoList({ rows, selected, showStatus, sort, onSort, onSelect }
 
 /** Lista are sute de rânduri și se reîmprospătează des: un rând neschimbat nu se mai desenează. */
 const Row = memo(function Row({ video: v, selected, showStatus, onSelect }: { video: RadarVideo; selected: boolean; showStatus: boolean; onSelect: (id: string) => void }) {
-  const when = v.published_at ? formatDate(v.published_at) : `găsit ${formatAgo(v.found_at)}`;
+  const when = v.published_at ? formatDay(v.published_at) : `găsit ${formatAgo(v.found_at)}`;
+  const pct = soundPct(v);
   return (
     <tr className={`is-clickable${selected ? " is-selected" : ""}`} onClick={() => onSelect(v.id)}>
       <td className="rd-title"><button type="button" className="mv-cell-title mv-cellbtn" aria-pressed={selected}><b title={v.title}>{v.title}</b><span>{v.channel} · {when}</span></button></td>
       <td className="rd-proofcell"><ProofMark video={v} />{showStatus && <small className="rd-status">{STATUS[v.status]}</small>}</td>
       <td className="rd-type mv-nowrap">{typeName(v.variant_type)}</td>
-      <td className="rd-match"><span className="mv-score"><ProgressBar value={v.match_pct} label="Potrivire" /><span className="mv-mono">{formatPercent(v.match_pct)}</span></span></td>
+      <td className="rd-match">{pct === null ? <span className="rd-nomatch" title="Se măsoară când radarul ascultă videoul">–</span> : <span className="mv-score"><ProgressBar value={pct} label="Potrivire" /><span className="mv-mono">{formatPercent(shownPct(pct))}</span></span>}</td>
       <td className="rd-views mv-num">{formatNumber(v.views)}</td>
     </tr>
   );

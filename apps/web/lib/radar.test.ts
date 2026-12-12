@@ -60,7 +60,7 @@ describe("filterVideos", () => {
     video("c", { views: 2, match_pct: 80, audio_pct: 20, status: "claimed", channel: "Zen - Kun" }),
   ];
   it("sortează după vizualizări, potrivire și data urcării", () => {
-    expect((["views", "match", "date"] as const).map((sort) => ids(filterVideos(list, { ...all, sort })))).toEqual(["bca", "acb", "cba"]);
+    expect((["views", "match", "date"] as const).map((sort) => ids(filterVideos(list, { ...all, sort })))).toEqual(["bca", "bca", "cba"]);
     expect(ids(list)).toBe("abc"); // lista primită rămâne cum era
   });
   it("filtrează după stare, tip, dovadă și text fără diacritice", () => {

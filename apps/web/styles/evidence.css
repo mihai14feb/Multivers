@@ -28,7 +28,7 @@
 .ev-verdict--weak, .ev-match:not(.is-passed) { --tone: color-mix(in srgb, var(--proof) 72%, var(--surface)); }
 .ev-verdict--different .ev-match { --tone: var(--ink-muted); }
 .ev-match > p { display: flex; align-items: baseline; gap: 8px; color: var(--ink-muted); font: 400 13px/18px var(--font-sans); }
-.ev-match b { color: var(--ink); font: 600 32px/38px var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.ev-match b { flex: none; color: var(--ink); font: 600 32px/38px var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .ev-match.is-passed b { color: var(--proof); }
 .ev-meter { position: relative; height: 8px; margin-top: 8px; border-radius: 4px; background: var(--line-strong); }
 .ev-meter > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--tone); transform-origin: 0 50%; animation: bt-fill 0.7s var(--ease-out) backwards; }
@@ -47,8 +47,8 @@
 .ev-sound.is-on .ev-play { background: var(--tone); box-shadow: none; color: var(--bg); }
 .ev-play .mv-i { width: 16px; height: 16px; }
 .ev-sound__body { display: grid; align-content: center; gap: 4px; min-width: 0; }
-.ev-sound__name { display: flex; justify-content: space-between; gap: 12px; color: var(--ink-muted); font: 400 12px/18px var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ev-sound__name b { overflow: hidden; text-overflow: ellipsis; color: var(--ink); font: 500 13px/18px var(--font-sans); }
+.ev-sound__name { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; color: var(--ink-muted); font: 400 12px/18px var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ev-sound__name b { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; color: var(--ink); font: 500 13px/18px var(--font-sans); }
 .ev-sound__name em { color: var(--ink); font-style: normal; }
 
 .ev-line { --at: 0; position: relative; height: 32px; border-radius: 6px; cursor: pointer; touch-action: pan-y; }

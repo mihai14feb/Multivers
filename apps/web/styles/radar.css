@@ -46,7 +46,7 @@
 /* ---------- dovada și acțiunile, mereu la vedere ---------- */
 .rd-side { position: sticky; top: 12px; display: grid; min-width: 0; scroll-margin-top: 130px; }
 /* Cu tot cu playerele, panoul poate fi mai înalt decât ecranul: derulează în el, iar acțiunea principală rămâne la vedere. */
-.rd-side > .bt-card { max-height: calc(100dvh - 112px); overflow-y: auto; overscroll-behavior: auto; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.rd-side > .bt-card { max-height: calc(100dvh - 206px); overflow-y: auto; overscroll-behavior: auto; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 .rd-side > .bt-card > *, .rd-actions > * { flex: none; }
 .rd-actions { display: contents; }
 .is-studio .rd-actions > .mv-btn { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 0 0 10px var(--surface); }
@@ -54,6 +54,9 @@
 .rd-actions > .mv-sub { margin-top: calc(-1 * var(--space-2)); }
 .rd-claim { display: flex; align-items: center; gap: 12px; color: var(--ink-muted); font: 400 12px/16px var(--font-mono); font-variant-numeric: tabular-nums; }
 .rd-claim .mv-bar { flex: 1; }
+.rd-side > .bt-card:focus { outline: none; }
+.rd-nomatch { color: var(--ink-faint); }
+@media (max-width: 460px) { .mv-dialog .rd-claim__actions { grid-template-columns: minmax(0, 1fr); } }
 
 @container ecran (max-width: 1180px) and (min-width: 621px) {
   /* Potrivirea rămâne în panoul din dreapta și la „Ordinea”; aici locul e pentru titlu. */

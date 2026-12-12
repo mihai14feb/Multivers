@@ -143,10 +143,14 @@ export interface RadarFilter {
   sort: RadarSort;
 }
 
+/** Cât seamănă sunetul cu înregistrarea oficială. Gol cât timp videoul nu e ascultat: potrivirea după titlu nu e o dovadă. */
+export const soundPct = (v: RadarVideo): number | null => v.audio_pct ?? null;
+/** Confirmatele de al doilea ascultător pot să nu aibă procent; stau deasupra celor neconfirmate. */
+const matchRank = (v: RadarVideo) => Math.max(v.audio_pct ?? -1, isConfirmed(v) ? AUDIO_CONFIRMED_PCT : -1);
 const dateOf = (v: RadarVideo) => Date.parse(v.published_at ?? v.found_at);
 const ORDER: Record<RadarSort, (a: RadarVideo, b: RadarVideo) => number> = {
   views: (a, b) => b.views - a.views,
-  match: (a, b) => b.match_pct - a.match_pct || b.views - a.views,
+  match: (a, b) => matchRank(b) - matchRank(a) || b.match_pct - a.match_pct,
   date: (a, b) => dateOf(b) - dateOf(a),
 };
 

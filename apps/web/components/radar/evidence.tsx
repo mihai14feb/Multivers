@@ -71,9 +71,9 @@ function Meter({ pct }: { pct: number }) {
   const shown = shownPct(pct);
   return (
     <div className={pct >= AUDIO_CONFIRMED_PCT ? "ev-match is-passed" : "ev-match"}>
-      <p><b>{formatPercent(shown)}</b> asemănare cu originalul</p>
+      <p><b>{formatPercent(shown)}</b> asemănare cu înregistrarea oficială</p>
       <div
-        className="ev-meter" role="meter" aria-label="Asemănarea sunetului cu originalul" aria-valuemin={0} aria-valuemax={100} aria-valuenow={shown}
+        className="ev-meter" role="meter" aria-label="Asemănarea sunetului cu înregistrarea oficială" aria-valuemin={0} aria-valuemax={100} aria-valuenow={shown}
         aria-valuetext={`${formatPercent(shown)}, pragul de confirmare e ${formatPercent(AUDIO_CONFIRMED_PCT)}`}
       >
         <span style={{ width: `${pct}%` }} />

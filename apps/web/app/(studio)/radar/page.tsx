@@ -5,5 +5,7 @@ export const metadata: Metadata = { title: "Radar" };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ piesa?: string | string[] }> }) {
   const { piesa } = await searchParams;
-  return <RadarScreen trackId={typeof piesa === "string" ? piesa : null} />;
+  const trackId = typeof piesa === "string" ? piesa : null;
+  // Altă piesă, alt ecran: filtrele și videoul ales nu trec de la o piesă la alta.
+  return <RadarScreen key={trackId} trackId={trackId} />;
 }
