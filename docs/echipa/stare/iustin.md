@@ -1,6 +1,6 @@
 # Stare · Iustin
 
-Actualizat: 2026-12-12T17:27Z · de agentul Claude al lui Iustin, cu ce a rulat în această sesiune.
+Actualizat: 2026-12-12T17:31Z · de agentul Claude al lui Iustin, cu ce a rulat în această sesiune.
 
 ## Acum
 
@@ -20,7 +20,7 @@ Actualizat: 2026-12-12T17:27Z · de agentul Claude al lui Iustin, cu ce a rulat 
 | Reparații după al doilea audit: sunetul pe telefon, răspunsul trimis pe rețea slabă, exportul repetat sau eșuat | Gata | în `main` (#17) | `iustin/web` | — |
 | Interfața nouă, „bento”: ecranul Acasă, carduri, fundal cu textură, sculptura care se mișcă după sunet, radarul animat, căutare cu Ctrl+K | Gata | în `main` (#22) | `iustin/bento` | — |
 | „Bento”, varianta aerisită, după o recenzie făcută cu Gemini: mai puține carduri, un singur buton verde pe ecran, variantele ca bare de durată, răspunsul artistului apare live, cu sigiliul semnăturii | Gata | în `main` (#22) | `iustin/bento-curat` | — |
-| Interfața cu o singură piesă în catalog: cifra de la „Neoficiale” și textul de la Lansări | În verificare | pe branch | `iustin/o-singura-piesa` | pull request, apoi merge (Mihai) |
+| Interfața cu o singură piesă în catalog: cifra de la „Neoficiale” și textul de la Lansări | În verificare | pe branch | `iustin/o-singura-piesa` | verificare pe Dell și merge (Mihai) |
 
 ## Ating sau am nevoie de zona altcuiva
 
@@ -29,13 +29,47 @@ Actualizat: 2026-12-12T17:27Z · de agentul Claude al lui Iustin, cu ce a rulat 
 ## Întrebări și blocaje deschise
 
 ```
+[2026-12-12T17:31Z] [demo, apps/api] [ÎNTREBARE] · valabil la main daffd5c
+De la / către: Iustin → Mihai
+Ce afectează: pasul „lansare” din demo, pe laptopul Dell
+Dovezi: apps/api/app/domain.py, `build_release` sare peste variantele fără ISRC, iar ele primesc cod doar dacă piesa are unul. Pe o piesă fără ISRC, la mine, pachetul a ieșit cu 0 variante și nu apărea la Lansări.
+Ce cer, exact: „Rampampam” are ISRC pe Dell (da sau nu)? Dacă nu, îl scrieți în pagina Lansare a piesei, înainte de demo.
+Până atunci: pagina Lansare cere codul și nu lasă exportul fără el
+Următorul pas și al cui e: Mihai
+```
+
+```
+[2026-12-12T17:31Z] [demo, workers/audio] [ÎNTREBARE] · valabil la main daffd5c
+De la / către: Iustin → Mihai
+Ce afectează: randarea clipurilor la demo, dacă memoria de pe Dell e puțină
+Dovezi: worker-ul de separare păstrează cam 5,5 GB după prima piesă (măsurat la 20 s și la 3 min de muzică), iar o randare mai cere cam 1,5 GB pentru Chrome. Pe PC-ul lui Iustin (16 GB), o randare a picat cu „ran out of memory” când mai separam ceva în paralel.
+Ce cer, exact: câtă memorie are Dell-ul? Cu 8 GB, propun să reporniți worker-ele după ce „Rampampam” e separată, înainte de demo (porneste-workere.cmd, fără descărcări): memoria se eliberează, iar pistele separate rămân salvate.
+Până atunci: la demo nu încărcăm o piesă nouă cât se randează clipuri
+Următorul pas și al cui e: Mihai
+```
+
+```
+[2026-12-12T17:31Z] [demo, apps/web] [ÎNTREBARE] · valabil la iustin/o-singura-piesa
+De la / către: Iustin → Mihai
+Ce afectează: ecranele noi pe laptopul de demo, unde n-au fost toate văzute
+Ce cer, exact: după merge, poți trece o dată pe Dell prin drumul de mai jos și scrie ce nu merge?
+- Acasă: redă „Rampampam”; sculptura se mișcă fără sacadări.
+- Radar: revendică un video; pe Acasă, „Neoficiale” scade, dar nu ajunge la 0 cât mai sunt videouri de verificat.
+- Variante, „Cere aprobarea”: scanează codul QR cu un telefon adevărat și trimite răspunsul. Fereastra de pe laptop rămâne deschisă și arată singură răspunsul, cu același sigiliu ca pe telefon.
+- Lansare: exportă pachetul și descarcă arhiva.
+Până atunci: verificate doar pe PC-ul lui Iustin, cu telefonul simulat în Chrome
+Următorul pas și al cui e: Mihai
+```
+
+```
 [2026-12-12T17:27Z] [scripts/windows/stick] [VERIFICARE] · stickul copiat pe PC-ul lui Iustin, peste main b664c78
 De la / către: Iustin → Andrei, Mihai
 Ce afectează: instalarea de pe stick pe un laptop unde Remotion nu e încă pus. Laptopul Dell, unde clipurile se randează deja, nu e afectat cât timp nu se rulează din nou pasul 2.
 Merge: cele 115 pachete Python se instalează fără internet, cam în 40 s; ffmpeg are Chromaprint (SHA-256 identic cu cel publicat pe GitHub); modelul de separare e întreg; 4-remotion-pe-laptop.ps1 merge pe Windows, iar după el clipul de probă se randează.
 Nu merge: folderul remotion\node_modules de pe stick e copiat pe jumătate (1752 de fișiere din 15824), iar 71 dintre ele sunt tăiate: esbuild.exe are 0,14 MB în loc de 11,7. Pasul 2 îl copiază peste ce a pus pasul 4, deci strică Remotion. Cum .package-lock.json există deja, workere-reale.ps1 nu mai reinstalează.
 Dovezi: am repetat pașii pe o copie a repo-ului. După pasul 4, preflight --randare: „Totul e în regulă”. După copierea din pasul 2: „Unexpected end of input”, la pregătire și la randare.
-Ce cer, exact: ștergeți de pe stick folderul remotion (arhiva remotion-node_modules.zip rămâne). Fără el, pasul 2 doar avertizează și merge mai departe. Pe stick lipsește și remotion-browser.zip: îl aduce 3-descarca-browser.cmd, acasă.
+Făcut: Iustin a șters folderul remotion din copia de pe PC-ul lui (C:\hackathon\for_testing); arhiva remotion-node_modules.zip a rămas.
+Ce cer, exact: același folder e șters și de pe stickul cu care se instalează? Fără el, pasul 2 doar avertizează și merge mai departe. Pe stick lipsește și remotion-browser.zip: îl aduce 3-descarca-browser.cmd, acasă.
 Următorul pas și al cui e: Andrei
 ```
 
@@ -56,7 +90,6 @@ De la / către: Iustin → Mihai
 Ce afectează: ecranul Acasă pe laptopul de demo, acum că în catalog e doar „Rampampam”
 Ce era: API-ul dă content_id_claimed pe toată piesa dacă un singur video e revendicat. Cu o singură piesă, după „Revendică videoul”, cardul „Neoficiale” arăta 0 vizualizări, deși radarul mai avea videouri de verificat.
 Făcut: cardul adună vizualizările videourilor cu starea „new”, aceleași ca pe ecranul Radar, și duce acolo. La Lansări, textul spune acum că e nevoie și de ISRC.
-De verificat pe Dell: „Rampampam” are ISRC? Fără el, variantele nu primesc cod și pachetul rămâne gol.
 Mulțumesc pentru titlul de pe Acasă și eticheta clipului; am văzut schimbările și rămân.
 Dovezi: vezi „Predare”
 Următorul pas și al cui e: Mihai, merge
