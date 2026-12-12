@@ -1,0 +1,35 @@
+{
+  "kind": "youtube#searchListResponse",
+  "etag": "demo",
+  "regionCode": "RO",
+  "pageInfo": {"totalResults": 3, "resultsPerPage": 25},
+  "items": [
+    {
+      "kind": "youtube#searchResult",
+      "id": {"kind": "youtube#video", "videoId": "aaaaaaaaaa1"},
+      "snippet": {
+        "publishedAt": "2026-11-02T18:00:00Z",
+        "channelId": "UCfastvibes",
+        "title": "Noapte pe A2 (sped up) &amp; reverb – tiktok version",
+        "description": "nu dețin drepturile",
+        "channelTitle": "fastvibes.ro"
+      }
+    },
+    {
+      "kind": "youtube#searchResult",
+      "id": {"kind": "youtube#video", "videoId": "aaaaaaaaaa2"},
+      "snippet": {
+        "publishedAt": "2026-10-20T09:30:00Z",
+        "channelId": "UCnightcore",
+        "title": "Noapte pe A2 &#39;nightcore&#39;",
+        "description": "",
+        "channelTitle": "Nightcore RO"
+      }
+    },
+    {
+      "kind": "youtube#searchResult",
+      "id": {"kind": "youtube#channel", "channelId": "UCfastvibes"},
+      "snippet": {"channelId": "UCfastvibes", "title": "fastvibes.ro", "channelTitle": "fastvibes.ro"}
+    }
+  ]
+}
