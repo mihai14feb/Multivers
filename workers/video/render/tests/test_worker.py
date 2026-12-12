@@ -165,13 +165,57 @@ def test_exportul_cu_date_gresite_raporteaza_eroarea(redis, store):
     assert state(redis)["status"] == "failed"
 
 
-def test_stilurile_fara_sablon_folosesc_hook_mare():
-    assert remotion.composition_for("hook_mare") == "HookMare"
-    assert remotion.composition_for("reactie") == "HookMare"
+def test_fiecare_stil_din_contract_are_sablon():
+    from multivers_contracts.enums import TemplateStyle
+
+    assert {remotion.composition_for(s) for s in TemplateStyle} == {"HookMare", "VersuriPeEcran", "InainteDupa", "Reactie"}
 
 
-@pytest.mark.skipif(os.environ.get("MULTIVERS_E2E") != "1", reason="randare reală, ~2 minute: MULTIVERS_E2E=1")
-def test_cap_coada_cu_remotion(redis, media, payload, tmp_path):
+def test_versuri_pe_ecran_primeste_beat_urile(redis, media, payload, fake_render):
+    payload["clip"]["template_style"] = "versuri_pe_ecran"
+    worker.render_clip(JOB, payload)
+    beats = fake_render["props"]["beats"]
+    assert fake_render["composition"] == "VersuriPeEcran"
+    assert len(beats) >= 10 and beats == sorted(beats) and beats[-1] <= 15
+
+
+def test_inainte_dupa_pune_originalul_apoi_varianta(redis, media, store, payload, fake_render, tmp_path):
+    master = tmp_path / "master.wav"
+    ffmpeg("-f", "lavfi", "-i", "sine=f=330:d=40", str(master))
+    put_bytes(store, "multivers", payload["track"]["master_key"], master.read_bytes(), "audio/wav")
+    payload["clip"]["template_style"] = "inainte_dupa"
+    worker.render_clip(JOB, payload)
+
+    props = fake_render["props"]
+    assert fake_render["composition"] == "InainteDupa"
+    assert props["splitSec"] == 5.0 and props["beforeLabel"] == "original" and props["afterLabel"] == "slowed + reverb"
+    assert abs(fake_render["audio.wav"] - 10) < 0.1  # varianta: restul clipului
+    assert "before.wav" in fake_render["files"]
+    assert props["durationSec"] == 15
+
+
+def test_inainte_dupa_fara_master_ramane_cu_varianta(redis, media, payload, fake_render):
+    payload["clip"]["template_style"] = "inainte_dupa"
+    worker.render_clip(JOB, payload)
+    assert "beforeAudioUrl" not in fake_render["props"]
+    assert abs(fake_render["audio.wav"] - 15) < 0.1
+
+
+def test_pozitia_in_original_tine_cont_de_tempo(payload):
+    from multivers_contracts import Variant
+
+    slowed = Variant.model_validate(payload["variant"])
+    assert worker.original_position(slowed, 10.0) == pytest.approx(10 * (1 + slowed.params.tempo_pct / 100))
+    assert worker.before_split(15) == 5.0 and worker.before_split(8) == 2.8
+
+
+@pytest.mark.skipif(os.environ.get("MULTIVERS_E2E") != "1", reason="randare reală, ~2 minute pe stil: MULTIVERS_E2E=1")
+@pytest.mark.parametrize("style", ["hook_mare", "versuri_pe_ecran", "inainte_dupa", "reactie"])
+def test_cap_coada_cu_remotion(redis, media, store, payload, tmp_path, style):
+    payload["clip"]["template_style"] = style
+    master = tmp_path / "master.wav"
+    ffmpeg("-f", "lavfi", "-i", "sine=f=330:d=40", str(master))
+    put_bytes(store, "multivers", payload["track"]["master_key"], master.read_bytes(), "audio/wav")
     steps = []
     pubsub = redis.pubsub()
     pubsub.subscribe(f"jobs:{JOB}")
@@ -193,6 +237,6 @@ def test_cap_coada_cu_remotion(redis, media, payload, tmp_path):
     if keep:
         os.makedirs(keep, exist_ok=True)
         for name in ("clip.mp4", "thumb.jpg"):
-            (tmp_path / name).replace(os.path.join(keep, name))
-        with open(os.path.join(keep, "progres.txt"), "w", encoding="utf-8") as f:
+            (tmp_path / name).replace(os.path.join(keep, f"{style}-{name}"))
+        with open(os.path.join(keep, f"{style}-progres.txt"), "w", encoding="utf-8") as f:
             f.write("\n".join(steps))

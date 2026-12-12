@@ -50,6 +50,15 @@ def pick_start(
     return round(best_t, 3)
 
 
+def beat_times(path: str | Path) -> list[float]:
+    """Beat-urile unui fișier audio, în secunde de la începutul lui."""
+    import librosa
+
+    y, sr = librosa.load(str(path), sr=22050, mono=True)
+    _, beats = librosa.beat.beat_track(y=y, sr=sr, hop_length=512)
+    return [round(float(t), 3) for t in np.atleast_1d(librosa.frames_to_time(beats, sr=sr, hop_length=512))]
+
+
 def best_start(path: str | Path, window_sec: float = 15.0) -> float:
     """Citește audio-ul și întoarce de unde încep cele mai bune `window_sec` secunde."""
     import librosa

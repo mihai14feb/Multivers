@@ -11,8 +11,13 @@ from pathlib import Path
 from multivers_contracts.enums import TemplateStyle
 from multivers_contracts.storage import repo_root
 
-# Șabloanele gata. Stilurile fără șablon folosesc deocamdată „Hook mare”.
-COMPOSITIONS: dict[TemplateStyle, str] = {TemplateStyle.hook_mare: "HookMare"}
+# Compoziția Remotion a fiecărui stil din contract.
+COMPOSITIONS: dict[TemplateStyle, str] = {
+    TemplateStyle.hook_mare: "HookMare",
+    TemplateStyle.versuri_pe_ecran: "VersuriPeEcran",
+    TemplateStyle.inainte_dupa: "InainteDupa",
+    TemplateStyle.reactie: "Reactie",
+}
 DEFAULT_COMPOSITION = "HookMare"
 
 class ToolMissing(RuntimeError):

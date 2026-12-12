@@ -46,7 +46,7 @@ Fiecare rând spune `OK`, `ATENȚIE` sau `LIPSEȘTE`, cu ce ai de făcut. Prinde
 | Progres | Pas | Ce se întâmplă |
 | --- | --- | --- |
 | 3 % | Pregătesc materialul | citește varianta cu `get_bytes(store, bucket, variant.audio_key)` |
-| 8 % | Aleg cele mai bune secunde | `multivers_clips.best_start`, apoi taie audio-ul pe secvență |
+| 8 % | Aleg cele mai bune secunde | `multivers_clips.best_start`, apoi taie audio-ul pe secvență (și originalul, pentru „Înainte / după”) |
 | 14 % | Tai clipul la 9:16 | clipul artistului, dacă există în stocare |
 | 20–90 % | Randez clipul · N % | Remotion, șablonul după `clip.template_style` |
 | 93 % | Salvez clipul și miniatura | `put_bytes` la `clip.video_key` și `clip.thumb_key` |
@@ -58,7 +58,9 @@ Fiecare rând spune `OK`, `ATENȚIE` sau `LIPSEȘTE`, cu ce ai de făcut. Prinde
 - **Varianta mai scurtă decât clipul:** clipul se oprește odată cu ea. Sub 3 secunde, jobul e refuzat cu un mesaj clar.
 - **Programe lipsă:** fără Node sau ffmpeg, eroarea spune ce să instalezi.
 - **Randare blocată:** e oprită după `MULTIVERS_RENDER_TIMEOUT` secunde (implicit 600).
-- **Șabloanele:** deocamdată doar „Hook mare”; celelalte stiluri îl folosesc pe el până sunt gata.
+- **Șabloanele:** câte unul pentru fiecare `template_style`: Hook mare, Versuri pe ecran, Înainte / după, Reacție.
+- **Versuri pe ecran:** worker-ul trimite beat-urile secvenței (`beats`), iar cuvintele hook-ului apar pe ele. Contractul nu are versurile piesei.
+- **Înainte / după:** primele secunde (35 % din clip, cel mult 5) sunt din masterul original (`track.master_key`), din același loc al piesei, apoi pornește varianta. `start_sec` e începutul părții de variantă. Dacă masterul lipsește din stocare, clipul iese doar cu varianta.
 - **Rezultatul:** schimbă doar `status`, `start_sec`, `video_key` și `thumb_key`. API-ul ia doar aceste câmpuri; hook-urile, caption-ul și șablonul rămân cum le-a editat omul.
 - **Miniatura:** cadrul de la 1 s, cu hook-ul așezat.
 - **Erorile:** `status: failed`, cu mesaj în română pentru interfață.
@@ -89,13 +91,13 @@ clipuri/          clipurile care au fișier în stocare
 
 Măsurat pe 2 nuclee, un clip de 15 secunde (450 de cadre): cam 35 s fără filmare și 80–95 s cu filmare. Mai mult de jumătate din timp e aducerea cadrelor din filmare în browser. Randarea folosește toate nucleele, deci pe un laptop cu mai multe nuclee e mai rapidă; pe laptopul de demo nu a fost măsurată. `preflight --randare` arată timpul real de acolo.
 
-Ce am încercat și nu a ajutat: filmare cu fiecare cadru independent, filmare MJPEG, mai multe fire decât nuclee.
+Ce am încercat și nu a ajutat: filmare cu fiecare cadru independent și filmare MJPEG. Remotion nu acceptă mai multe fire decât nuclee.
 
 ## Teste
 
 ```bash
 pytest workers/video/render                      # rapide, fără Remotion
-MULTIVERS_E2E=1 pytest workers/video/render -k cap_coada    # randare reală, ~2 minute
+MULTIVERS_E2E=1 pytest workers/video/render -k cap_coada    # randare reală a celor 4 stiluri, ~2 minute fiecare
 ```
 
 ## Biblioteci

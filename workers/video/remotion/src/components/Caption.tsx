@@ -2,6 +2,7 @@ import React from 'react';
 import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { visualizeAudio, type MediaUtilsAudioData } from '@remotion/media-utils';
 import { splitCaption } from '../lib/split-caption';
+import { Tag } from './Tag';
 import { CAPTION_ZONE, HEIGHT } from '../safe-zones';
 import { theme } from '../theme';
 
@@ -45,10 +46,12 @@ type Props = {
   audio: MediaUtilsAudioData | null;
   /** Cadrul de la care intră: imediat după pop-ul hook-ului. */
   startFrame: number;
+  /** Etichetă mică deasupra casetei (de exemplu numele variantei). */
+  tag?: string;
 };
 
 /** Caption-ul (clip.caption_cta), jos în stânga, pe tot clipul, cu barele care urmăresc muzica. */
-export const Caption: React.FC<Props> = ({ text, audio, startFrame }) => {
+export const Caption: React.FC<Props> = ({ text, audio, startFrame, tag }) => {
   const frame = useCurrentFrame();
   const local = frame - startFrame;
   if (!text || local < 0) return null;
@@ -67,6 +70,17 @@ export const Caption: React.FC<Props> = ({ text, audio, startFrame }) => {
           bottom: HEIGHT - (CAPTION_ZONE.y + CAPTION_ZONE.height),
           maxWidth: CAPTION_ZONE.width,
           display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'flex-start',
+          gap: 16,
+          opacity: t,
+          transform: `translateY(${(1 - t) * 28}px)`,
+        }}
+      >
+        {tag ? <Tag text={tag} /> : null}
+      <div
+        style={{
+          display: 'flex',
           alignItems: 'center',
           gap: 24,
           padding: `${pt}px ${pr}px ${pb}px ${pl}px`,
@@ -74,8 +88,6 @@ export const Caption: React.FC<Props> = ({ text, audio, startFrame }) => {
           background: color.glass,
           border: `1.5px solid ${color.glassEdge}`,
           boxShadow: `0 18px 48px ${color.glassShadow}`,
-          opacity: t,
-          transform: `translateY(${(1 - t) * 28}px)`,
         }}
       >
         <Equalizer audio={audio} grow={grow} />
@@ -96,6 +108,7 @@ export const Caption: React.FC<Props> = ({ text, audio, startFrame }) => {
             </div>
           ) : null}
         </div>
+      </div>
       </div>
     </AbsoluteFill>
   );

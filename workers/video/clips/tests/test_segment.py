@@ -1,7 +1,7 @@
 import numpy as np
 import soundfile as sf
 
-from multivers_clips import best_start, pick_start
+from multivers_clips import beat_times, best_start, pick_start
 
 HOP = 0.1
 
@@ -31,6 +31,17 @@ def test_fereastra_nu_iese_din_piesa():
     energy = np.linspace(0, 1, 600)  # cea mai tare parte e chiar la final
     start = pick_start(energy, np.zeros(600), HOP, np.arange(0, 60, 0.5), window_sec=15)
     assert start <= 45.0
+
+
+def test_beat_times_gaseste_ritmul(tmp_path):
+    sr, bpm = 22050, 120
+    t = np.arange(sr * 10) / sr
+    k = t % (60 / bpm)
+    path = tmp_path / "ritm.wav"
+    sf.write(path, 0.7 * np.sin(2 * np.pi * 60 * k) * np.exp(-12 * k), sr)
+    beats = beat_times(path)
+    assert len(beats) >= 12
+    assert abs(np.median(np.diff(beats)) - 0.5) < 0.05
 
 
 def test_best_start_pe_un_wav_cu_drop(tmp_path):

@@ -21,8 +21,12 @@ export const theme = {
     glass: 'rgba(20, 15, 11, 0.8)',
     glassEdge: 'rgba(255, 246, 233, 0.16)',
     glassShadow: 'rgba(0, 0, 0, 0.38)',
+    /** Lumina de la tăietura „înainte / după”. */
+    flash: '#FFF6E9',
     /** Barele care se mișcă după muzică: chihlimbar cald, singurul accent din clip. */
     accent: '#FFB65C',
+    /** Fundalul șablonului „Reacție”: mai deschis decât casetele, ca ele să se vadă ca niște bule. */
+    stage: '#2A1F18',
     /** Fundalul de rezervă când lipsește clipul. */
     backdrop: '#0E0B09',
     /** Previzualizarea zonelor interzise (doar în compozițiile „-Zone”). */
@@ -39,7 +43,20 @@ export const theme = {
     maxLines: 4,
     /** Corpurile de literă încercate, de la mare la mic. */
     sizes: [112, 104, 96, 90, 84, 78, 72, 66, 60] as const,
+    /** „Versuri pe ecran”: cât de stinse rămân cuvintele deja spuse. */
+    saidOpacity: 0.5,
   },
+  reaction: {
+    sizes: [72, 66, 60, 54, 48, 44, 40] as const,
+    maxLines: 3,
+    radius: 40,
+  },
+  beforeAfter: {
+    /** Filmarea în partea „original”: ușor stinsă. */
+    beforeFilter: 'saturate(0.45) brightness(0.72)',
+    flashFrames: 7,
+  },
+  tag: { fontSize: 34, dot: 14 },
   caption: {
     fontSize: 46,
     secondarySize: 34,

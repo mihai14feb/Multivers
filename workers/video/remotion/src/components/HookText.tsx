@@ -3,7 +3,7 @@ import { AbsoluteFill, Easing, interpolate, useCurrentFrame } from 'remotion';
 import { measureText } from '@remotion/layout-utils';
 import { fitText, type Measure } from '../lib/fit-text';
 import { useFontReady } from '../lib/use-font';
-import { HOOK_ZONE } from '../safe-zones';
+import { HOOK_ZONE, type Rect } from '../safe-zones';
 import { theme } from '../theme';
 
 const { hook, font, color } = theme;
@@ -16,10 +16,22 @@ type Props = {
   text: string;
   /** Cadrul primului beat: aici „sare” textul. */
   beatFrame: number;
+  /** Zona în care trebuie să încapă. Implicit zona hook-ului. */
+  zone?: Rect;
+  align?: 'center' | 'left';
+  sizes?: readonly number[];
+  maxLines?: number;
 };
 
 /** Hook-ul mare, în casete închise pe rânduri, cu „pop” pe primul beat. */
-export const HookText: React.FC<Props> = ({ text, beatFrame }) => {
+export const HookText: React.FC<Props> = ({
+  text,
+  beatFrame,
+  zone = HOOK_ZONE,
+  align = 'center',
+  sizes = hook.sizes,
+  maxLines = hook.maxLines,
+}) => {
   const frame = useCurrentFrame();
   const fontReady = useFontReady();
 
@@ -27,14 +39,14 @@ export const HookText: React.FC<Props> = ({ text, beatFrame }) => {
     () =>
       fontReady
         ? fitText(text, measureBox, {
-            maxWidth: HOOK_ZONE.width,
-            maxHeight: HOOK_ZONE.height,
-            maxLines: hook.maxLines,
+            maxWidth: zone.width,
+            maxHeight: zone.height,
+            maxLines,
             lineHeight: hook.lineHeight,
-            sizes: hook.sizes,
+            sizes,
           })
         : null,
-    [fontReady, text],
+    [fontReady, text, zone, sizes, maxLines],
   );
 
   const local = frame - beatFrame;
@@ -55,14 +67,15 @@ export const HookText: React.FC<Props> = ({ text, beatFrame }) => {
       <div
         style={{
           position: 'absolute',
-          left: HOOK_ZONE.x,
-          top: HOOK_ZONE.y,
-          width: HOOK_ZONE.width,
-          height: HOOK_ZONE.height,
+          left: zone.x,
+          top: zone.y,
+          width: zone.width,
+          height: zone.height,
           display: 'flex',
           flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
+          alignItems: align === 'left' ? 'flex-start' : 'center',
+          justifyContent: align === 'left' ? 'flex-start' : 'center',
+          transformOrigin: align === 'left' ? 'left top' : 'center',
           transform: `scale(${scale})`,
           opacity,
         }}

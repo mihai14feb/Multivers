@@ -105,11 +105,11 @@ const main = async () => {
   const serveUrl = await getBundle();
   const server = await serveMedia(job.mediaDir);
   const base = `http://127.0.0.1:${server.address().port}`;
-  const inputProps = {
-    ...job.props,
-    audioUrl: `${base}/${job.props.audioUrl}`,
-    videoUrl: job.props.videoUrl ? `${base}/${job.props.videoUrl}` : '',
-  };
+  // Numele de fișiere din mediaDir devin adrese ale serverului local.
+  const inputProps = { ...job.props };
+  for (const key of ['audioUrl', 'videoUrl', 'beforeAudioUrl']) {
+    if (inputProps[key]) inputProps[key] = `${base}/${inputProps[key]}`;
+  }
 
   try {
     const composition = await selectComposition({ serveUrl, id: job.compositionId, inputProps, ...browser });

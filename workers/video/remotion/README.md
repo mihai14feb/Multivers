@@ -7,13 +7,13 @@
 ```
 remotion/
 ├── src/
-│   ├── Root.tsx               compozițiile: HookMare și HookMare-Zone (cu zonele sigure desenate)
-│   ├── props.ts               props comune: audioUrl, videoUrl, hookText, caption, durationSec, lang
+│   ├── Root.tsx               compozițiile: HookMare, VersuriPeEcran, InainteDupa, Reactie și perechile lor „-Zone”
+│   ├── props.ts               props comune: audioUrl, videoUrl, hookText, caption, durationSec, lang (+ opționale pe șablon)
 │   ├── safe-zones.ts          zonele interzise și zonele pentru hook / caption, în pixeli
 │   ├── theme.ts               culori, font, dimensiuni (singurul loc cu valori vizuale)
-│   ├── templates/             HookMare (gata); urmează VersuriPeEcran, InainteDupa, Reactie
-│   ├── components/            HookText, Caption, SafeZonesOverlay
-│   └── lib/                   first-beat (primul beat din audio), fit-text (mărimea textului)
+│   ├── templates/             HookMare, VersuriPeEcran, InainteDupa, Reactie
+│   ├── components/            HookText, WordsText, Caption, Tag, Footage, SafeZonesOverlay
+│   └── lib/                   first-beat, fit-text, word-times (când apare fiecare cuvânt), use-clip-audio
 ├── tests/                     vitest: zonele sigure, primul beat, potrivirea textului
 ├── scripts/make-test-media.sh material sintetic în data/test (ignorat de git)
 └── demo-props.json            datele clipului clp_noapte_1 din packages/contracts/mocks
@@ -45,6 +45,18 @@ npx remotion render src/index.ts HookMare out/clip.mp4 --props='{"audioUrl":"htt
 - **Pop pe beat:** textul apare pe primul beat găsit în audio (căutat în prima secundă): 70 % → 110 % în 0,1 s, apoi 100 % la 0,3 s.
 - **Caption:** `clip.caption_cta`, jos în stânga, pe tot clipul, intră imediat după pop-ul hook-ului. Se împarte la „·”: mesajul gras, îndemnul mai mic. În stânga, patru bare chihlimbarii urmăresc muzica reală (bas, corp, voce, strălucire).
 - **Hook-ul vine din contract** ca `clip.hooks: [{lang, text}]`; worker-ul alege textul după `lang` și îl trimite în `hookText`.
+
+## Celelalte șabloane
+
+| Șablon | Ce se vede | Props în plus |
+| --- | --- | --- |
+| **Versuri pe ecran** | Hook-ul apare cuvânt cu cuvânt, câte unul pe beat. Cuvântul curent e alb, cele spuse rămân stinse; la final se aprind toate. Dacă nu încap în primele 60 % din clip, pasul se înjumătățește. | `beats` (secunde); fără ele, pornește de la primul beat găsit |
+| **Înainte / după** | Întâi originalul: filmarea stinsă și eticheta mare „original”. La `splitSec`, o lumină scurtă, apoi varianta: hook-ul sare, iar deasupra caption-ului apare numele variantei. | `beforeAudioUrl`, `splitSec`, `beforeLabel`, `afterLabel`; fără ele iese ca „Hook mare” |
+| **Reacție** | Filmarea într-un cadru rotunjit, sus; dedesubt hook-ul, aliniat la stânga, ca replica cuiva care ascultă. | niciunul |
+
+Previzualizare cu zonele desenate: `npx remotion still src/index.ts Reactie-Zone out/reactie.jpg --props=./demo-props.json --public-dir=data/test --frame=200`.
+
+`scripts/check-flicker.py` e făcut pentru „Hook mare” (caută hook-ul în zona de sus, de la cadrul 45); pentru celelalte șabloane verificarea se face pe cadre extrase.
 
 ## Biblioteci
 

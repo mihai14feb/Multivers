@@ -15,10 +15,10 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from multivers_clips import best_start, cut_audio, cut_video, thumbnail
+from multivers_clips import beat_times, best_start, cut_audio, cut_video, thumbnail
 from multivers_clips.cut import probe_duration
 from multivers_contracts import ClipJob, JobResult, ReleaseExportJob, manifest_bytes, report
-from multivers_contracts.enums import ProcessStatus
+from multivers_contracts.enums import ProcessStatus, TemplateStyle, VariantType
 from multivers_contracts.storage import bucket_name, get_bytes, make_client, put_bytes
 
 from . import remotion
@@ -26,6 +26,19 @@ from . import remotion
 THUMB_AT_SEC = 1.0  # hook-ul e așezat, caption-ul e pe ecran
 MIN_CLIP_SEC = 3.0
 HOOK_LANG = "ro"  # hook-ul de pe video: româna dacă există, altfel primul din listă
+
+# „Înainte / după”: cât din clip e originalul și cum se numește fiecare variantă pe ecran.
+BEFORE_SHARE, BEFORE_MAX_SEC = 0.35, 5.0
+BEFORE_LABEL = "original"
+VARIANT_LABELS = {
+    VariantType.sped_up: "sped up",
+    VariantType.slowed_reverb: "slowed + reverb",
+    VariantType.bass_boost: "bass boost",
+    VariantType.acapella: "acapella",
+    VariantType.karaoke: "karaoke",
+    VariantType.mashup: "mashup",
+}
+TEMPO_VARIANTS = (VariantType.sped_up, VariantType.slowed_reverb)
 
 
 @lru_cache(maxsize=1)
@@ -58,6 +71,17 @@ def _read_optional(store: Any, bucket: str, key: str) -> bytes | None:
 def pick_hook(hooks: list):
     """Hook-ul pus pe video: cel în română, dacă există; altfel primul."""
     return next((h for h in hooks if str(h.lang) == HOOK_LANG), hooks[0])
+
+
+def before_split(duration: float) -> float:
+    """Câte secunde din clipul „Înainte / după” sunt originalul."""
+    return round(min(BEFORE_MAX_SEC, duration * BEFORE_SHARE), 2)
+
+
+def original_position(variant, variant_sec: float) -> float:
+    """Unde e în original momentul de la `variant_sec` din variantă (variantele cu tempo schimbat sunt mai lungi sau mai scurte)."""
+    factor = 1 + variant.params.tempo_pct / 100 if variant.type in TEMPO_VARIANTS else 1.0
+    return variant_sec * factor
 
 
 def footage_key(footage_keys: list[str], source_file: str | None) -> str | None:
@@ -107,8 +131,25 @@ def _render_clip(redis: Any, job_id: str, payload: dict):
         duration = min(clip.duration_sec, probe_duration(work / "varianta.wav"))
         if duration < MIN_CLIP_SEC:
             raise JobError(f"Varianta are sub {MIN_CLIP_SEC:.0f} secunde, prea puțin pentru un clip. Verifică fișierul variantei.")
-        start = best_start(work / "varianta.wav", window_sec=duration)
-        cut_audio(work / "varianta.wav", work / "audio.wav", start, duration)
+
+        extra: dict = {}
+        style = TemplateStyle(clip.template_style)
+        master = _read_optional(store, bucket, job.track.master_key) if style == TemplateStyle.inainte_dupa else None
+        if master is not None:
+            # întâi câteva secunde din original, din același loc al piesei, apoi varianta
+            split = before_split(duration)
+            start = best_start(work / "varianta.wav", window_sec=duration - split)
+            (work / "master").write_bytes(master)
+            origin = max(0.0, min(original_position(variant, start), probe_duration(work / "master") - split))
+            cut_audio(work / "master", work / "before.wav", origin, split, fade_sec=0.08)
+            cut_audio(work / "varianta.wav", work / "audio.wav", start, duration - split)
+            extra = {"beforeAudioUrl": "before.wav", "splitSec": split, "beforeLabel": BEFORE_LABEL,
+                     "afterLabel": VARIANT_LABELS.get(variant.type, str(variant.type))}
+        else:
+            start = best_start(work / "varianta.wav", window_sec=duration)
+            cut_audio(work / "varianta.wav", work / "audio.wav", start, duration)
+        if style == TemplateStyle.versuri_pe_ecran:
+            extra = {"beats": beat_times(work / "audio.wav")}
 
         video_name = ""
         key = footage_key(job.track.footage_keys, clip.source_file)
@@ -122,7 +163,7 @@ def _render_clip(redis: Any, job_id: str, payload: dict):
 
         hook = pick_hook(clip.hooks)
         props = {"audioUrl": "audio.wav", "videoUrl": video_name, "hookText": hook.text,
-                 "caption": clip.caption_cta, "durationSec": duration, "lang": str(hook.lang)}
+                 "caption": clip.caption_cta, "durationSec": duration, "lang": str(hook.lang), **extra}
 
         def on_progress(pct: int) -> None:
             report(redis, job_id, status="running", progress=20 + round(pct * 0.7), step=f"Randez clipul · {pct} %")
