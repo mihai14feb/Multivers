@@ -58,6 +58,27 @@ def remotion_dir() -> Path:
     return path
 
 
+def browser_dirs() -> tuple[Path, Path]:
+    """Cele două locuri în care poate sta browserul Remotion: în proiectul Remotion și în rădăcina repo-ului."""
+    project = remotion_dir()
+    return project / "node_modules" / ".remotion", repo_root(Path(__file__).parent) / ".remotion"
+
+
+def node_cwd() -> Path:
+    """Folderul din care pornește node.
+
+    Remotion își caută browserul pornind de la folderul curent: în `node_modules/.remotion` al primului folder
+    cu `package.json` sau, dacă nu găsește niciunul, în `.remotion` din folderul curent. Pornind mereu din proiectul
+    Remotion, browserul stă în `workers/video/remotion/node_modules/.remotion`, oriunde ar fi pornit worker-ul,
+    și vine odată cu `node_modules` când e copiat de pe alt calculator. Un browser descărcat mai demult în
+    rădăcina repo-ului (`.remotion`) e folosit în continuare.
+    """
+    in_project, in_root = browser_dirs()
+    if not in_project.is_dir() and in_root.is_dir():
+        return in_root.parent
+    return in_project.parent.parent
+
+
 def render(
     composition_id: str,
     props: dict,
@@ -89,7 +110,7 @@ def prepare() -> dict:
 
 def _run_node(args: list[str], on_progress: Callable[[int], None] = lambda _pct: None) -> tuple[list[dict], int, bool, str]:
     """Rulează node/render.mjs. Întoarce evenimentele, codul de ieșire, dacă a fost oprit pe timp și stderr."""
-    proc = subprocess.Popen(["node", str(SCRIPT), str(remotion_dir()), *args],
+    proc = subprocess.Popen(["node", str(SCRIPT), str(remotion_dir()), *args], cwd=str(node_cwd()),
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
     timed_out = threading.Event()
 

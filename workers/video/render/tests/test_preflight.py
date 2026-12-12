@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 from multivers_contracts.storage import LocalClient
 
@@ -51,6 +53,49 @@ def test_randarea_blocata_e_oprita(monkeypatch, tmp_path):
     monkeypatch.setenv("MULTIVERS_RENDER_TIMEOUT", "1")
     with pytest.raises(RuntimeError, match="a fost oprită"):
         remotion.render("HookMare", {}, tmp_path, tmp_path / "out.mp4")
+
+
+def _repo(tmp_path, monkeypatch):
+    project = tmp_path / "workers" / "video" / "remotion"
+    (project / "node_modules").mkdir(parents=True)
+    monkeypatch.setattr(remotion, "remotion_dir", lambda: project)
+    monkeypatch.setattr(remotion, "repo_root", lambda _start=None: tmp_path)
+    monkeypatch.delenv("REMOTION_BROWSER_EXECUTABLE", raising=False)
+    return project
+
+
+def test_node_porneste_din_proiectul_remotion(tmp_path, monkeypatch):
+    project = _repo(tmp_path, monkeypatch)
+    assert remotion.node_cwd() == project  # fără niciun browser: se descarcă în proiect
+    (project / "node_modules" / ".remotion").mkdir()
+    (tmp_path / ".remotion").mkdir()
+    assert remotion.node_cwd() == project  # browserul din proiect are prioritate
+
+
+def test_browserul_vechi_din_radacina_e_folosit_in_continuare(tmp_path, monkeypatch):
+    _repo(tmp_path, monkeypatch)
+    (tmp_path / ".remotion").mkdir()
+    assert remotion.node_cwd() == tmp_path
+
+
+def test_node_chiar_ruleaza_din_folderul_ales(tmp_path, monkeypatch):
+    project = _repo(tmp_path, monkeypatch)
+    script = tmp_path / "unde.mjs"
+    script.write_text("console.log(JSON.stringify({ cwd: process.cwd() }));", encoding="utf-8")
+    monkeypatch.setattr(remotion, "SCRIPT", script)
+    events, code, timed_out, _ = remotion._run_node([])
+    assert code == 0 and not timed_out
+    assert Path(events[0]["cwd"]).resolve() == project.resolve()
+
+
+def test_verificarea_gaseste_browserul_copiat_cu_node_modules(tmp_path, monkeypatch):
+    project = _repo(tmp_path, monkeypatch)
+    with pytest.raises(preflight.Warn, match="nu e descărcat"):
+        preflight.check_browser()
+    shell = project / "node_modules" / ".remotion" / "chrome-headless-shell" / "win64" / "chrome-headless-shell-win64"
+    shell.mkdir(parents=True)
+    (shell / "chrome-headless-shell.exe").write_bytes(b"MZ")
+    assert str(project / "node_modules" / ".remotion") in preflight.check_browser()
 
 
 def test_hook_ul_in_romana_are_prioritate():

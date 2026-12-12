@@ -85,6 +85,7 @@ clipuri/          clipurile care au fișier în stocare
 | `MULTIVERS_REMOTION_DIR` | opțional: alt folder pentru proiectul Remotion |
 | `MULTIVERS_RENDER_TIMEOUT` | opțional: după câte secunde e oprită o randare blocată (implicit 600) |
 | `MULTIVERS_RENDER_CONCURRENCY` | opțional: câte fire de randare (implicit toate nucleele) |
+| (fără variabilă) browserul Remotion | stă în `workers/video/remotion/node_modules/.remotion`; worker-ul pornește `node` din proiectul Remotion, ca să-l găsească acolo oriunde ar fi pornit |
 | `REMOTION_BROWSER_EXECUTABLE` | opțional: un Chrome deja instalat, dacă Remotion nu-și poate descărca browserul |
 
 ## Viteza

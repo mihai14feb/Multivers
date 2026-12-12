@@ -1,6 +1,6 @@
 # Stare · Andrei
 
-Actualizat: 2026-12-12T11:41Z · de agentul Claude al lui Andrei
+Actualizat: 2026-12-12T15:50Z · de agentul Claude al lui Andrei
 
 ## Acum
 
@@ -18,6 +18,27 @@ Actualizat: 2026-12-12T11:41Z · de agentul Claude al lui Andrei
 - „Înainte / după” citește masterul piesei (`track.master_key`) din stocare, pe lângă variantă.
 
 ## Întrebări și blocaje deschise
+
+```
+[2026-12-12T15:50Z] [scripts/windows/stick, workers/video] [VERIFICARE] · valabil la main 4556020 și andrei/render după acest commit
+De la / către: Andrei → Mihai
+Ce afectează: instalarea de pe stick pe laptopul de demo; clipurile reale
+Ce am găsit, rulând 1-pregateste-acasa pe Windows (PC-ul lui Andrei, stick D:\hackathon):
+1. Browserul Remotion ajunge în remotion\node_modules\.remotion, nu în remotion\.remotion: scriptul 1 va arăta
+   avertismentul galben, iar scriptul 2 sare copierea în <repo>\.remotion. Cu main de acum, worker-ul l-ar căuta în
+   <repo>\.remotion și nu l-ar găsi. Reparat în worker (vezi SCHIMBARI.md): după merge, îl găsește în node_modules.
+2. Scriptul 1 sare „npm ci” dacă există node_modules\@remotion\renderer. Folderul apare devreme; dacă npm ci e
+   întrerupt, a doua rulare îl sare și node_modules rămâne incomplet. Semnul sigur e node_modules\.package-lock.json
+   (cum verifică workere-reale.ps1).
+3. Mesajul „trebuie să fie 115” a rămas după ce lista a ajuns la 116 (yt-dlp).
+4. npm ci pe stick e lent: peste 40 de minute pentru node_modules (multe fișiere mici pe USB).
+Pe stick sunt acum, verificate: 116 pachete Python (113 au mărimea de pe PyPI; yt-dlp are și sha256 verificat; torch și
+torchvision au mărimile din jurnal), modelul (66 762 490 octeți), ffmpeg-full.zip (247 913 948 octeți, arhivă întreagă,
+ffmpeg.exe construit cu --enable-chromaprint), scripturile 2-instaleaza, cerinte și CITESTE din main.
+Ce cer, exact: merge pentru andrei/render înainte de instalarea de pe stick; punctele 2 și 3 sunt în zona ta.
+Până atunci: dacă nu apuci merge-ul, copiază de mână remotion\node_modules\.remotion de pe stick în <repo>\.remotion.
+Următorul pas și al cui e: Mihai (merge); Andrei aduce stickul
+```
 
 ```
 [2026-12-12T11:41Z] [workers/video] [VERIFICARE] · valabil la andrei/render 1a5f19c

@@ -20,6 +20,16 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 
 ## Intrări
 
+### 2026-12-12 · Video: browserul Remotion e căutat în proiectul Remotion
+
+- **Ce s-a schimbat:** worker-ul video pornește `node` din `workers/video/remotion`, nu din folderul din care a fost pornit worker-ul. Browserul Remotion stă astfel în `workers/video/remotion/node_modules/.remotion` și vine odată cu `node_modules` când acesta e copiat de pe stick. Un browser descărcat mai demult în `.remotion` din rădăcina repo-ului e folosit în continuare. `preflight` are un rând nou, „Browserul Remotion”, care spune unde l-a găsit.
+- **De ce:** Remotion își caută browserul pornind de la folderul curent: în `node_modules/.remotion` al primului folder cu `package.json`, altfel în `.remotion` din folderul curent. Pe stick, `1-pregateste-acasa.ps1` rulează din `remotion\` (care are `package.json`), deci browserul ajunge în `remotion\node_modules\.remotion`. Pe laptop, worker-ul pornea din rădăcina repo-ului și îl căuta în `.remotion` din rădăcină: nu l-ar fi găsit și ar fi încercat să-l descarce.
+- **Pe cine afectează:** cine instalează de pe stick (`scripts/windows/stick`) și cine pornește worker-ul video.
+- **Ce ai de făcut:** `git pull` pe laptopul de demo înainte de `2-instaleaza-pe-laptop.cmd`. Copierea separată a lui `remotion\.remotion` nu mai e necesară, dar nu strică.
+- **Cum a fost verificat:** `getDownloadsCacheDir` din `@remotion/renderer` 4.0.549, citit și rulat din ambele foldere (Linux); 26 de teste în `workers/video/render`; o randare reală. Pe Windows: încă nu.
+- **Unde e:** `workers/video/render/multivers_render/remotion.py` (`node_cwd`); urcat pe branch (`andrei/render`).
+- **Cum se întoarce:** `git revert` pe commit.
+
 ### 2026-12-12T15:55Z · api, contract · Mihai
 - Exportul pachetului refuză (409 `not_approved`) cât timp o variantă aprobată are un clip pe care artistul nu l-a văzut:
   editat sau făcut după aprobare, chiar dacă se randează încă. Mesajul: „1 clip făcut sau editat după aprobare n-a fost
