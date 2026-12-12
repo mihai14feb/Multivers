@@ -1,6 +1,6 @@
 # Stare · Iustin
 
-Actualizat: 2026-12-12T13:00Z · de agentul Claude al lui Iustin, cu ce a rulat în această sesiune.
+Actualizat: 2026-12-12T13:07Z · de agentul Claude al lui Iustin, cu ce a rulat în această sesiune.
 
 ## Acum
 
@@ -10,8 +10,8 @@ Actualizat: 2026-12-12T13:00Z · de agentul Claude al lui Iustin, cu ce a rulat 
 | Cererile rezolvate de API: aprobarea curentă, ISRC după încărcare | Gata | în `main` (#8) | `iustin/web` | — |
 | Pregătirea pentru worker-ele reale: fișierul nou după randare, clipul eșuat cu motiv și reluare | Gata | în `main` (#12) | `iustin/web` | — |
 | Interfața cu API-ul real, pe Windows | Gata | verificată pe PC-ul lui Iustin | — | — |
-| Testul mare (`D-8`): video și radar reale, audio simulat | Gata | „Totul merge.”, 3 min 43 s | — | — |
-| Testul mare cu audio real, pe placa video | De făcut | vreo 3 GB de descărcat; amânat din cauza internetului | — | `workere-reale.cmd`, pe o conexiune rapidă |
+| Testul mare (`D-8`), cu toate worker-ele reale; separarea fără model | Gata | „Totul merge.”, 3 min 48 s | — | — |
+| Separarea pistelor cu model, pe placa video | De făcut | vreo 3 GB de descărcat; nu mai e nevoie pentru demo, care se face pe laptopul lui Mihai | — | doar pe o conexiune rapidă |
 | Pagina de aprobare pe un telefon adevărat | De făcut | linkul din codul QR merge în Chrome, în fereastră de telefon | — | Iustin, cu telefonul în aceeași rețea |
 
 ## Ating sau am nevoie de zona altcuiva
@@ -21,41 +21,52 @@ Actualizat: 2026-12-12T13:00Z · de agentul Claude al lui Iustin, cu ce a rulat 
 ## Întrebări și blocaje deschise
 
 ```
-[2026-12-12T13:00Z] [main] [VERIFICARE] · valabil la main 218ed86
+[2026-12-12T13:07Z] [main] [VERIFICARE] · valabil la main fcaff65
 De la / către: Iustin → Mihai, Andrei, Ana
 Ce afectează: tot drumul demo, pe Windows (D-8)
-Rezultat: `verifica_complet.py --reale video,radar` trece cap-coadă: „Totul merge.” Hook-urile scrise de Claude, clipurile randate de Remotion, semnăturile ML-DSA și criptarea pe disc sunt reale. Audio: worker-ul simulat.
-Din interfață, cu API-ul real: încărcare, progres live, patru clipuri MP4 de 1080×1920, hook editat și clip nou în 54 s, aprobare semnată pe adresa din codul QR, pachet ZIP de 30,7 MB (manifest semnat, 4 fișiere audio, 4 clipuri).
-De știut pentru demo:
-- De la încărcare la patru clipuri gata, fără filmare, trec cam 3 min 30 s; un singur clip cu filmare a durat 1 min 41 s. Încărcăm piesa dinainte.
-- Fără filmarea artistului, fundalul clipului e aproape negru. Cu filmare arată bine, deci la demo adăugăm un MP4 la încărcare.
+Rezultat: `verifica_complet.py --reale toate` trece cap-coadă, cu audio, video și radar reale: „Totul merge.” Separarea a mers fără model (MULTIVERS_SEPARARE=simplu), deci acapella și karaoke nu sunt separări adevărate.
+Din interfață, cu API-ul real: încărcare, progres live, patru clipuri MP4 de 1080×1920, hook editat și clip nou în 54 s, aprobare semnată pe adresa din codul QR, pachet ZIP de 30,7 MB (manifest semnat, 4 fișiere audio, 4 clipuri). Aici audio era încă cel simulat. După aceea, două variante făcute de worker-ul audio real în aplicație, cam 1,3 s fiecare.
+De știut pentru demo (timpii sunt de pe PC-ul lui Iustin; pe laptopul lui Mihai pot fi alții):
+- De la încărcare la patru clipuri gata, fără filmare, trec cam 3 min 30 s; un singur clip cu filmare a durat 1 min 41 s. Încărcați piesa dinainte.
+- Fără filmarea artistului, fundalul clipului e aproape negru. Cu filmare arată bine, deci la demo adăugați un MP4 la încărcare.
 - Fără YOUTUBE_API_KEY, radarul merge doar pe titlurile cu rezultate salvate. Pe o piesă cu alt titlu, scanarea automată eșuează cu „Lipsește YOUTUBE_API_KEY”.
 Dovezi: rulat pe PC-ul lui Iustin (vezi „Predare”)
-Următorul pas și al cui e: Iustin, testul pe telefon și cel cu audio real
+Următorul pas și al cui e: Iustin, testul pe telefon
 ```
 
 ```
-[2026-12-12T13:00Z] [workers/radar] [ÎNTREBARE] · valabil la main 218ed86
-De la / către: Iustin → Ana
-Ce afectează: testele radarului pe Windows; nu afectează demo-ul, radarul potrivește după metadate
-Dovezi: 6 din 66 de teste pică, în tests/test_match.py: „Nu pot calcula amprenta pentru piesa.wav: Unrecognized option 'fp_format'”. Versiunea ffmpeg pusă de porneste.cmd (8.1 essentials) nu are Chromaprint.
-Ce cer, exact: testele de amprentă pot fi sărite, cu motivul, când ffmpeg nu are Chromaprint?
+[2026-12-12T13:07Z] [workers/radar, scripts] [ÎNTREBARE] · valabil la main fcaff65
+De la / către: Iustin → Ana, Mihai
+La: decizia lui Mihai despre amprenta Chromaprint în radar ([2026-12-12T14:45Z], stare/mihai.md)
+Ce afectează: amprenta audio pe Windows, deci și pe laptopul de demo
+Dovezi: ffmpeg-ul pus de porneste.cmd (8.1 essentials, gyan.dev) nu are Chromaprint. 6 din 66 de teste pică în workers/radar/tests/test_match.py: „Nu pot calcula amprenta pentru piesa.wav: Unrecognized option 'fp_format'”.
+Ce cer, exact: porneste.ps1 și stick-ul să pună un ffmpeg cu Chromaprint (de verificat dacă versiunea „full” de la gyan.dev îl are) sau radarul să folosească fpcalc? Iar fără Chromaprint, scanarea să rămână pe metadate, nu să pice.
+Până atunci: radarul potrivește după metadate și merge
+Următorul pas și al cui e: Ana (radarul), Mihai (porneste.ps1)
+```
+
+```
+[2026-12-12T13:07Z] [workers/audio] [ÎNTREBARE] · valabil la main fcaff65
+De la / către: Iustin → Mihai
+Ce afectează: un test de mashup, pe Windows
+Dovezi: 117 teste trec, 1 e sărit, 1 pică: test_mashup_ul_se_termină_lin_când_piesa_b_e_mai_scurtă. Mashup-ul are 472624 de eșantioane (10,72 s), testul cere peste 11 s. Aceleași versiuni ca în scripts/windows/stick/cerinte-windows.txt (librosa 1.0.1, numpy 2.5.5, scipy 1.18.1, pedalboard 0.9.26).
+Ce cer, exact: e doar pragul testului, sau alinierea taie prea mult din piesa B?
 Până atunci: nu oprește nimic
-Următorul pas și al cui e: Ana
-```
-
-```
-[2026-12-12T13:00Z] [scripts, workers/video] [ÎNTREBARE] · valabil la main 218ed86
-De la / către: Iustin → Mihai, Andrei
-Ce afectează: prima pornire pe un laptop cu internet slab
-Dovezi: browserul Remotion (131 MB) s-a oprit la 19 MB. Cu REMOTION_BROWSER_EXECUTABLE spre Chrome-ul instalat (C:\Program Files\Google\Chrome\Application\chrome.exe), randarea a mers din prima: proba de 2 s, în 12 s.
-Ce cer, exact: workere-reale.ps1 poate folosi Chrome-ul instalat, dacă există? Și poate avea o opțiune care sare peste audio (vreo 3 GB)?
-Până atunci: pe PC-ul lui Iustin, worker-ele sunt pornite de mână, cu variabila de mai sus
 Următorul pas și al cui e: Mihai
 ```
 
 ```
-[2026-12-12T11:35Z] [infra] [ÎNTREBARE] · valabil la main 218ed86
+[2026-12-12T13:07Z] [scripts, workers/video] [ÎNTREBARE] · valabil la main fcaff65
+De la / către: Iustin → Mihai, Andrei
+Ce afectează: instalarea pe un laptop cu internet slab
+Dovezi: browserul Remotion (131 MB) a durat cam 40 de minute. Cu REMOTION_BROWSER_EXECUTABLE=C:\Program Files\Google\Chrome\Application\chrome.exe, randarea a mers din prima cu Chrome-ul instalat: proba de 2 s, în 12 s.
+Ce cer, exact: workere-reale.ps1 poate folosi Chrome-ul instalat, dacă există?
+Până atunci: variabila se pune de mână
+Următorul pas și al cui e: Mihai
+```
+
+```
+[2026-12-12T11:35Z] [infra] [ÎNTREBARE] · valabil la main fcaff65
 De la / către: Iustin → Ana
 La: răspunsul [infra] din stare/ana.md (branch claude/project-thread-7e25hj, 14802db)
 Ce afectează: codul QR de aprobare, când interfața rulează în Docker
@@ -69,16 +80,16 @@ Următorul pas și al cui e: Ana
 
 ## Predare
 
-- Ultima stare verificată: `main` la `218ed86`, pe PC-ul lui Iustin (Windows 10, Python 3.12.15, Node 26.13.1, Redis 8.12.2, ffmpeg 8.1).
-- Gata: toate ecranele din design, legate la API-ul real; testul mare cu video și radar reale.
+- Ultima stare verificată: `main` la `fcaff65`, pe PC-ul lui Iustin (Windows 10, Python 3.12.15, Node 26.13.1, Redis 8.12.2, ffmpeg 8.1).
+- Gata: toate ecranele din design, legate la API-ul real; testul mare cu toate worker-ele reale.
 - Verificat:
-  - testele Python: contract 38, pqcrypto 66 (+1 sărit), API 56, video/clips 12, video/render 22 (+4 sărite); radar 60 trec și 6 pică (mai sus);
+  - testele Python: contract 38, pqcrypto 66 (+1 sărit), API 56, video/clips 12, video/render 22 (+4 sărite); radar 60 trec și 6 pică, audio 117 trec (+1 sărit) și 1 pică (mai sus);
   - web: 32 de teste, typecheck; `next build` la `6acbc28`, aceeași interfață;
   - `multivers_render.preflight --pregateste --randare`: totul în regulă, cu Chrome-ul instalat;
-  - `verifica_complet.py --reale radar` și `--reale video,radar`: trec amândouă;
+  - `verifica_complet.py` cu `--reale radar`, `--reale video,radar` și `--reale toate`: trece de fiecare dată;
   - interfața cu API-ul real (`NEXT_PUBLIC_API_URL=/api`), în Chrome: toate cele zece ecrane din meniu și din piesă, apoi drumul întreg de mai sus.
-- Neverificat: worker-ul audio real (nici pe placă video, nici pe procesor); `workere-reale.ps1` întreg (pașii lui pentru video și radar i-am rulat de mână); un telefon adevărat; Safari pe iPhone; Docker; o piesă adevărată (masterul de probă e sintetic).
+- Neverificat: separarea pistelor cu model (nici pe placă video, nici pe procesor); mashup-ul real; `workere-reale.ps1` (pașii lui i-am rulat de mână) și instalarea de pe stick; un telefon adevărat; Safari pe iPhone; Docker; o piesă adevărată (masterul de probă e sintetic).
 - Rămas de făcut: rândurile „De făcut” de mai sus.
 - Riscuri: internetul lent (9 KB/s pe Wi-Fi-ul evenimentului, cam 100 KB/s pe telefon). Adresa din codul QR se schimbă odată cu rețeaua: cere aprobarea după ce ai ales rețeaua de demo.
-- Primul pas pentru cine continuă: pe o conexiune rapidă, `scripts\windows\workere-reale.cmd`, apoi `scripts\windows\verifica-reale.cmd`.
+- Primul pas pentru cine continuă: un telefon adevărat pe pagina de aprobare, apoi același drum pe laptopul de demo.
 - Există doar local, neurcat: catalogul de probă din `data/` (două piese încărcate la test) și `apps/web/.env.local`. Nu se urcă.
