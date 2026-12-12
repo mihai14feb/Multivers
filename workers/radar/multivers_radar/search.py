@@ -171,6 +171,7 @@ def parse_videos(response: dict) -> dict[str, dict]:
             "tags": snippet.get("tags", []),
             "category_id": snippet.get("categoryId"),
             "description": snippet.get("description", ""),
+            "published_at": snippet.get("publishedAt", ""),
         }
     return out
 
@@ -573,6 +574,8 @@ class Searcher:
             c.tags = v.get("tags", [])
             c.category_id = v.get("category_id")
             c.description = v.get("description") or c.description
+            # yt-dlp nu dă data urcării; fără ea, videoul nu apare pe graficul „Când au apărut variantele”
+            c.published_at = c.published_at or v.get("published_at") or ""
             c.channel_subscribers = subs.get(c.channel_id, {}).get("subscribers")
 
     def _lookup(

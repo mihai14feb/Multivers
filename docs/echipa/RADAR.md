@@ -29,7 +29,7 @@ Două probleme găsite azi în lista reală (`docs/echipa/radar/date/rampampam.j
 Regula pentru toți: **o cifră arătată juriului numără doar videouri confirmate după sunet.** Restul sunt
 „candidați”, arătați separat.
 
-## Starea la 22:40 (agentul lui Mihai o ține la zi)
+## Starea la 22:50 (agentul lui Mihai o ține la zi)
 
 - **În `main`:** #27 al Anei (ascultătorul `python -m multivers_radar.asculta <track_id>`, viteza și înălțimea în
   dovadă, referințe multiple, a doua bucată) și branch-ul lui Astra (audit, probă controlată, ascultare A/B).
@@ -49,6 +49,14 @@ Regula pentru toți: **o cifră arătată juriului numără doar videouri confir
 - **În `main`, căutarea fără cotă:** `search_deep` caută și prin yt-dlp, 30 de sufixe (și în rusă, turcă, spaniolă),
   cu titlul și cu „artist titlu”, câte 100 de rezultate. Nu consumă cotă YouTube. Detalii în
   `workers/radar/README.md`. Testată doar cu răspunsuri salvate; pe YouTube adevărat rulează prima dată pe laptop.
+- **În `main`, #32 al Anei:** pe Mina de aur, cardul „Când au apărut variantele” (vizualizările de azi ale
+  variantelor confirmate, după trimestrul în care au fost urcate). Radarul completează acum data urcării și pentru
+  videourile găsite doar de yt-dlp.
+- **Ana (Claude): ai sarcina 6**, mai jos. Promptul e la „Prompturile de început”.
+- **În verificare:** #31 al lui Andrei (cadru fix 9:16, verificarea fișierului randat). Nu intră în `main` până nu
+  e sigur că worker-ul video de pe laptop merge și fără `onnxruntime`.
+- **Astra a rămas fără credite** în mijlocul recuperării dovezilor (`scripts/radar/recupereaza.py`: viteza și
+  înălțimea pentru videourile ascultate înainte de #27). Agentul lui Mihai o termină.
 - **Urmează:** build nou pe laptop, scanare cu căutarea nouă, ascultătorul Anei pornit pe toate piesele.
 - **Pe laptop, 22:25:** 175 de videouri în listă, 114 ascultate, 83 confirmate după sunet. Clasificarea cu artistul
   a scos vreo 50 de videouri greșite.
@@ -153,6 +161,35 @@ Fișiere: `apps/web/components/radar/evidence.tsx` (nou) și stilurile lui, `gol
    „cine câștigă în locul tău”: primele canale după vizualizări. Merge cu trei piese.
 3. **Acasă:** cardul „Neoficiale” spune câte sunt confirmate după sunet și câți candidați mai sunt de ascultat.
 
+### 6. Claude al Anei · runda a doua: găsirea pe YouTube adevărat și ascultarea la scară · branch `ana/radar-runda2`
+
+Sarcina 2 e în `main` (#27), la fel și cardul „Când au apărut variantele” (#32). Urmează, în ordinea asta; pull
+request după fiecare punct, nu la sfârșit.
+
+Fișiere: `workers/radar/multivers_radar/search.py`, `asculta.py`, `audio.py`, testele lor.
+
+1. **Căutarea fără cotă, pe YouTube adevărat.** `search_deep` caută acum și prin yt-dlp (`ytdlp_search`,
+   `search_ytdlp`): 30 de sufixe × (titlu, „artist titlu”) × 100 de rezultate. E testată doar cu răspunsuri salvate:
+   din cloud-ul lui Mihai nu se ajunge la YouTube. Rulează pe calculatorul tău căutarea pentru „Rampampam” de
+   Minelli și scrie în starea ta: câte din cele 60 de căutări au dat rezultate, câte videouri diferite, cât a durat,
+   ce erori. Repară ce se strică (forma JSON-ului, timpi, limitările YouTube).
+2. **Fără API.** Azi, dacă lipsește `YOUTUBE_API_KEY` sau YouTube răspunde cu altă eroare decât cota
+   (`YouTubeError`), `search_deep` se oprește înainte să ajungă la yt-dlp, iar `_lookup` oprește scanarea. Căutarea
+   prin API trebuie să fie doar un plus: fără ea, radarul dă tot ce găsește yt-dlp, cu vizualizările lui. Cu teste.
+   Contează la demo: cota se reface duminică la 10:00, jurizarea e la 10:10.
+3. **Ascultătorul, la sute de videouri pe noapte.** Cu căutarea nouă, o piesă are de câteva ori mai mulți candidați.
+   `asculta.py`: cele mai văzute întâi (cifrele cresc repede și cele mari sunt dovedite primele); când YouTube
+   limitează (429, „Sign in to confirm you’re not a bot”), așteaptă și reia, nu trece videoul la „nedescărcat”;
+   la sfârșitul fiecărui lot, o linie cu ascultate / rămase / confirmate și timpul estimat.
+4. **Alte încărcări de pe aceleași canale.** Un canal cu o variantă confirmată are de obicei și altele. Pentru
+   canalele cu cel puțin un video confirmat, caută titlul piesei în canal
+   (`https://www.youtube.com/channel/<id>/search?query=<titlu>`, cu yt-dlp, fără descărcare) și adaugă ce găsești
+   la candidați, cu eticheta „canal”. Tot fără cotă.
+
+Pentru Ana, omul (15 minute, cu urechea): din lista de pe calculatorul tău, ascultă 30 de videouri confirmate, alese
+la întâmplare, cu pagina A/B a lui Astra (`python scripts/radar/asculta.py`). Scrie în starea ta câte din 30 sunt
+într-adevăr aceeași înregistrare. Cifra asta o spunem juriului: „verificat și de un om”.
+
 ## Prompturile de început
 
 Fiecare om lipește promptul lui în agentul lui, deschis în rădăcina repo-ului.
@@ -161,6 +198,12 @@ Fiecare om lipește promptul lui în agentul lui, deschis în rădăcina repo-ul
 
 ```
 Citește AGENTS.md și docs/echipa/RADAR.md (git fetch întâi). Sarcina ta e nr. 2, „Claude al Anei · ascultarea”, pe branch-ul ana/radar-sunet. Începe cu ascultătorul continuu (python -m multivers_radar.asculta), apoi viteza și înălțimea găsite în audio_speed și audio_pitch. Date reale: python scripts/radar_date_reale.py. Pull request mic după fiecare punct terminat.
+```
+
+**Ana → Claude, runda a doua** (sarcina 6)
+
+```
+Citește AGENTS.md și docs/echipa/RADAR.md (git fetch întâi; ia main, are #27, #30, #32 și căutarea fără cotă). Sarcina ta nouă e nr. 6, „runda a doua”, pe un branch nou din main: ana/radar-runda2. Începe cu punctul 1: rulează pe acest calculator căutarea adevărată pentru „Rampampam” de Minelli (Searcher().search_deep("Rampampam", "Minelli")) și scrie în docs/echipa/stare/ana.md ce a ieșit, cu cifre. Apoi punctele 2, 3, 4, în ordine. Pull request mic după fiecare punct terminat.
 ```
 
 **Iustin → Claude**

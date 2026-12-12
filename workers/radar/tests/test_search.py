@@ -685,3 +685,15 @@ def test_cu_yt_dlp_oprit_cautarea_adanca_e_ca_inainte(clock):
     assert report.from_ytdlp == [] and len(report.from_api) == api_queries
     assert len(report.candidates) == 3 * api_queries
     assert all(c.views is None and c.duration_sec is None for c in report.candidates)  # PagedYouTube nu dă statistici
+
+
+def test_data_urcarii_vine_din_api_pentru_ce_a_gasit_doar_yt_dlp(clock):
+    def fetch(endpoint: str, params: dict) -> dict:
+        if endpoint != "videos":
+            return {"items": []}
+        ids = params["id"].split(",")
+        return {"items": [{"id": i, "snippet": {"publishedAt": "2024-05-06T07:08:09Z"}} for i in ids]}
+
+    report = Searcher(Cache(":memory:"), fetch=fetch, clock=clock, ytdlp=FakeYtdlp()).search_deep("Rampampam", "Minelli")
+    assert report.candidates and all(c.published_at == "2024-05-06T07:08:09Z" for c in report.candidates)
+    assert all(c.views is not None and c.views >= 1000 for c in report.candidates)  # rămân vizualizările din yt-dlp
