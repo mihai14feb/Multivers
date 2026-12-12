@@ -94,7 +94,7 @@ const versioned = (url: string, version?: string) => (version ? `${url}?v=${enc(
 
 export const fileUrl = {
   master: (trackId: string) => `${BASE}/tracks/${enc(trackId)}/master`,
-  variant: (id: string) => `${BASE}/variants/${enc(id)}/audio`,
+  variant: (id: string, version?: string) => versioned(`${BASE}/variants/${enc(id)}/audio`, version),
   clip: (id: string, version?: string) => versioned(`${BASE}/clips/${enc(id)}/video`, version),
   clipThumb: (id: string, version?: string) => versioned(`${BASE}/clips/${enc(id)}/thumb`, version),
   release: (trackId: string, version?: string) => versioned(`${BASE}/tracks/${enc(trackId)}/release/download`, version),

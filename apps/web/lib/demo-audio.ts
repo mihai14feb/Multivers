@@ -295,6 +295,18 @@ export function variantAudio(track: Track, variant: Variant | null): Promise<Aud
   });
 }
 
+/**
+ * Varianta pentru telefonul artistului: adresa fișierului, nu fișierul întreg. Un WAV are zeci de MB; așa pornește din primele bucăți
+ * și nu umple memoria. Dacă fișierul lipsește, rămâne calea obișnuită.
+ */
+export async function variantStream(track: Track, variant: Variant): Promise<AudioSource> {
+  if (!USES_MOCKS) {
+    const probe = await fetch(fileUrl.variant(variant.id), { cache: "no-store", headers: { Range: "bytes=0-0" } }).catch(() => null);
+    if (probe?.ok) return { url: fileUrl.variant(variant.id, Date.now().toString(36)), kind: "worker" };
+  }
+  return variantAudio(track, variant);
+}
+
 /** Tranziția din mashup: întâi piesa A, apoi vocea A peste instrumentalul B, adus la tempo-ul lui A. */
 export function mashupPreview(a: Track, b: Track, opts: { startSec: number; transitionSec: number }): Promise<AudioSource> {
   return remember(["mashup", a.id, b.id, opts.startSec, opts.transitionSec].join("|"), async () => {

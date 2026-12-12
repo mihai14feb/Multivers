@@ -1,4 +1,4 @@
-import type { ApprovalDecision, Lang, ProcessStatus, TemplateStyle, TrackListItem, VariantParams, VariantType } from "./types";
+import type { ApprovalDecision, Lang, ProcessStatus, TemplateStyle, TrackListItem, Variant, VariantParams, VariantType } from "./types";
 
 /** Ordinea din design: punctele din catalog și grila de pe ecranul piesei. */
 export const OFFICIAL_TYPES = ["sped_up", "slowed_reverb", "bass_boost", "acapella", "karaoke", "mashup"] as const satisfies readonly VariantType[];
@@ -70,6 +70,12 @@ export const STAGE_TEXT: Record<Stage | "missing", string> = {
   failed: "randarea a eșuat",
   missing: "lipsește",
 };
+
+/** Artistul a răspuns la tot ce se poate lansa și a aprobat cel puțin una. Cele respinse sau eșuate nu intră în pachet, ca în API. */
+export function isReleasable(variants: Pick<Variant, "status" | "approval">[]): boolean {
+  const stages = variants.map(stageOf).filter((s) => s !== "failed");
+  return stages.includes("approved") && stages.every((s) => s === "approved" || s === "rejected");
+}
 
 export type TrackStage = Stage | "empty";
 

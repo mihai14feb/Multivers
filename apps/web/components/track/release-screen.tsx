@@ -52,7 +52,8 @@ export function ReleaseScreen() {
     setBusy(true);
     try {
       await api.exportRelease(track.id);
-      await refresh();
+      // Semnătura e alta la fiecare export: fără reload, linkul ar mai duce câteva secunde la arhiva veche.
+      await Promise.all([refresh(), reload()]);
     } catch (e) {
       toast({ tone: "error", title: "Pachetul nu s-a exportat", text: (e as Error).message });
     } finally {
@@ -63,7 +64,10 @@ export function ReleaseScreen() {
   // Variantele respinse nu ajung aici: API-ul le lasă în afara pachetului.
   const waiting = release.items.filter((i) => i.approval !== "approved").length;
   const exportable = release.items.length > 0 && waiting === 0;
-  const packaged = release.package_key !== null && running.length === 0;
+  // API-ul trece `package_key` când pornește exportul, deci un export eșuat nu înseamnă pachet gata. Job-urile vin de la cel mai nou.
+  const lastExport = jobs.find((j) => j.kind === "release_export");
+  const failed = lastExport?.status === "failed";
+  const packaged = release.package_key !== null && running.length === 0 && !failed;
 
   return (
     <>
@@ -104,6 +108,7 @@ export function ReleaseScreen() {
               </table>
             </div>
             <JobProgress title="Pregătim pachetul" jobs={running} nameOf={() => "Arhiva pentru distribuitor"} />
+            {failed && <ErrorState title="Pachetul nu s-a făcut" message={lastExport.error ?? "Exportă-l din nou."} />}
             {packaged && (
               <div className="mv-panel">
                 <h2 className="mv-h2">Pachetul e gata</h2>

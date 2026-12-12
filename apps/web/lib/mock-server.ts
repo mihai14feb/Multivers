@@ -513,7 +513,8 @@ export function getRelease(db: Db, trackId: string): Release {
 
 export function updateRelease(db: Db, trackId: string, body: ReleaseUpdate): Release {
   const release = getRelease(db, trackId);
-  if (body.items) release.items = body.items.map((i) => ({ ...i, content_id: i.content_id ?? true, canvas_clip_id: i.canvas_clip_id ?? null }));
+  // Rămân doar alegerile omului; restul se calculează la citire, altfel un clip gata mai târziu n-ar mai deveni Canvas.
+  release.items = !body.items ? (db.releases.get(trackId)?.items ?? []) : body.items.map((i) => ({ ...i, content_id: i.content_id ?? true, canvas_clip_id: i.canvas_clip_id ?? null }));
   for (const key of ["release_date", "release_time", "distributor"] as const) {
     const value = body[key];
     if (value !== undefined) release[key] = value;

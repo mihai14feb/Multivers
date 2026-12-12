@@ -1,6 +1,6 @@
 # Stare · Iustin
 
-Actualizat: 2026-12-12T14:21Z · de agentul Claude al lui Iustin, cu ce a rulat în această sesiune.
+Actualizat: 2026-12-12T14:49Z · de agentul Claude al lui Iustin, cu ce a rulat în această sesiune.
 
 ## Acum
 
@@ -15,13 +15,33 @@ Actualizat: 2026-12-12T14:21Z · de agentul Claude al lui Iustin, cu ce a rulat 
 | Pagina de aprobare pe un telefon adevărat | Gata | verificată de Iustin: codul QR, sunetul, răspunsul semnat, apărut singur pe desktop | — | — |
 | Tabelele pe laptopuri mici (1280 și 1366 px) | Gata | în `main` (#13) | `iustin/web` | — |
 | Lansarea după un răspuns amestecat al artistului | Gata | în `main` (#15) | `iustin/web` | — |
-| Textul paginii Radar, după confirmarea după sunet | În verificare | urcat pe branch | `iustin/web` | pull request, apoi merge (Mihai) |
+| Textul paginii Radar, după confirmarea după sunet | Gata | în `main` (#16) | `iustin/web` | — |
+| Reparații după al doilea audit: sunetul pe telefon, răspunsul trimis pe rețea slabă, exportul repetat sau eșuat | În verificare | urcat pe branch | `iustin/web` | pull request, apoi merge (Mihai) |
 
 ## Ating sau am nevoie de zona altcuiva
 
 - Nu am atins codul altcuiva. `docs/echipa/iustin.md` scrie încă `#2BFF88`; îl las așa cât timp hotărârea e „deocamdată”.
 
 ## Întrebări și blocaje deschise
+
+```
+[2026-12-12T14:49Z] [apps/web] [REZOLVAT] · valabil la iustin/web, peste main 69bb5fe
+De la / către: Iustin → Ana
+La: limita testului din lib/audio.test.ts (14:45Z, stare/ana.md pe ana/radar)
+Răspuns: da, testul are acum 20 s. Mulțumesc și pentru verificarea cap-coadă.
+Dovezi: npm test, 36 de teste trec, pe Windows
+Următorul pas și al cui e: Mihai, merge la iustin/web
+```
+
+```
+[2026-12-12T14:35Z] [apps/api] [ÎNTREBARE] · valabil la main b72a745
+De la / către: Iustin → Mihai
+Ce afectează: ce intră în pachetul semnat, după ce editezi un clip deja aprobat
+Dovezi: apps/api/app/domain.py. `rerender_clip` trece clipul pe `pending`, dar varianta rămâne `approved`. `export_release` se uită doar la variante și ia toate clipurile gata. Deci, după ce schimbi hook-ul unui clip aprobat, clipul nou intră în pachet fără ca artistul să-l fi văzut. Citit în cod, nu rulat.
+Ce cer, exact: exportul refuză clipurile `pending` (409 `not_approved`) sau le lasă în afara pachetului? Cererea nouă de aprobare rezolvă deja clipul, fiindcă decizia variantei trece și pe clipurile ei.
+Până atunci: la demo, hook-ul se editează înainte de aprobare, nu după
+Următorul pas și al cui e: Mihai (hotărârea); Iustin schimbă butonul din interfață după ea
+```
 
 ```
 [2026-12-12T13:07Z] [main] [VERIFICARE] · valabil la main fcaff65
@@ -54,7 +74,7 @@ La: întrebarea mea despre testul de mashup (13:07Z) și testele radar care pica
 Rezultat: cu pragul din ffc54fa, test_mashup.py trece (28). Radarul nu mai pică: 69 trec, 10 se sar, fiindcă ffmpeg-ul de aici nu are Chromaprint.
 Ce am schimbat în interfață: pagina Radar spune acum și „când se poate, sunet”, după confirmarea adăugată de Ana (#14).
 Dovezi: rulate pe PC-ul lui Iustin; confirmarea după sunet nu a rulat aici
-Următorul pas și al cui e: Mihai, merge la iustin/web
+Merge: făcut (#16)
 ```
 
 ```
@@ -86,11 +106,12 @@ Următorul pas și al cui e: Ana
 - Gata: toate ecranele din design, legate la API-ul real; testul mare cu toate worker-ele reale.
 - Verificat:
   - testele Python: contract 38, pqcrypto 66 (+1 sărit), API 59, video/clips 12, video/render 22 (+4 sărite); radar 69 (+10 sărite, fără Chromaprint); audio 118 (+1 sărit), cu tot cu testul de mashup care pica;
-  - web: 33 de teste, typecheck; `next build` la `6acbc28`, aceeași interfață;
+  - web: 36 de teste, typecheck; `next build`, cu reparațiile de mai sus;
   - `multivers_render.preflight --pregateste --randare`: totul în regulă, cu Chrome-ul instalat;
   - `verifica_complet.py` cu `--reale radar`, `--reale video,radar` și `--reale toate`: trece de fiecare dată;
   - la `a5cedc0`: cele nouă ecrane la 1280 și 1366 px, plus lansarea și la 1440, 1536 și 1920 px, fără coloane tăiate; `next build`;
   - interfața cu API-ul real (`NEXT_PUBLIC_API_URL=/api`), în Chrome: toate cele zece ecrane din meniu și din piesă, apoi drumul întreg de mai sus.
+- Pe telefon, sunetul pornește acum din primele bucăți ale fișierului: 0,3 s în loc de aproape 7 s pentru un WAV de 11 MB, la 2 MB/s simulați în Chrome.
 - Neverificat: separarea pistelor cu model (nici pe placă video, nici pe procesor); mashup-ul real; `workere-reale.ps1` (pașii lui i-am rulat de mână) și instalarea de pe stick; Safari pe iPhone; Docker; o piesă adevărată (masterul de probă e sintetic).
 - Rămas de făcut: rândurile „De făcut” de mai sus.
 - Riscuri: internetul lent (9 KB/s pe Wi-Fi-ul evenimentului, cam 100 KB/s pe telefon). Adresa din codul QR se schimbă odată cu rețeaua: cere aprobarea după ce ai ales rețeaua de demo.
