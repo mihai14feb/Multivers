@@ -57,6 +57,7 @@ cd workers/radar && uv run --with pytest --with-editable ../../packages/contract
 ## Pornirea worker-ului
 
 ```
+uv pip install -e packages/contracts -e workers/radar    # din rădăcina repo-ului
 rq worker radar --url $REDIS_URL
 rq worker -w rq.worker.SimpleWorker radar --url redis://127.0.0.1:6379/0    # pe Windows
 ```
