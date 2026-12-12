@@ -16,7 +16,9 @@ const config: NextConfig = {
   turbopack: { root: REPO },
   outputFileTracingRoot: REPO,
   // Masterul trece prin rewrite-ul de mai jos. Limita implicită de 10 MB l-ar tăia; API-ul acceptă 300 MB pe fișier.
-  experimental: { proxyClientMaxBodySize: "1gb" },
+  experimental: { proxyClientMaxBodySize: "1gb", agentUpgrade: false },
+  // Regulile pentru agenți sunt în AGENTS.md din rădăcină; Next ar genera încă unul aici.
+  agentRules: false,
   // În dev, pagina de aprobare se deschide de pe telefon, prin rețeaua locală.
   allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "172.*.*.*"],
   async redirects() {
