@@ -522,7 +522,7 @@ export function updateRelease(db: Db, trackId: string, body: ReleaseUpdate): Rel
 export function exportRelease(db: Db, trackId: string, now: number): Job {
   const release = getRelease(db, trackId);
   if (release.items.length === 0 && !getTrack(db, trackId).isrc && variantsOf(db, trackId).some((v) => v.status === "ready")) {
-    throw new ApiProblem(409, "missing_isrc", "Piesa nu are ISRC, deci variantele nu pot primi coduri. Încarc-o din nou cu ISRC-ul de la casa de discuri.");
+    throw new ApiProblem(409, "missing_isrc", "Piesa nu are ISRC, deci variantele nu pot primi coduri. Adaugă ISRC-ul pe pagina de lansare.");
   }
   if (release.items.length === 0) throw new ApiProblem(409, "empty_release", "Nu există variante gata pentru lansare. Așteaptă să se termine randarea.");
   const waiting = release.items.filter((i) => i.approval !== "approved").length;
