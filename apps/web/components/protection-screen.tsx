@@ -78,11 +78,11 @@ export function ProtectionScreen({ trackId }: { trackId: string | null }) {
                 </div>
               )}
             </section>
+            <Samples trackId={current} title={tracks.data?.find((t) => t.track.id === current)?.track.title} check={current ? data.samples[current] : undefined} onReport={set} />
           </div>
-          <div className="bt-col" style={place(4)}>
+          <div className="bt-col mv-sticky" style={place(4)}>
             {selected && <CloneDetail key={selected.youtube_id} clone={selected} report={data} onReport={(r) => { set(r); setChoice(selected.youtube_id); }} />}
           </div>
-          <Samples trackId={current} title={tracks.data?.find((t) => t.track.id === current)?.track.title} check={current ? data.samples[current] : undefined} onReport={set} />
         </div>
       )}
     </>
@@ -204,7 +204,7 @@ function Samples({ trackId, title, check, onReport }: { trackId: string | null; 
     }
   };
   return (
-    <section className="bt-card" style={place(12)} aria-label="Sample-uri înainte de lansare">
+    <section className="bt-card" aria-label="Sample-uri înainte de lansare">
       <CardHead icon={AudioWaveform} title={`Sample-uri · ${title ?? "piesă"}`}
         aside={check && <Badge tone={bad.length ? "wait" : "neutral"} icon={bad.length ? FileWarning : undefined}>{bad.length ? `${bad.length} fără licență` : "Totul licențiat"}</Badge>} />
       {!check ? (
@@ -225,14 +225,13 @@ function Samples({ trackId, title, check, onReport }: { trackId: string | null; 
                 <tbody>
                   {samplesByRisk(check.items).map((s) => (
                     <tr key={`${s.ref_id}-${s.start_sec}`}>
-                      <td className="mv-mono">{formatTime(s.start_sec)}–{formatTime(s.end_sec)}</td>
+                      <td className="mv-mono mv-nowrap">{formatTime(s.start_sec)}–{formatTime(s.end_sec)}</td>
                       <td><span className="mv-cell-title"><b>{s.title}</b><span>{s.artist}</span></span></td>
                       <td><span className="mv-score"><ProgressBar value={s.pct} label="Potrivire" /><span className="mv-mono">{Math.round(s.pct)} %</span></span></td>
                       <td>{s.licensed ? (
                         <span className="mv-licensed"><Badge tone={s.license?.verified ? "ok" : "neutral"} icon={BadgeCheck}>Licențiat</Badge>{s.license && <span className="mv-sub">{s.license.by} · ML-DSA-65</span>}</span>
                       ) : (
                         <span className="mv-license">
-                          <Badge tone="wait">Fără licență</Badge>
                           <Button size="sm" icon={Signature} busy={busy === `${s.ref_id}:artist`} disabled={busy !== null} onClick={() => void grant(s.ref_id, s.title, "artist")}>Licențiază ca artist</Button>
                           <Button size="sm" icon={Signature} busy={busy === `${s.ref_id}:label`} disabled={busy !== null} onClick={() => void grant(s.ref_id, s.title, "label")}>Licențiază ca label</Button>
                         </span>

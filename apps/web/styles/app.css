@@ -194,7 +194,8 @@ b { font-weight: 600; }
 @keyframes mv-scan { 0% { left: 0; opacity: 1; } 96% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
 @keyframes mv-hit { from { opacity: 0; transform: scaleY(0.2); } }
 @keyframes mv-warn { 50% { box-shadow: inset 0 0 0 1px var(--amber), 0 0 18px var(--amber-soft); } }
-.mv-license { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.mv-license { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.mv-license .mv-btn { white-space: nowrap; }
 .mv-licensed { display: inline-grid; gap: 4px; justify-items: start; }
 .mv-licensed .mv-badge { animation: bt-pop 0.5s var(--ease-out); }
 .mv-samplebar span { transition: background-color 0.6s, box-shadow 0.6s; }
@@ -233,7 +234,34 @@ b { font-weight: 600; }
 .bt-hero.bt-hero--radar.mv-hero--compact .bt-hero__in { min-height: 0; padding: 16px 24px; }
 .mv-catalog { align-content: start; }
 .mv-catalog .bt-card__head { flex-wrap: wrap; row-gap: var(--space-2); }
-.mv-detail .mv-card__actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-2); }
-.mv-detail .mv-card__actions .mv-btn { width: 100%; min-width: 0; padding-inline: 14px; justify-content: center; white-space: nowrap; }
+.mv-detail .mv-card__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.mv-detail .mv-card__actions .mv-btn { width: 100%; min-width: 0; height: 34px; padding-inline: 10px; gap: 6px; justify-content: center; font-size: 12px; white-space: nowrap; }
+.mv-detail .mv-card__actions .mv-btn .mv-i { width: 14px; height: 14px; }
+.mv-sticky { position: sticky; top: 0; align-self: start; }
 .mv-h2--clone { font-size: 16px; line-height: 1.3; }
 @media (max-width: 1100px) { .mv-hero--compact .bt-seal { display: none; } }
+
+.bt-side__hover { position: absolute; top: 0; left: 0; border-radius: 10px; background: var(--veil); opacity: 0; pointer-events: none; transition: transform 0.35s var(--ease-out), width 0.35s var(--ease-out), height 0.35s var(--ease-out), opacity 0.2s; }
+.bt-side__hover.is-on { opacity: 1; }
+.bt-side .bt-nav:hover { background: transparent; }
+.bt-side .bt-nav::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(80px circle at var(--mx, 50%) 50%, var(--veil-strong), transparent 70%); opacity: 0; transition: opacity 0.25s; pointer-events: none; }
+.bt-side .bt-nav:hover::after { opacity: 1; }
+.bt-side__mark { overflow: hidden; }
+.bt-side__mark i { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, var(--veil-strong) 50%, transparent 70%); transform: translateX(-120%); animation: mv-sweep 0.9s var(--ease-out) 0.25s both; }
+@keyframes mv-sweep { to { transform: translateX(120%); } }
+@media (prefers-reduced-motion: no-preference) {
+  .bt-nav[data-nav="acasa"]:hover .mv-i { animation: mv-hop 0.5s var(--ease-out); }
+  .bt-nav[data-nav="piese"]:hover .mv-i { animation: bt-spin 0.9s linear infinite; }
+  .bt-nav[data-nav="mina-de-aur"]:hover .mv-i { animation: mv-rise 0.7s var(--ease-out) infinite alternate; }
+  .bt-nav[data-nav="radar"]:hover .mv-i { animation: bt-spin 1.4s linear infinite; }
+  .bt-nav[data-nav="protectie"]:hover .mv-i { animation: mv-guard 0.9s ease-in-out infinite; }
+  .bt-nav[data-nav="lansari"]:hover .mv-i { animation: mv-fly 0.8s var(--ease-out); }
+  .bt-nav[data-nav="mashup"]:hover .mv-i { animation: mv-shuffle 0.6s ease-in-out infinite alternate; }
+  .bt-nav[data-nav="setari"]:hover .mv-i { animation: bt-spin 2.4s linear infinite; }
+  .bt-side .bt-count { animation: bt-pop 0.5s var(--ease-out); }
+}
+@keyframes mv-hop { 40% { transform: translateY(-4px) scale(1.1); } }
+@keyframes mv-rise { to { transform: translate(2px, -3px) scale(1.12); } }
+@keyframes mv-guard { 50% { transform: scale(1.18); filter: drop-shadow(0 0 6px var(--veil-strong)); } }
+@keyframes mv-fly { 45% { transform: translate(10px, -10px) scale(0.6); opacity: 0; } 46% { transform: translate(-10px, 10px) scale(0.6); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes mv-shuffle { to { transform: scaleX(-1); } }
