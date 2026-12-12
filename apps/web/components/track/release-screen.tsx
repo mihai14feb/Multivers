@@ -1,7 +1,7 @@
 "use client";
 
-import { Check, ChevronDown, Download, PackageCheck } from "lucide-react";
-import { useRef, useState, type FocusEvent } from "react";
+import { Check, ChevronDown, Download, PackageCheck, Save } from "lucide-react";
+import { useRef, useState, type FocusEvent, type FormEvent } from "react";
 import { StageBadge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
@@ -12,6 +12,7 @@ import { useToast } from "@/components/ui/toast";
 import { api, fileUrl, USES_MOCKS } from "@/lib/api";
 import { plural } from "@/lib/format";
 import { useQuery } from "@/lib/hooks";
+import { normalizeIsrc } from "@/lib/upload";
 import type { Clip, Release } from "@/lib/types";
 import { VARIANT_LABEL } from "@/lib/variants";
 import { useTrack } from "./track-context";
@@ -74,9 +75,7 @@ export function ReleaseScreen() {
         }
       />
       {release.items.length === 0 && !track.isrc ? (
-        <EmptyState icon={PackageCheck} title="Piesa nu are ISRC" action={<ButtonLink href="/piese/noua">Încarcă piesa</ButtonLink>}>
-          Fără el, variantele nu pot primi coduri, deci pachetul nu se poate face. Încarcă din nou piesa, cu ISRC-ul de la casa de discuri.
-        </EmptyState>
+        <IsrcForm trackId={track.id} onSaved={async () => void (await Promise.all([refresh(), reload()]))} />
       ) : release.items.length === 0 ? (
         <EmptyState icon={PackageCheck} title="Nimic de lansat deocamdată" action={<ButtonLink href={`/piese/${track.id}/variante`}>Deschide variantele</ButtonLink>}>
           Pachetul se completează singur cu variantele gata, care au ISRC.
@@ -127,6 +126,37 @@ export function ReleaseScreen() {
         </div>
       )}
     </>
+  );
+}
+
+/** Fără ISRC, variantele nu pot primi coduri. Îl adaugi aici, fără să încarci din nou piesa. */
+function IsrcForm({ trackId, onSaved }: { trackId: string; onSaved: () => Promise<void> }) {
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const code = normalizeIsrc(value);
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!code) return;
+    setBusy(true);
+    try {
+      await api.updateTrack(trackId, { isrc: code });
+      await onSaved();
+    } catch (err) {
+      toast({ tone: "error", title: "ISRC-ul nu s-a salvat", text: (err as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form className="mv-panel mv-stack" style={{ maxWidth: 480 }} onSubmit={(e) => void save(e)}>
+      <div>
+        <h2 className="mv-h2">Piesa nu are ISRC</h2>
+        <p className="mv-sub">Adaugă codul de la casa de discuri. Variantele primesc coduri în continuarea lui, apoi poți face pachetul.</p>
+      </div>
+      <TextField label="ISRC" mono placeholder="RO-A12-26-00417" value={value} error={value.trim() && !code ? "Forma corectă: RO-A12-26-00417." : null} onChange={(e) => setValue(e.target.value)} />
+      <Button type="submit" icon={Save} busy={busy} disabled={!code}>Salvează ISRC-ul</Button>
+    </form>
   );
 }
 

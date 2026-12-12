@@ -1,30 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { api, USES_MOCKS } from "./api";
+import { api } from "./api";
 import { useQuery } from "./hooks";
 
-/**
- * API-ul nu are încă un GET pentru aprobarea curentă a unei piese, deci ținem minte în browser ultimul link cerut.
- * Pe datele de test, piesa demo are deja unul, din `approval.json`.
- */
-const storageKey = (trackId: string) => `multivers:aprobare:${trackId}`;
-const DEMO_TOKENS: Record<string, string> = USES_MOCKS ? { trk_noapte: "apv_7f3ac912d4e84b1f" } : {};
-
+/** Cererea de aprobare curentă a piesei. Cât așteptăm artistul, o cerem des, ca răspunsul de pe telefon să apară imediat pe desktop. */
 export function useTrackApproval(trackId: string) {
-  const [token, setToken] = useState<string | null>(null);
-  useEffect(() => setToken(localStorage.getItem(storageKey(trackId)) ?? DEMO_TOKENS[trackId] ?? null), [trackId]);
-  const query = useQuery(token && `approval:${token}`, () => api.approval(token!), 4000);
-
+  const [waiting, setWaiting] = useState(false);
+  const { data, set } = useQuery(`approval:${trackId}`, () => api.currentApproval(trackId), waiting ? 4000 : 20_000);
+  useEffect(() => setWaiting(Boolean(data && !data.submitted_at)), [data]);
   const request = useCallback(async () => {
     const approval = await api.requestApproval(trackId);
-    localStorage.setItem(storageKey(trackId), approval.token);
-    setToken(approval.token);
+    set(approval);
     return approval;
-  }, [trackId]);
-
-  // Un link vechi, de dinainte de repornirea serverului, nu e o eroare de arătat.
-  return { approval: query.error ? undefined : query.data, request };
+  }, [trackId, set]);
+  return { approval: data ?? undefined, request };
 }
 
 /**

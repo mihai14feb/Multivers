@@ -120,3 +120,24 @@ test("regenerarea unei variante păstrează clipul și textele editate", () => {
   expect(db.clips.length).toBe(before);
   expect(db.clips.find((c) => c.id === "clp_noapte_1")).toMatchObject({ status: "queued", hooks: [{ lang: "ro", text: "textul meu" }] });
 });
+
+test("o cerere nouă păstrează deciziile luate, iar fără răspuns nimic nu revine în așteptare", () => {
+  const [first, second] = mock.requestApproval(db, "trk_noapte", NOW).items.filter((i) => i.decision === "approved");
+  const next = mock.requestApproval(db, "trk_noapte", NOW);
+  expect(mock.currentApproval(db, "trk_noapte").token).toBe(next.token);
+  mock.submitApproval(db, next.token, { decisions: [{ variant_id: first!.variant_id, decision: "rejected" }] }, NOW);
+  expect(db.variants.find((v) => v.id === first!.variant_id)?.approval).toBe("rejected");
+  expect(db.variants.find((v) => v.id === second!.variant_id)?.approval).toBe("approved");
+});
+
+test("ISRC-ul adăugat după încărcare ajunge la variante și deblochează pachetul", () => {
+  const { id } = mock.createTrack(db, { title: "Test", artist: "Artist", isrc: null, released_on: null, fileName: "a.wav", duration_sec: 200 }, NOW);
+  expect(() => mock.currentApproval(db, id)).toThrow(/nu are încă o cerere/);
+  mock.startVariants(db, id, { types: ["sped_up"], generate_clips: false, hook_langs: ["ro"] }, NOW);
+  mock.advance(db, NOW + 600_000);
+  expect(mock.getRelease(db, id).items).toHaveLength(0);
+  mock.updateTrack(db, id, { isrc: "RO-B34-26-00100", title: "Titlu nou" }, NOW);
+  expect(mock.getRelease(db, id).items[0]).toMatchObject({ isrc: "RO-B34-26-00101", title_at_distributor: "Titlu nou (Sped Up)" });
+  expect(() => mock.updateTrack(db, id, { isrc: "greșit" }, NOW)).toThrow(/isrc/);
+  expect(() => mock.updateTrack(db, id, { title: null }, NOW)).toThrow(/nu pot rămâne goale/);
+});
