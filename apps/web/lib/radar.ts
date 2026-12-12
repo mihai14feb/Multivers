@@ -1,29 +1,26 @@
 import { fold } from "./format";
 import type { RadarVideo, VariantType } from "./types";
 
-/** De la cât în sus spunem „confirmat după sunet” (pragul din contract, la `audio_pct`). */
-export const CONFIRMED_PCT = 40;
-/** Alias păstrat pentru codul din `main` (același prag ca în `workers/radar`). */
-export const AUDIO_CONFIRMED_PCT = CONFIRMED_PCT;
+/** De la acest scor în sus, amprenta audio confirmă varianta (același prag ca în workers/radar). */
+export const AUDIO_CONFIRMED_PCT = 40;
 /** Sub atât, sunetul nu mai seamănă deloc cu originalul. */
 const WEAK_PCT = 10;
 
-/** Dovada unui video: confirmat după sunet, seamănă puțin, altă înregistrare sau încă neascultat. */
-export type Proof = "confirmed" | "weak" | "different" | "unheard";
+type Heard = Pick<RadarVideo, "audio_pct" | "audio_judge">;
 
-/** Confirmat după sunet: de amprenta audio (≥ 40 %) sau de al doilea ascultător. */
-export const isConfirmed = (video: Pick<RadarVideo, "audio_pct" | "audio_judge">): boolean =>
-  video.audio_judge === "listener" || (video.audio_pct != null && video.audio_pct >= CONFIRMED_PCT);
+/** Confirmat după sunet: de amprenta audio sau de al doilea ascultător. */
+export const isConfirmed = (v: Heard) => v.audio_judge === "listener" || (v.audio_pct != null && v.audio_pct >= AUDIO_CONFIRMED_PCT);
 
 /** Găsit, dar neascultat încă: candidat, nu intră în cifre. */
-export const isCandidate = (video: Pick<RadarVideo, "audio_pct" | "audio_judge">): boolean =>
-  video.audio_pct == null && video.audio_judge == null;
+export const isCandidate = (v: Heard) => v.audio_pct == null && v.audio_judge == null;
 
-export function proofOf(video: Pick<RadarVideo, "audio_pct" | "audio_judge">): Proof {
+/** Dovada unui video: confirmat după sunet, seamănă puțin, nu seamănă sau încă neascultat. */
+export type Proof = "confirmed" | "weak" | "different" | "unheard";
+
+export function proofOf(video: Heard): Proof {
   if (isConfirmed(video)) return "confirmed";
-  const pct = video.audio_pct ?? null; // datele mai vechi nu au câmpul deloc
-  if (pct === null) return "unheard";
-  return pct >= WEAK_PCT ? "weak" : "different";
+  if (isCandidate(video)) return "unheard";
+  return (video.audio_pct ?? 0) >= WEAK_PCT ? "weak" : "different";
 }
 
 export const PROOF_LABEL: Record<Proof, string> = {
@@ -69,17 +66,28 @@ export const tally = (videos: RadarVideo[]): Tally => ({
 });
 
 /**
- * Videourile care intră în cifrele arătate: variante (nu reîncărcări ale originalului) confirmate după sunet.
- * La o piesă din care radarul n-a ascultat încă nimic (calculator fără amprentă audio), intră toate variantele.
+ * Ca în Mina de aur din API: variante confirmate după sunet, fără reîncărcările originalului. La o piesă din care
+ * radarul n-a ascultat nimic (calculator fără amprentă audio), intră toate variantele, deci nu le spune „confirmate”.
  */
 export function counted(videos: RadarVideo[]): RadarVideo[] {
   const heard = new Set(videos.filter((v) => !isCandidate(v)).map((v) => v.track_id));
   return videos.filter((v) => v.variant_type !== "original" && (heard.has(v.track_id) ? isConfirmed(v) : true));
 }
 
-/** Variantele neoficiale dovedite: confirmate după sunet, fără reîncărcările originalului și fără cele ignorate. Doar ele intră în cifre. */
+/** Variantele neoficiale dovedite: confirmate după sunet, fără reîncărcările originalului și fără cele ignorate. Doar ele se numesc „confirmate”. */
 export const confirmedVariants = (videos: RadarVideo[]): RadarVideo[] =>
   videos.filter((v) => v.status !== "ignored" && v.variant_type !== "original" && isConfirmed(v));
+
+/** Același video poate fi găsit la două piese. În totalul pe catalog intră o singură dată: la piesa la care e confirmat, apoi la cea cu potrivirea mai mare. */
+export function uniqueVideos(videos: RadarVideo[]): RadarVideo[] {
+  const best = new Map<string, RadarVideo>();
+  const score = (v: RadarVideo) => (isConfirmed(v) ? 1000 : 0) + v.match_pct;
+  for (const v of videos) {
+    const had = best.get(v.youtube_id);
+    if (!had || score(v) > score(had)) best.set(v.youtube_id, v);
+  }
+  return [...best.values()];
+}
 
 export interface RadarSummary {
   /** Variante neoficiale confirmate după sunet. */
@@ -88,7 +96,7 @@ export interface RadarSummary {
   reuploads: Tally;
   /** Tot ce nu e confirmat: neascultate și cele la care sunetul nu ajunge la prag. */
   candidates: Tally;
-  /** Dintre candidați, câți n-au fost ascultați încă. */
+  /** Dintre ele, câte n-au fost ascultate încă. */
   unheard: number;
 }
 
@@ -98,7 +106,7 @@ export function summaryOf(videos: RadarVideo[]): RadarSummary {
     variants: tally(confirmedVariants(kept)),
     reuploads: tally(kept.filter((v) => v.variant_type === "original" && isConfirmed(v))),
     candidates: tally(kept.filter((v) => !isConfirmed(v))),
-    unheard: kept.filter((v) => proofOf(v) === "unheard").length,
+    unheard: kept.filter(isCandidate).length,
   };
 }
 
@@ -131,7 +139,7 @@ export interface RadarFilter {
   text: string;
   state: "new" | "handled" | "all";
   type: VariantType | "all";
-  proof: "confirmed" | "candidate" | "unheard" | "all";
+  proof: "confirmed" | "candidate" | "unproven" | "all";
   sort: RadarSort;
 }
 
@@ -148,10 +156,9 @@ export function filterVideos(videos: RadarVideo[], filter: RadarFilter): RadarVi
     .filter((v) => {
       if (filter.state !== "all" && (filter.state === "new") !== (v.status === "new")) return false;
       if (filter.type !== "all" && v.variant_type !== filter.type) return false;
-      const proof = proofOf(v);
-      if (filter.proof === "confirmed" && proof !== "confirmed") return false;
-      if (filter.proof === "candidate" && proof === "confirmed") return false;
-      if (filter.proof === "unheard" && proof !== "unheard") return false;
+      if (filter.proof === "confirmed" && !isConfirmed(v)) return false;
+      if (filter.proof === "candidate" && !isCandidate(v)) return false;
+      if (filter.proof === "unproven" && (isConfirmed(v) || isCandidate(v))) return false;
       if (words.length === 0) return true;
       const where = fold(`${v.title} ${v.channel}`);
       return words.every((w) => where.includes(w));

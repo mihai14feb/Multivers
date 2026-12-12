@@ -8,7 +8,7 @@ const item = (id: string, updated_at: string, variants: TrackListItem["variants"
 const ready = { type: "sped_up", status: "ready", approval: "approved" } as const;
 
 const video = (track_id: string, views: number, audio_pct: number | null, more: Partial<RadarVideo> = {}) =>
-  ({ track_id, views, audio_pct, status: "new", variant_type: "sped_up", channel: `canal ${views}`, ...more }) as RadarVideo;
+  ({ youtube_id: `${track_id}-${views}`, track_id, views, audio_pct, match_pct: 80, status: "new", variant_type: "sped_up", channel: `canal ${views}`, ...more }) as RadarVideo;
 
 describe("overviewOf", () => {
   const tracks = [
@@ -22,6 +22,10 @@ describe("overviewOf", () => {
       video("a", 400, 39.9), video("a", 5000, null), video("b", 800, null), // candidați; la „b” radarul n-a ascultat nimic
     ];
     expect(overviewOf(tracks, radar)).toEqual({ official: 3, approved: 1, pending: 1, clips: 2, confirmed: 3, lostViews: 140, unheard: 2 });
+  });
+  it("același video, găsit la două piese, se numără o dată", () => {
+    const twice = [video("a", 100, 83, { youtube_id: "x" }), video("b", 100, null, { youtube_id: "x" })];
+    expect(overviewOf(tracks, twice)).toMatchObject({ confirmed: 1, lostViews: 100, unheard: 0 });
   });
   it("cât se încarcă radarul, cifrele lipsesc, nu sunt zero", () => {
     expect(overviewOf(tracks, undefined)).toMatchObject({ confirmed: undefined, lostViews: undefined, unheard: undefined });

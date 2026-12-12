@@ -1,5 +1,5 @@
 import { formatCompact, plural } from "./format";
-import { confirmedVariants, demandOf, summaryOf, type RadarSummary } from "./radar";
+import { confirmedVariants, demandOf, summaryOf, uniqueVideos, type RadarSummary } from "./radar";
 import type { RadarVideo, Track, TrackListItem, Variant, VariantType } from "./types";
 import { GENERATED_TYPES, stageOf } from "./variants";
 
@@ -20,7 +20,8 @@ export interface Overview {
 /** Variantele confirmate după sunet pentru care n-ai hotărât încă nimic: nici revendicate, nici parteneri, nici cerute spre ștergere. */
 export const openVariants = (videos: RadarVideo[]): RadarVideo[] => confirmedVariants(videos).filter((v) => v.status === "new");
 
-export function overviewOf(tracks: TrackListItem[], radar: RadarVideo[] | undefined): Overview {
+export function overviewOf(tracks: TrackListItem[], found: RadarVideo[] | undefined): Overview {
+  const radar = found && uniqueVideos(found); // ca în Radar, la „Toate piesele”
   const variants = tracks.flatMap((t) => t.variants).filter((v) => v.type !== "original");
   const open = radar && openVariants(radar);
   return {

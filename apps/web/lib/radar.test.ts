@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { demandOf, filterVideos, forEachVideo, pitchWords, proofOf, proofText, speedWords, summaryOf, topChannels, type RadarFilter } from "./radar";
+import { counted, demandOf, filterVideos, forEachVideo, pitchWords, proofOf, proofText, speedWords, summaryOf, topChannels, uniqueVideos, type RadarFilter } from "./radar";
 import type { RadarVideo } from "./types";
 
 const video = (id: string, patch: Partial<RadarVideo> = {}): RadarVideo => ({
@@ -14,6 +14,7 @@ describe("dovada", () => {
   it("40 confirmă, sub 10 nu mai seamănă, gol înseamnă neascultat", () => {
     expect([null, undefined, 0, 9.9, 10, 39.9, 40, 100].map((audio_pct) => proofOf({ audio_pct } as RadarVideo)))
       .toEqual(["unheard", "unheard", "different", "different", "weak", "weak", "confirmed", "confirmed"]);
+    expect(proofOf({ audio_pct: 5, audio_judge: "listener" })).toBe("confirmed"); // omul sau modelul care l-a ascultat are ultimul cuvânt
   });
   it("spune viteza și înălțimea în cuvinte, doar când sunt măsurate", () => {
     expect([1.25, 0.8, 1.004, null].map(speedWords)).toEqual(["cu 25 % mai repede", "cu 20 % mai încet", "la viteza originalului", null]);
@@ -42,6 +43,14 @@ describe("cifrele", () => {
     expect(topChannels(list, 1)).toEqual([{ channel: "x", subscribers: null, videos: 2, views: 40 }]);
     expect(demandOf([])).toEqual([]);
   });
+  it("counted ia toate variantele doar la piesele din care radarul n-a ascultat nimic", () => {
+    const other = [video("x", { track_id: "u" }), video("y", { track_id: "u", variant_type: "original" })];
+    expect(ids(counted([...list, ...other]))).toBe("abcgx");
+  });
+  it("același video, găsit la două piese, se numără o dată: unde e confirmat", () => {
+    const twice = [video("a", { match_pct: 99 }), video("b", { youtube_id: "a", track_id: "u", match_pct: 60, audio_pct: 70 }), video("c")];
+    expect(ids(uniqueVideos(twice))).toBe("bc");
+  });
 });
 
 describe("filterVideos", () => {
@@ -58,7 +67,7 @@ describe("filterVideos", () => {
     expect(ids(filterVideos(list, { ...all, state: "new" }))).toBe("ba");
     expect(ids(filterVideos(list, { ...all, state: "handled" }))).toBe("c");
     expect(ids(filterVideos(list, { ...all, type: "karaoke" }))).toBe("b");
-    expect((["confirmed", "candidate", "unheard"] as const).map((proof) => ids(filterVideos(list, { ...all, proof })))).toEqual(["b", "ca", "a"]);
+    expect((["confirmed", "candidate", "unproven"] as const).map((proof) => ids(filterVideos(list, { ...all, proof })))).toEqual(["b", "a", "c"]);
     expect(ids(filterVideos(list, { ...all, text: "fara VARA" }))).toBe("a");
     expect(ids(filterVideos(list, { ...all, text: "kun" }))).toBe("c");
   });
