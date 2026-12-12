@@ -29,6 +29,30 @@ Două probleme găsite azi în lista reală (`docs/echipa/radar/date/rampampam.j
 Regula pentru toți: **o cifră arătată juriului numără doar videouri confirmate după sunet.** Restul sunt
 „candidați”, arătați separat.
 
+## Starea la 22:40 (agentul lui Mihai o ține la zi)
+
+- **În `main`:** #27 al Anei (ascultătorul `python -m multivers_radar.asculta <track_id>`, viteza și înălțimea în
+  dovadă, referințe multiple, a doua bucată) și branch-ul lui Astra (audit, probă controlată, ascultare A/B).
+- **Astra nu poate asculta audio în Codex** (a spus-o din primul minut). A făcut în schimb: proba controlată
+  (`docs/echipa/radar/PROBA.md`: 6 din 6 transformări ale masterului recunoscute, cu eroare de tempo sub 0,25 %),
+  auditul listei (`AUDIT.md`) și o pagină de ascultare A/B pentru oameni (`scripts/radar/asculta.py`). Verdictele
+  oamenilor intră în radar prin același fișier `data/radar/verdicte/<track_id>.json`.
+- **Găsit de audit, reparat:** videourile cu versuri erau puse la „karaoke”; sunt reîncărcări ale originalului.
+- **Cifră nouă, separată:** reîncărcările originalului confirmate după sunet (10 videouri, 39,5 mil. de vizualizări la
+  „Rampampam”). Nu sunt „variante”, deci nu intră în cele 2,3 mil., dar sunt bani pe care labelul îi poate revendica.
+  `GoldmineItem` are `reuploads_count`, `reuploads_views` și `candidates_count`. **Iustin (Claude și Gemini): arătați-le
+  separat**, cu numele „Reîncărcări ale originalului”, lângă variantele confirmate și lângă candidați.
+- **În `main`, #30 al lui Iustin (sarcinile 4 și 5):** lista din Radar la sute de videouri (dovada pe rând, filtre,
+  căutare, revendicare în grup), panoul „Dovada” (cât seamănă sunetul, viteza și înălțimea, bucata din video lângă
+  original), Mina de aur și Acasă doar cu confirmate, reîncărcările originalului separat. Rezerva agentului lui Mihai
+  a fost oprită înainte să scrie ceva; nu există a doua variantă de interfață.
+- **În `main`, căutarea fără cotă:** `search_deep` caută și prin yt-dlp, 30 de sufixe (și în rusă, turcă, spaniolă),
+  cu titlul și cu „artist titlu”, câte 100 de rezultate. Nu consumă cotă YouTube. Detalii în
+  `workers/radar/README.md`. Testată doar cu răspunsuri salvate; pe YouTube adevărat rulează prima dată pe laptop.
+- **Urmează:** build nou pe laptop, scanare cu căutarea nouă, ascultătorul Anei pornit pe toate piesele.
+- **Pe laptop, 22:25:** 175 de videouri în listă, 114 ascultate, 83 confirmate după sunet. Clasificarea cu artistul
+  a scos vreo 50 de videouri greșite.
+
 ## Ce e nou în `main` pentru toți
 
 - `RadarVideo` are câmpuri de dovadă, toate opționale: `audio_pct` (gol = neascultat; de la 40 în sus = confirmat),

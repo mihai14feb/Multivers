@@ -29,6 +29,7 @@ python -m multivers_radar.search "Noapte pe A2"
 - **Memoria:** totul se salvează în `data/radar/youtube_cache.sqlite` din rădăcina repo-ului (folderul cu `AGENTS.md`), oricare ar fi folderul din care pornești (ignorat de git). O căutare se refolosește 7 zile, vizualizările 24 de ore. Același titlu scris cu altă literă mare nu mai costă nimic.
 - **Cota:** 10.000 de unități pe zi; o căutare costă 100, statisticile 1. Unitățile consumate se țin în aceeași bază. Când nu mai încape o căutare, sufixul se sare și apare în `SearchReport.skipped`. Cota se reface la miezul nopții, ora Pacificului (10:00 la noi).
 - Cheia vine din `YOUTUBE_API_KEY`.
+- **Căutarea fără cotă (`search_deep`):** pe lângă căutările prin API, radarul caută și prin yt-dlp (`ytsearchN:`), care nu cere cheie și nu consumă cotă. Sunt 30 de sufixe (și în rusă, turcă, spaniolă), fiecare cu titlul și cu „artist titlu”, câte 100 de rezultate. Rezultatele se țin în aceeași memorie, 7 zile. O căutare eșuată nu oprește scanarea; după 4 eșecuri la rând nu se mai pornesc altele. Setări: `MULTIVERS_RADAR_YTDLP=0` o oprește, `MULTIVERS_RADAR_YTDLP_REZULTATE` (implicit 100) e numărul de rezultate pe căutare, `MULTIVERS_RADAR_YTDLP_FIRE` (implicit 4) câte căutări merg deodată.
 - Fără biblioteci noi: HTTP cu `urllib`, memoria cu `sqlite3`, ambele din Python.
 
 Testele (`tests/test_search.py`) folosesc răspunsuri YouTube salvate în `tests/youtube` și nu ating rețeaua:
@@ -76,6 +77,25 @@ Decizia lui Mihai (stare/mihai.md, 14:45Z): radarul confirmă variantele după s
 - Scorurile după sunet se păstrează în `data/radar/audio/scoruri.json` (pe master și pe `SCORE_VERSION`) și se scriu pe loc, pe măsură ce se calculează: o scanare nouă nu le mai calculează, iar una oprită de limita de timp nu le pierde.
 - Dacă lipsește yt-dlp sau Chromaprint, masterul nu se poate citi sau descărcarea pică, scanarea se termină normal, pe metadate.
 - Testele nu ating rețeaua: descărcarea e simulată (`tests/conftest.py` o blochează în toate testele, în afară de cele marcate `descarcari`).
+
+## asculta.py · ascultătorul continuu
+
+```
+python -m multivers_radar.asculta trk_2d80dc925ac6
+python -m multivers_radar.asculta trk_2d80dc925ac6 --fire 6 --la-fiecare 20 --cel-mult 50
+python -m multivers_radar.asculta trk_2d80dc925ac6 --fara-scanari   # pe API-ul de la demo: doar scorurile, fără job-uri noi
+```
+
+- Ia piesa și lista din API (`GET /tracks/{id}`, `GET /radar?track_id=…`; adresa din `MULTIVERS_API_URL`, altfel `NEXT_PUBLIC_API_URL`, altfel `http://localhost:8000`) și ascultă toate videourile neascultate, fără limita de 60 s a scanării: întâi ce e deja descărcat, apoi după potrivire și vizualizări.
+- `--fire` videouri deodată (implicit `MULTIVERS_RADAR_FIRE`, 6). Fiecare scor se scrie pe loc în `scoruri.json`, deci oprit cu Ctrl+C se reia de unde a rămas. La fiecare `--la-fiecare` videouri ascultate cere o scanare nouă (`POST /tracks/{id}/radar/scan`): scanarea citește scorurile și interfața vede progresul.
+- Același fel de a asculta ca scanarea (`audio.confirm_one`), deci scorurile se potrivesc.
+
+### Dovada, referințele, a doua bucată (în `audio.py`, folosite și de scanare)
+
+- **Viteza și înălțimea:** perechea găsită de `speed.best_match` ajunge în `audio_speed` (tempo) și `audio_pitch` (înălțime), ca rapoarte față de original. În `scoruri.json`, lângă scor: `"<youtube_id>:<etichetă>": 61.2` rămâne număr, iar `"<youtube_id>:<etichetă>:dovada": {"pitch", "tempo", "ref", "bucata"}`. Scorurile vechi, fără dovadă, se refac de ascultător din bucata deja descărcată.
+- **Mai multe înregistrări de referință:** masterul, plus fiecare fișier audio din `data/radar/referinte/<track_id>/` (remixurile oficiale). Un video se compară cu toate și se leagă de cea cu care seamănă (`ref` în dovadă). Eticheta scorurilor se face din toate referințele: când adaugi un remix, toate videourile se ascultă din nou (din bucățile de pe disc, fără descărcări).
+- **A doua bucată:** un scor între 10 și 40 (nesigur) cere încă 30 s din alt loc al videoului (pe la 55 % din durată, fără să se suprapună cu prima), în `data/radar/audio/a-doua/`; rămâne scorul mai bun. Pragurile nu s-au schimbat.
+- Verificat în cloud (Linux, Python 3.12): testele (`tests/test_asculta.py`), plus o probă cu API-ul real, Redis și cele 235 de videouri din `scripts/radar_date_reale.py`, cu un master sintetic și descărcarea simulată (YouTube nu se poate descărca din cloud). Neverificat: descărcări reale și timpul pe laptopul de demo (ținta: 170 de videouri în sub o oră).
 
 ## classify.py
 

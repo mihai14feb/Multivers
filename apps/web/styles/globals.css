@@ -4,6 +4,9 @@
 @import "./studio.css";
 @import "./app.css";
 @import "./bento.css";
+@import "./radar.css";
+@import "./evidence.css";
+@import "./goldmine.css";
 
 /* Tema Tailwind, generată din aceleași tokenuri: bg-surface, text-ink-muted, border-line, rounded-lg … */
 @theme inline {

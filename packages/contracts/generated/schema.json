@@ -566,6 +566,27 @@
           "default": false,
           "title": "Content Id Claimed",
           "type": "boolean"
+        },
+        "reuploads_count": {
+          "default": 0,
+          "description": "Câte reîncărcări ale originalului a confirmat radarul după sunet.",
+          "minimum": 0,
+          "title": "Reuploads Count",
+          "type": "integer"
+        },
+        "reuploads_views": {
+          "default": 0,
+          "description": "Vizualizările acelor reîncărcări. Nu intră în unofficial_views.",
+          "minimum": 0,
+          "title": "Reuploads Views",
+          "type": "integer"
+        },
+        "candidates_count": {
+          "default": 0,
+          "description": "Câte videouri găsite n-au fost ascultate încă. Nu intră în nicio cifră.",
+          "minimum": 0,
+          "title": "Candidates Count",
+          "type": "integer"
         }
       },
       "required": [
@@ -579,7 +600,10 @@
         "videos_count",
         "channels_count",
         "demand",
-        "content_id_claimed"
+        "content_id_claimed",
+        "reuploads_count",
+        "reuploads_views",
+        "candidates_count"
       ],
       "title": "GoldmineItem",
       "type": "object"

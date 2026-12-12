@@ -2,20 +2,27 @@ from __future__ import annotations
 
 import html
 import json
+import logging
+import math
 import os
 import re
 import sqlite3
+import subprocess
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from multivers_contracts.storage import repo_root
+
+log = logging.getLogger("multivers.radar.search")
 
 API_URL = "https://www.googleapis.com/youtube/v3"
 
@@ -34,6 +41,22 @@ DEEP_QUERIES: tuple[tuple[bool, str, int], ...] = (
 )
 DEEP_MAX_RESULTS = 50
 
+# Căutarea prin yt-dlp nu cere cheie și nu consumă cotă, deci sufixele pot fi multe: aceleași ca la API, variantele
+# lor de scriere și cuvintele din țările unde piesa de demo a fost sus (Rusia/CSI, Turcia, America Latină).
+# Fiecare sufix se caută cu titlul și cu „artist titlu”, câte YTDLP_RESULTS rezultate pe căutare.
+YTDLP_RESULTS = int(os.environ.get("MULTIVERS_RADAR_YTDLP_REZULTATE", "100"))
+YTDLP_SUFFIXES: tuple[str, ...] = (
+    "", "sped up", "speed up", "sped up tiktok", "nightcore", "slowed", "slowed reverb", "slowed + reverb",
+    "reverb", "bass boosted", "bass boost", "8d audio", "karaoke", "instrumental", "acapella", "vocals only",
+    "lyrics", "tiktok", "tiktok version", "daycore", "1 hour", "loop", "mashup",
+    "ускоренная", "замедленная", "speed up версия", "hızlandırılmış", "yavaşlatılmış", "acelerado", "lento",
+)
+YTDLP_TIMEOUT_SEC = 180.0
+# După atâtea căutări eșuate la rând nu mai pornim altele: fără rețea, 60 de căutări ar ține scanarea zeci de minute.
+YTDLP_MAX_FAILURES = 4
+YOUTUBE_ID = re.compile(r"[A-Za-z0-9_-]{11}")
+LIVE_NOW = ("is_live", "is_upcoming")
+
 DAILY_QUOTA_UNITS = 10_000
 COST = {"search": 100, "videos": 1, "channels": 1}
 QUOTA_TZ = ZoneInfo("America/Los_Angeles")
@@ -47,6 +70,10 @@ VIDEO_PARTS = "snippet,statistics,contentDetails"
 DEFAULT_CACHE_PATH = Path("data/radar/youtube_cache.sqlite")
 
 Fetch = Callable[[str, dict[str, str]], dict]
+# (comanda, limita de timp în secunde) -> ce a scris yt-dlp la ieșire
+Run = Callable[[list[str], float], str]
+# (interogarea, câte rezultate) -> videouri ca la parse_search, sau None dacă yt-dlp n-a mers
+YtdlpSearch = Callable[[str, int], list[dict] | None]
 
 
 class QuotaExceeded(Exception):
@@ -80,6 +107,8 @@ class SearchReport:
     from_cache: list[str]
     from_api: list[str]
     skipped: list[str]
+    # interogările yt-dlp care au dat rezultate (cerute acum sau din memorie); nu consumă cotă
+    from_ytdlp: list[str] = field(default_factory=list)
 
     @property
     def complete(self) -> bool:
@@ -153,6 +182,16 @@ def parse_channels(response: dict) -> dict[str, dict]:
     }
 
 
+def fill_missing(c: Candidate, v: dict) -> None:
+    """Același video găsit a doua oară: completează ce lipsea (căutarea prin API nu dă vizualizări, yt-dlp dă)."""
+    for name in ("views", "duration_sec"):
+        if getattr(c, name) is None and v.get(name) is not None:
+            setattr(c, name, v[name])
+    for name in ("description", "channel", "channel_id"):
+        if not getattr(c, name) and v.get(name):
+            setattr(c, name, v[name])
+
+
 def merge(results: dict[str, list[dict]]) -> list[Candidate]:
     by_id: dict[str, Candidate] = {}
     for suffix, videos in results.items():
@@ -161,9 +200,141 @@ def merge(results: dict[str, list[dict]]) -> list[Candidate]:
             if c is None:
                 c = Candidate(url=f"https://www.youtube.com/watch?v={v['youtube_id']}", **v)
                 by_id[v["youtube_id"]] = c
+            else:
+                fill_missing(c, v)
             if suffix not in c.suffixes:
                 c.suffixes.append(suffix)
     return list(by_id.values())
+
+
+def ytdlp_command() -> list[str] | None:
+    """Comanda de bază yt-dlp (aceeași ca la descărcări) sau None dacă yt-dlp lipsește."""
+    try:
+        from .audio import ytdlp_cmd
+
+        return ytdlp_cmd()
+    except Exception as e:  # audio.py cere numpy și ffmpeg; căutarea prin API trebuie să meargă și fără ele
+        log.warning("Nu pot afla comanda yt-dlp: %s", e)
+        return None
+
+
+def to_number(raw: object) -> float | None:
+    """Un număr din JSON-ul yt-dlp, sau None dacă lipsește ori nu e număr."""
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)) or not math.isfinite(raw) or raw < 0:
+        return None
+    return float(raw)
+
+
+def to_text(raw: object) -> str:
+    return raw if isinstance(raw, str) else ""
+
+
+def ytdlp_video(entry: object) -> dict | None:
+    """Un rezultat yt-dlp în forma de la parse_search, sau None dacă nu e un video obișnuit."""
+    if not isinstance(entry, dict) or entry.get("live_status") in LIVE_NOW:
+        return None
+    video_id, title = to_text(entry.get("id")), to_text(entry.get("title"))
+    if not YOUTUBE_ID.fullmatch(video_id) or not title.strip():
+        return None
+    views, duration = to_number(entry.get("view_count")), to_number(entry.get("duration"))
+    return {
+        "youtube_id": video_id,
+        "title": title,
+        "description": to_text(entry.get("description")),
+        "channel": to_text(entry.get("channel")) or to_text(entry.get("uploader")),
+        "channel_id": to_text(entry.get("channel_id")),
+        "published_at": "",
+        "views": int(views) if views is not None else None,
+        "duration_sec": duration or None,
+    }
+
+
+def parse_ytdlp(payload: dict) -> list[dict]:
+    """Rezultatele din `yt-dlp --dump-single-json`, fără transmisiuni în direct sau programate și fără intrări stricate."""
+    entries = payload.get("entries") if isinstance(payload, dict) else None
+    return [v for v in map(ytdlp_video, entries or []) if v is not None]
+
+
+def run_ytdlp(cmd: list[str], timeout: float) -> str:
+    done = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", timeout=timeout, check=True)
+    return done.stdout
+
+
+def failure_reason(e: Exception) -> str:
+    """Ultima linie scrisă de yt-dlp la eroare, altfel mesajul excepției."""
+    stderr = getattr(e, "stderr", None)
+    lines = stderr.strip().splitlines() if isinstance(stderr, str) else []
+    return (lines[-1] if lines else str(e) or type(e).__name__)[:300]
+
+
+def ytdlp_search(
+    query: str, limit: int = YTDLP_RESULTS, run: Run | None = None, timeout: float = YTDLP_TIMEOUT_SEC
+) -> list[dict] | None:
+    """Caută pe YouTube prin yt-dlp, fără cheie și fără cotă.
+
+    Întoarce videourile găsite (poate niciunul) sau None dacă yt-dlp lipsește, depășește timpul, iese cu eroare
+    ori scrie altceva decât JSON. Nu ridică excepții.
+    """
+    base = ytdlp_command()
+    if base is None:
+        log.warning("yt-dlp lipsește; sar căutarea „%s”", query)
+        return None
+    query = " ".join(query.split())
+    cmd = [*base, f"ytsearch{max(1, int(limit))}:{query}", "--flat-playlist", "--dump-single-json", "--no-warnings",
+           "--skip-download"]
+    try:
+        payload = json.loads((run or run_ytdlp)(cmd, timeout))
+    except Exception as e:  # yt-dlp lipsă, timp depășit, cod de ieșire, JSON stricat: scanarea merge mai departe
+        log.warning("Căutarea yt-dlp „%s” a eșuat: %s", query, failure_reason(e))
+        return None
+    if not isinstance(payload, dict):
+        log.warning("Căutarea yt-dlp „%s” a eșuat: răspunsul nu e un obiect JSON", query)
+        return None
+    return parse_ytdlp(payload)
+
+
+def default_ytdlp() -> YtdlpSearch | None:
+    """Căutarea yt-dlp folosită când Searcher nu primește una: oprită cu MULTIVERS_RADAR_YTDLP=0 sau fără yt-dlp."""
+    if os.environ.get("MULTIVERS_RADAR_YTDLP", "1") == "0" or ytdlp_command() is None:
+        return None
+    return ytdlp_search
+
+
+def ytdlp_queries(title: str, artist: str = "") -> list[tuple[str, str]]:
+    """(eticheta sufixului, interogarea) pentru yt-dlp: fiecare sufix cu titlul și, dacă știm artistul, cu „artist titlu”."""
+    title, artist = " ".join((title or "").split()), " ".join((artist or "").split())
+    if not title:
+        return []
+    bases = [("titlu", title)] + ([("artist", f"{artist} {title}")] if artist else [])
+    return [(suffix or plain, f"{base} {suffix}".strip()) for plain, base in bases for suffix in YTDLP_SUFFIXES]
+
+
+def ytdlp_key(query: str, limit: int) -> str:
+    return f"ytdlp:{limit}:{query.casefold()}"
+
+
+def ytdlp_threads() -> int:
+    return max(1, int(os.environ.get("MULTIVERS_RADAR_YTDLP_FIRE", "4")))
+
+
+class Breaker:
+    """Numără eșecurile la rând; de la `limit` în sus nu se mai pornesc căutări noi. O reușită îl readuce la zero."""
+
+    def __init__(self, limit: int):
+        self.limit = limit
+        self.failures = 0
+        self.lock = threading.Lock()
+
+    def open(self) -> bool:
+        with self.lock:
+            return self.failures >= self.limit
+
+    def record(self, ok: bool) -> None:
+        with self.lock:
+            self.failures = 0 if ok else self.failures + 1
+            tripped = self.failures == self.limit
+        if tripped:
+            log.warning("yt-dlp a eșuat de %d ori la rând; nu mai pornesc alte căutări în scanarea asta", self.limit)
 
 
 def http_fetch(endpoint: str, params: dict[str, str]) -> dict:
@@ -234,11 +405,14 @@ class Searcher:
         fetch: Fetch = http_fetch,
         daily_units: int = DAILY_QUOTA_UNITS,
         clock: Callable[[], float] = time.time,
+        ytdlp: YtdlpSearch | bool | None = None,
     ):
+        """`ytdlp`: căutarea fără cotă. None o alege singur (vezi default_ytdlp), False o oprește, o funcție o înlocuiește."""
         self.cache = cache or Cache()
         self.fetch = fetch
         self.daily_units = daily_units
         self.clock = clock
+        self.ytdlp: YtdlpSearch | None = ytdlp if callable(ytdlp) else None if ytdlp is False else default_ytdlp()
 
     def _day(self) -> str:
         return quota_day(datetime.fromtimestamp(self.clock(), UTC))
@@ -321,9 +495,70 @@ class Searcher:
                 (from_cache if cached else from_api).append(label)
                 if not more:
                     break
-        report = SearchReport(merge(results), from_cache, from_api, skipped)
+        by_label, ytdlp_cached, ytdlp_fetched = self.search_ytdlp(title, artist, refresh=refresh)
+        for label, videos in by_label.items():
+            results.setdefault(label, []).extend(videos)
+        report = SearchReport(merge(results), from_cache, from_api, skipped, ytdlp_fetched + ytdlp_cached)
         self._add_stats(report.candidates)
         return report
+
+    def search_ytdlp(
+        self, title: str, artist: str = "", refresh: bool = False
+    ) -> tuple[dict[str, list[dict]], list[str], list[str]]:
+        """Căutările yt-dlp pentru o piesă, fără cotă: (videouri pe sufix, interogări din memorie, interogări cerute acum).
+
+        Memoria sqlite nu poate fi folosită din mai multe fire, deci se citește și se scrie doar aici, pe firul
+        apelantului; pe fire separate rulează doar yt-dlp. O interogare eșuată (None) nu se salvează, ca să fie
+        reîncercată la scanarea următoare; una fără rezultate (listă goală) se salvează.
+        """
+        if self.ytdlp is None:
+            return {}, [], []
+        limit, now = YTDLP_RESULTS, self.clock()
+        queries = ytdlp_queries(title, artist)
+        found: dict[str, list[dict]] = {}
+        from_cache, missing = [], []
+        for _, query in queries:
+            body = None if refresh else self.cache.get(ytdlp_key(query, limit), SEARCH_TTL_SEC, now)
+            if isinstance(body, dict) and isinstance(body.get("items"), list):
+                found[query] = body["items"]
+                from_cache.append(query)
+            else:
+                missing.append(query)
+        for query, items in self._fetch_ytdlp(missing, limit):
+            if items is not None:
+                self.cache.put(ytdlp_key(query, limit), {"items": items}, self.clock())
+                found[query] = items
+        results: dict[str, list[dict]] = {}
+        for label, query in queries:
+            if query in found:
+                results.setdefault(label, []).extend(found[query])
+        return results, from_cache, [q for q in missing if q in found]
+
+    def _fetch_ytdlp(self, queries: list[str], limit: int) -> Iterator[tuple[str, list[dict] | None]]:
+        """Rulează yt-dlp pe fire separate și dă (interogare, rezultat) pe măsură ce se termină, pe firul apelantului."""
+        if not queries:
+            return
+        breaker = Breaker(YTDLP_MAX_FAILURES)
+
+        def one(query: str) -> list[dict] | None:
+            if breaker.open():
+                return None
+            try:
+                items = self.ytdlp(query, limit)
+            except Exception as e:  # o căutare înlocuită care ridică nu are voie să oprească scanarea
+                log.warning("Căutarea yt-dlp „%s” a eșuat: %s", query, e)
+                items = None
+            breaker.record(items is not None)
+            return items
+
+        pool = ThreadPoolExecutor(max_workers=ytdlp_threads())
+        try:
+            futures = {pool.submit(one, query): query for query in queries}
+            for done in as_completed(futures):
+                yield futures[done], done.result()
+        finally:
+            # la întrerupere (Ctrl+C) nu mai așteptăm zecile de căutări care n-au pornit încă
+            pool.shutdown(wait=True, cancel_futures=True)
 
     def _add_stats(self, candidates: list[Candidate]) -> None:
         if not candidates:
@@ -332,8 +567,9 @@ class Searcher:
         subs = self._lookup("channels", [c.channel_id for c in candidates if c.channel_id], "statistics", parse_channels)
         for c in candidates:
             v = videos.get(c.youtube_id, {})
-            c.views = v.get("views")
-            c.duration_sec = v.get("duration_sec")
+            # API-ul are întâietate; când nu are valoare (cotă terminată), rămâne ce a adus yt-dlp
+            c.views = v["views"] if v.get("views") is not None else c.views
+            c.duration_sec = v.get("duration_sec") or c.duration_sec
             c.tags = v.get("tags", [])
             c.category_id = v.get("category_id")
             c.description = v.get("description") or c.description
