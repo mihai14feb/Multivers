@@ -18,7 +18,7 @@ from pathlib import Path
 from multivers_contracts.storage import repo_root
 
 from .match import RATES, FingerprintError, Fingerprint, ffmpeg_path, match_pct
-from .speed import Reference, best_match, reference_key
+from .speed import Reference, best_match, reference_file, reference_key
 
 CLIP_SEC = 30
 SKIP_INTRO_SEC = 30
@@ -43,6 +43,22 @@ AUDIO_DIR = Path("data/radar/audio")
 EXTS = (".m4a", ".webm", ".opus", ".mp3", ".ogg", ".wav")
 
 Download = Callable[[str, float, Path, float], Path | None]
+SECOND_DIR = "a-doua"
+REFERENCES_DIR = Path("data/radar/referinte")
+
+
+class Heard(float):
+    pitch: float | None = None
+    tempo: float | None = None
+    ref: str | None = None
+
+    @classmethod
+    def of(cls, pct: float, proof: dict | None = None) -> Heard:
+        out = cls(pct)
+        for k, v in (proof or {}).items():
+            if k in ("pitch", "tempo", "ref"):
+                setattr(out, k, v)
+        return out
 
 
 @dataclass
@@ -94,6 +110,18 @@ def clip_start(duration_sec: float | None) -> float:
     return SKIP_INTRO_SEC if duration_sec and duration_sec >= SKIP_INTRO_SEC + CLIP_SEC else 0
 
 
+def second_start(duration_sec: float | None) -> float | None:
+    first = clip_start(duration_sec)
+    if duration_sec is None:
+        return first + CLIP_SEC + 60
+    start = round(min(max(first + CLIP_SEC + 15, duration_sec * 0.55), duration_sec - CLIP_SEC), 1)
+    return start if start >= first + CLIP_SEC / 2 else None
+
+
+def doubtful(pct: float) -> bool:
+    return AUDIO_OTHER_PCT <= pct < AUDIO_MIN_PCT
+
+
 def cached_clip(folder: Path, youtube_id: str) -> Path | None:
     return next((p for p in folder.glob(f"{youtube_id}.*") if p.suffix in EXTS and p.stat().st_size > 0), None)
 
@@ -131,34 +159,80 @@ def rates_near(speed: float | None) -> list[float]:
     return sorted(RATES, key=lambda r: abs(r - speed))[:4]
 
 
+Refs = Reference | Fingerprint | Sequence[tuple[str, Reference]]
+
+
 def as_reference(reference: Reference | Fingerprint) -> Reference:
     return reference if isinstance(reference, Reference) else Reference(reference)
 
 
-def score_tag(reference: Reference) -> str:
-    return f"{SCORE_VERSION}:{hashlib.sha1(','.join(map(str, reference.fingerprint)).encode()).hexdigest()[:12]}"
+def as_references(reference: Refs) -> list[tuple[str, Reference]]:
+    if isinstance(reference, Reference) or not reference or not isinstance(reference[0], tuple):
+        return [("master", as_reference(reference))]
+    return list(reference)
 
 
-def confirm_one(
-    target: Target, reference: Reference | Fingerprint, folder: Path, deadline: float, fetch: Download
-) -> float | None:
-    reference = as_reference(reference)
+def score_tag(reference: Refs) -> str:
+    prints = ";".join(",".join(map(str, r.fingerprint)) for _, r in as_references(reference))
+    return f"{SCORE_VERSION}:{hashlib.sha1(prints.encode()).hexdigest()[:12]}"
+
+
+def references_dir(track_id: str) -> Path:
+    base = REFERENCES_DIR if REFERENCES_DIR.is_absolute() else repo_root() / REFERENCES_DIR
+    return base / track_id
+
+
+def references(master_key: str, track_id: str | None = None) -> list[tuple[str, Reference]]:
+    out = [("master", reference_key(master_key))]
+    if track_id and (folder := references_dir(track_id)).is_dir():
+        for path in sorted(p for p in folder.iterdir() if p.suffix.lower() in EXTS + (".flac",)):
+            try:
+                out.append((path.stem, reference_file(path)))
+            except FingerprintError:
+                pass
+    return out
+
+
+def score_piece(refs: list[tuple[str, Reference]], path: Path, speed: float | None) -> Heard:
+    best = Heard(0.0)
+    for name, reference in refs:
+        if reference.spectrum is None:
+            pct, rate = match_pct(reference.fingerprint, path, 0, CLIP_SEC, rates_near(speed))
+            heard = Heard.of(pct, {"pitch": rate, "tempo": rate, "ref": name})
+        else:
+            m = best_match(reference, path, speed, 0, CLIP_SEC)
+            heard = Heard.of(m.pct, {"pitch": round(m.pitch, 4), "tempo": round(m.tempo, 4), "ref": name})
+        if heard > best or best.ref is None:
+            best = heard
+    return best
+
+
+def confirm_one(target: Target, reference: Refs, folder: Path, deadline: float, fetch: Download) -> Heard | None:
+    refs = as_references(reference)
     path = cached_clip(folder, target.youtube_id) or fetch(
         target.youtube_id, clip_start(target.duration_sec), folder, deadline - time.monotonic()
     )
     if path is None or time.monotonic() > deadline:
         return None
     try:
-        if reference.spectrum is None:  # fără spectrul masterului rămâne grila veche de viteze
-            pct = match_pct(reference.fingerprint, path, 0, CLIP_SEC, rates_near(target.speed))[0]
-        else:
-            pct = best_match(reference, path, target.speed, 0, CLIP_SEC).pct
+        heard = score_piece(refs, path, target.speed)
     except FingerprintError:
-        path.unlink(missing_ok=True)  # descărcare ruptă: la scanarea următoare se ia din nou
+        path.unlink(missing_ok=True)
         return None
-    # Se salvează pe loc: dacă scanarea a ajuns între timp la limita de timp, scorul rămâne pentru următoarea.
-    remember_score(folder, f"{target.youtube_id}:{score_tag(reference)}", pct)
-    return pct
+    piece = 1
+    if doubtful(heard) and (start := second_start(target.duration_sec)) is not None:
+        other = folder / SECOND_DIR
+        second = cached_clip(other, target.youtube_id) or fetch(target.youtube_id, start, other, deadline - time.monotonic())
+        if second is not None:
+            try:
+                again = score_piece(refs, second, target.speed)
+                if again > heard:
+                    heard, piece = again, 2
+            except FingerprintError:
+                second.unlink(missing_ok=True)
+    key = f"{target.youtube_id}:{score_tag(refs)}"
+    remember_score(folder, key, float(heard), {"pitch": heard.pitch, "tempo": heard.tempo, "ref": heard.ref, "bucata": piece})
+    return heard
 
 
 def confirm(
@@ -166,22 +240,23 @@ def confirm(
     master_key: str,
     budget_sec: float = BUDGET_SEC,
     fetch: Download = download,
-    reference: Reference | Fingerprint | None = None,
+    reference: Refs | None = None,
     folder: Path | None = None,
     grace_sec: float = GRACE_SEC,
+    track_id: str | None = None,
 ) -> dict[str, float]:
     if not targets or not chromaprint_available() or (fetch is download and ytdlp_cmd() is None):
         return {}
     deadline = time.monotonic() + budget_sec
     try:
-        reference = as_reference(reference) if reference is not None else reference_key(master_key)
+        reference = as_references(reference) if reference is not None else references(master_key, track_id)
     except Exception:
         return {}
     folder = folder or audio_dir()
     # Un scor calculat o dată nu se mai calculează: pe Windows, amprentele unei bucăți durează câteva secunde.
     tag = score_tag(reference)
     known = load_scores(folder)
-    out = {t.youtube_id: known[k] for t in targets if (k := f"{t.youtube_id}:{tag}") in known}
+    out = {t.youtube_id: Heard.of(known[k], known.get(f"{k}:dovada")) for t in targets if (k := f"{t.youtube_id}:{tag}") in known}
     with _busy_lock:  # ce a rămas în lucru de la scanarea dinainte nu se pornește a doua oară
         todo = [t for t in targets if t.youtube_id not in out and (str(folder), t.youtube_id) not in _busy]
         # Din rest: ce e deja descărcat se ascultă mereu; se descarcă cel mult MAX_VIDEOS noi.
@@ -190,7 +265,7 @@ def confirm(
         fresh = [t for t in todo if not cached_clip(folder, t.youtube_id)][:MAX_VIDEOS]
         _busy.update((str(folder), t.youtube_id) for t in ready + fresh)
 
-    def work(target: Target) -> float | None:
+    def work(target: Target) -> Heard | None:
         try:
             return confirm_one(target, reference, folder, deadline + grace_sec, fetch)
         finally:
@@ -226,9 +301,9 @@ _busy: set[tuple[str, str]] = set()  # (folder, youtube_id) în lucru chiar acum
 _busy_lock = threading.Lock()
 
 
-def remember_score(folder: Path, key: str, pct: float) -> None:
+def remember_score(folder: Path, key: str, pct: float, proof: dict | None = None) -> None:
     with _scores_lock:  # bucățile se ascultă în paralel
-        save_scores(folder, {**load_scores(folder), key: pct})
+        save_scores(folder, {**load_scores(folder), key: pct, **({f"{key}:dovada": proof} if proof else {})})
 
 
 def combine(meta_pct: float, audio_pct: float | None) -> float:
