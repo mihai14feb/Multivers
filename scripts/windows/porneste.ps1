@@ -170,7 +170,7 @@ if ($health) {
 }
 # ----------------------------------------------------------------- 7. ffmpeg (opțional)
 # Pentru clipurile worker-ului simulat (hook pe ecran și sunet) și pentru randarea video.
-# Vine la final, ca API-ul să meargă deja cât se descarcă (~120 MB).
+# Vine la final, ca API-ul să meargă deja cât se descarcă (~105 MB).
 Pas "ffmpeg (clipuri cu sunet)"
 $ffmpegDir = Join-Path $Tools "ffmpeg"
 $ffmpegExe = Join-Path $ffmpegDir "bin\ffmpeg.exe"
@@ -180,9 +180,11 @@ if (Get-Command ffmpeg -ErrorAction SilentlyContinue) {
     Ok "ffmpeg e în .tools\ffmpeg."
 } else {
     try {
-        Ok "Descarc ffmpeg (~120 MB). API-ul merge deja; poți folosi interfața între timp."
+        Ok "Descarc ffmpeg (~105 MB). API-ul merge deja; poți folosi interfața între timp."
         $zip = Join-Path $Tools "ffmpeg.zip"
-        Invoke-WebRequest "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile $zip
+        # oglinda de pe GitHub e de obicei mult mai rapidă decât gyan.dev
+        try { Invoke-WebRequest "https://github.com/GyanD/codexffmpeg/releases/download/8.1/ffmpeg-8.1-essentials_build.zip" -OutFile $zip }
+        catch { Invoke-WebRequest "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile $zip }
         $tmp = Join-Path $Tools "ffmpeg-tmp"
         if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
         Expand-Archive $zip -DestinationPath $tmp -Force
