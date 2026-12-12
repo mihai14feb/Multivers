@@ -27,7 +27,7 @@ Actualizat: 2026-12-12T20:25Z · de agentul Claude al lui Andrei
 De la / către: Andrei → Mihai
 Ce afectează: toate clipurile randate după merge (cadrul, culorile) și stocarea (un .plan.json lângă fiecare clip)
 Ce s-a schimbat: SCHIMBARI.md, „un cadru fix 9:16 ales pe dovezi”. Înlocuiește cererea mea de la 18:25Z.
-Dovezi: video/clips 99 de teste (+2 sărite), video/render 40 (+4 sărite); cele 4 stiluri randate cu Remotion în cloud,
+Dovezi: video/clips 100 de teste (+2 sărite), video/render 40 (+4 sărite); cele 4 stiluri randate cu Remotion în cloud,
   verificarea fișierului = READY la toate. Neverificat: Windows, Dell, filmări reale cu artiști.
 Ce cer, exact, pe Dell, după merge (5 minute):
   1. python -c "import onnxruntime; print(onnxruntime.__version__)"   (dacă dă eroare, încadrarea merge doar pe mișcare)
@@ -222,7 +222,7 @@ Răspuns:
 
 - Ultima stare verificată: `andrei/render`, cu `main` adus la zi (`54381cd`), la 2026-12-12T20:25Z.
 - Gata: cele patru șabloane; `render_clip`; `export_release`; `preflight`; rezerva Pixabay; cadrul fix 9:16 pe dovezi; planul de lângă clip; verificarea fișierului randat; Reels dintr-o înregistrare (interval, momente, capitole).
-- Verificat: Linux, 2 nuclee, Python 3.13, Node 22, Redis simulat (fakeredis), stocare locală. `python scripts/teste.py`: contract 38, API 67, video trecute; pqcrypto, audio și radar sărite (nu sunt instalate aici). Teste: video/clips 99 (+2 sărite), video/render 40 (+4 sărite), Remotion 21. Randare reală cu Remotion, 15 s, pentru cele 4 stiluri: verificarea fișierului dă `READY`. Reluarea automată pe culorile vechi: încercată cu o setare greșită, clipul a ieșit. Proba de 72 s (sunet și imagine sintetice): momente [0; 19,86), [19,86; 37,98), [56,01; 72), capitole [0; 19,86), [19,86; 56,01), [56,01; 72), intervalul [23; 34) neschimbat, cu avertismente.
+- Verificat: Linux, 2 nuclee, Python 3.13, Node 22, Redis simulat (fakeredis), stocare locală. `python scripts/teste.py`: contract 38, API 67, video trecute; pqcrypto, audio și radar sărite (nu sunt instalate aici). Teste: video/clips 100 (+2 sărite), video/render 40 (+4 sărite), Remotion 21. Randare reală cu Remotion, 15 s, pentru cele 4 stiluri: verificarea fișierului dă `READY`. Reluarea automată pe culorile vechi: încercată cu o setare greșită, clipul a ieșit. Proba de 72 s (sunet și imagine sintetice): momente [0; 19,86), [19,86; 37,98), [56,01; 72), capitole [0; 19,86), [19,86; 56,01), [56,01; 72), intervalul [23; 34) neschimbat, cu avertismente.
 - Neverificat: Windows; Dell; filmări reale cu artiști; o înregistrare reală de concert sau interviu; `onnxruntime` 1.32 de pe stick cu modelul de fețe (aici a rulat 1.29); filtrul de culoare pe ffmpeg-ul Remotion de Windows; Pixabay cu cheie reală.
 - Viteza încadrării, 30 s de 1920 × 1080, pe 2 nuclee: 1,65 s când filmarea are cadre-cheie rare (înainte 2,47 s), 0,58 s când are un cadru-cheie pe secundă. Ținta de sub 1 s e atinsă doar în al doilea caz. Pe Dell nu a fost măsurată (`python -m multivers_clips.masoara`).
 - Limite: fețele sub circa 3 % din lățimea filmării nu sunt văzute (rămâne mijlocul); „vorbire” e estimată din sunet, fără transcriere; descrierea probei de 72 s și tabelul de teste din cerință au fost refăcute din rezultatele așteptate, nu copiate din cerință.

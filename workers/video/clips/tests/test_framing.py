@@ -236,3 +236,14 @@ def test_detectorul_gaseste_o_fata_adevarata(tmp_path):
            "-filter_complex", "[1]scale=512:512[f];[0][f]overlay=x=104:y=200:shortest=1", "-t", "4", "-pix_fmt", "yuv420p", str(src))
     d = decide_crop(src)
     assert (d.status, d.source) == (OK, "faces") and d.center < 0.3 and not d.needs_review
+
+
+def test_miscarea_slaba_din_fundal_nu_strica_incadrarea_pe_subiectul_care_se_misca(tmp_path):
+    # fundal care se schimbă încet peste tot + un dreptunghi care se mișcă în dreapta: 80 % din mișcare e la el
+    src = tmp_path / "fundal_viu.mp4"
+    ffmpeg("-f", "lavfi", "-i", "gradients=s=1280x720:c0=0x1a1a2a:c1=0x3a2a4a:d=4:r=30:seed=7",
+           "-f", "lavfi", "-i", "color=c=0x30c060:s=130x340:r=30:d=4",
+           "-filter_complex", "[0][1]overlay=x='870+60*sin(t*5)':y=180:eval=frame", "-pix_fmt", "yuv420p", str(src))
+    d = decide_crop(src)
+    assert (d.status, d.source) == (OK, "motion") and d.center == pytest.approx(0.73, abs=0.07) and d.needs_review
+    assert d.evidence["motion"]["share"] >= 0.8

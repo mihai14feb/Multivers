@@ -32,7 +32,7 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 - **De ce:** pe o filmare de probă fără niciun om, încadrarea veche a mutat cadrul la 25 % din lățime. Verificarea fișierului a găsit că randarea ieșea „full range”.
 - **Pe cine afectează:** toate clipurile randate de acum. Nimic în contract, API sau interfață. Stocarea primește un fișier în plus pe clip.
 - **Ce ai de făcut:** nimic ca să meargă. `onnxruntime` e deja în lista de pe stick; fără el, încadrarea merge doar pe mișcare. Mihai: vezi cererea din [stare/andrei.md](stare/andrei.md).
-- **Cum a fost verificat:** Linux, 2 nuclee. Teste: video/clips 99 (+2 sărite), video/render 40 (+4 sărite). Randare reală cu Remotion pentru toate cele 4 stiluri: verificarea dă `READY`. Detectorul, pe o poză de probă pusă pe fundal (poza nu e în repo). **Neverificat:** filmări reale cu artiști, Windows, Dell.
+- **Cum a fost verificat:** Linux, 2 nuclee. Teste: video/clips 100 (+2 sărite), video/render 40 (+4 sărite). Randare reală cu Remotion pentru toate cele 4 stiluri: verificarea dă `READY`. Detectorul, pe o poză de probă pusă pe fundal (poza nu e în repo). **Neverificat:** filmări reale cu artiști, Windows, Dell.
 - **Unde e:** `workers/video/clips`, `workers/video/render`; urcat pe branch (`andrei/render`, pull requestul nr. 31).
 - **Cum se întoarce:** în `.env`, apoi worker-ele repornite: `MULTIVERS_INCADRARE=mijloc` (tăiere la mijloc), `MULTIVERS_RENDER_CULOARE=default` (culorile vechi). Fișierele `.plan.json` pot rămâne; nu le citește altcineva.
 

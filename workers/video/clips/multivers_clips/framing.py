@@ -226,9 +226,11 @@ def motion_subject(frames: np.ndarray, window: float) -> tuple[Subject | None, d
     info.update(share=round(share, 3), steady=round(steady, 3), uniform=round(win / w, 3))
     if not (share >= MOTION_SHARE and share - win / w >= MOTION_GAIN and steady >= MOTION_STEADY):
         return None, info
-    cum = np.cumsum(cols) / cols.sum()
-    left, right = float(x[np.searchsorted(cum, 0.05)]), float(x[min(w - 1, np.searchsorted(cum, 0.95))])
-    return Subject(left=left, right=right, cx=float(cols @ x / cols.sum()), presence=steady,
+    # cutia subiectului: miezul mișcării din fereastra aleasă (5–95 %), nu și mișcarea slabă împrăștiată în rest
+    inside, xs = cols[best:best + win], x[best:best + win]
+    cum = np.cumsum(inside) / inside.sum()
+    left, right = float(xs[np.searchsorted(cum, 0.05)]), float(xs[min(win - 1, np.searchsorted(cum, 0.95))])
+    return Subject(left=left, right=right, cx=float(inside @ xs / inside.sum()), presence=steady,
                    score=share, kind="motion"), info
 
 
