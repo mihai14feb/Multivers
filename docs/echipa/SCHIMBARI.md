@@ -20,6 +20,16 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 
 ## Intrări
 
+### 2026-12-12 · Video: patru șabloane, verificarea laptopului, erori noi
+
+- **Ce s-a schimbat:** fiecare `template_style` are acum șablonul lui (Hook mare, Versuri pe ecran, Înainte / după, Reacție). „Înainte / după” citește și masterul piesei. Pe video apare hook-ul în română, dacă există. O randare blocată e oprită după 10 minute. `python -m multivers_render.preflight` verifică laptopul (Node, ffmpeg, Redis, coada video, stocarea, criptarea).
+- **De ce:** celelalte trei stiluri ieșeau ca „Hook mare”; lipsa unui program dădea o eroare tehnică; o randare agățată bloca coada o oră.
+- **Pe cine afectează:** interfața (clipurile arată diferit pe stil; erori noi, listate în [stare/andrei.md](stare/andrei.md)); cine pregătește laptopul de demo.
+- **Ce ai de făcut:** pe laptopul de demo, `python -m multivers_render.preflight --pregateste`, o dată, cu internet. Nimic altceva.
+- **Cum a fost verificat:** testele din `workers/video` și o randare reală pentru fiecare stil, pe Linux, cu Redis simulat. Pe Windows: încă nu.
+- **Unde e:** `workers/video`; urcat pe branch (`andrei/render`).
+- **Cum se întoarce:** `git revert` pe commit-uri; stilurile revin la „Hook mare”.
+
 ### 2026-12-12 · Radar: id-ul din piesă + video; interfața în Docker spre api:8000
 
 - **Ce s-a schimbat:** `RadarVideo.id` = `rdr_` + 16 hex din `sha256(track_id:youtube_id)` (înainte `rdr_{youtube_id}`); fără `YOUTUBE_API_KEY`, rezultatele salvate se găsesc și după titlul normalizat al piesei. În Docker, `web` are `packages/contracts` și `NEXT_PUBLIC_API_URL=http://api:8000`.

@@ -1,49 +1,52 @@
 # Stare · Andrei
 
-Actualizat: 2026-12-12T10:45Z · de agentul Claude al lui Andrei
+Actualizat: 2026-12-12T11:41Z · de agentul Claude al lui Andrei
 
 ## Acum
 
 | Lucrare | Stare | Unde a ajuns | Branch | Următorul pas |
 | --- | --- | --- | --- | --- |
-| Șablonul „Hook mare” (Remotion) | În verificare | urcat pe branch | `andrei/remotion` | Andrei confirmă aspectul pe un clip cu filmare reală |
-| Cele mai bune 15 secunde și tăierea la 9:16 | În verificare | urcat pe branch | `andrei/clips` | merge în `main` |
-| Worker-ul cozii `video`: `render_clip`, `export_release` | În verificare | urcat pe branch | `andrei/render` | rulare pe Windows, cu Redis real și API-ul pornit |
-| „Versuri pe ecran”, „Înainte / după”, „Reacție” | De făcut | — | — | după ce demo-ul merge cu Hook mare |
+| Hook mare, alegerea secvenței, `render_clip`, `export_release` | Gata | în `main` (#4); verificat cap-coadă în cloud de Mihai | `main` | testul mare pe Windows |
+| Verificarea laptopului (`preflight`), limita de timp, erori clare, hook în română, variante scurte | În verificare | urcat pe branch | `andrei/render` | merge |
+| „Versuri pe ecran”, „Înainte / după”, „Reacție” | În verificare | urcat pe branch | `andrei/render` | merge; Andrei se uită la clipuri pe o filmare reală |
 | Spotify Canvas, rezerva Pexels | De făcut | — | — | după demo |
 
 ## Ating sau am nevoie de zona altcuiva
 
-- Pull requestul nr. 4 (`andrei/render`) conține și `andrei/remotion`, și `andrei/clips`, cu `main` adus la zi până la `02f4255`. Dacă intră el, intră toate trei (`D-4` din [DIRECTIVE.md](../DIRECTIVE.md)).
-- Criptarea Anei (pull requestul nr. 2): după ce intră în `main`, worker-ul video are nevoie de `packages/pqcrypto` instalat în mediul lui și de aceeași cheie principală ca API-ul. Pasul e scris în `workers/video/render/README.md`.
-- Textele `step` și `error` ale worker-ului video apar în interfață (zona lui Iustin). Lista lor e în `workers/video/render/README.md`, pe `andrei/render`.
-- `docs/echipa/andrei.md`: am înlocuit `hook_text` cu `hooks`, după contract. În `mihai.md` a rămas `hook_text`; nu l-am atins.
+- `apps/web` (Iustin): cele patru șabloane din interfață dau acum clipuri diferite. Textele `step` și `error` existente nu s-au schimbat; au apărut erori noi (lista e mai jos, în răspunsul pentru Iustin).
+- `scripts` (Mihai): `python -m multivers_render.preflight` verifică laptopul pentru worker-ul video. Poate fi chemat din `scripts/windows/workere-reale.cmd`; nu am atins scripturile.
+- „Înainte / după” citește masterul piesei (`track.master_key`) din stocare, pe lângă variantă.
 
 ## Întrebări și blocaje deschise
 
 ```
-[2026-12-12T10:20Z] [workers/video] [VERIFICARE]
+[2026-12-12T11:41Z] [workers/video] [VERIFICARE] · valabil la andrei/render 1a5f19c
 De la / către: Andrei → Mihai
-Ce afectează: pașii „clip” și „pachet de lansare” din demo
-Dovezi: pull requestul nr. 4 (andrei/render la 0d3f3db); 11 + 10 + 14 teste; randare reală cu MULTIVERS_E2E=1
-Ce cer, exact: merge pentru pull requestul nr. 4 și o rulare a scripts/verifica_complet.py cu worker-ul real pe coada video
-Până atunci: coada video poate fi servită de scripts/worker_demo.py
-Următorul pas și al cui e: Mihai, la următorul merge
+Ce afectează: pasul „clip” din demo, dacă se alege alt șablon decât Hook mare; pregătirea laptopului de demo
+Dovezi: pytest workers/video/clips (12), workers/video/render (22); npm test în workers/video/remotion (20); randare reală a celor 4 stiluri cu MULTIVERS_E2E=1
+Ce cer, exact: merge pentru andrei/render; pe laptopul de demo, python -m multivers_render.preflight --randare
+Până atunci: main randează toate stilurile ca Hook mare
+Următorul pas și al cui e: Mihai
 ```
 
 ```
-[2026-12-12T09:55Z] [workers/video/render] [REZOLVAT]
-Întrebare: unde stă în stocare filmarea artistului?
-Răspuns: tracks/{track_id}/footage/{nume}; cheia se ia din track.footage_keys. Decis de Mihai. Vezi SCHIMBARI.md.
+[2026-12-12T11:41Z] [workers/video] [REZOLVAT] · valabil la andrei/render 1a5f19c
+De la / către: Andrei → Iustin
+La: mesajul „Iustin → Andrei” din stare/iustin.md (iustin/web, 11:35Z)
+Răspuns:
+- Cele patru șabloane se randează acum diferit: Hook mare, Versuri pe ecran (hook-ul apare cuvânt cu cuvânt, pe beat), Înainte / după (întâi originalul, apoi varianta), Reacție (filmarea într-un cadru mic, hook-ul dedesubt). Până intră în main, la demo rămâne Hook mare.
+- Pe video e hook-ul în română, dacă există; altfel primul din listă. Butonul „Engleză” nu schimbă videoul.
+- Erori noi care pot apărea în interfață: „Node.js nu e instalat sau nu e în PATH. Instalează Node 22 și repornește worker-ul.”, la fel pentru ffmpeg și ffprobe; „Randarea a depășit 600 de secunde și a fost oprită.”; „Varianta are sub 3 secunde, prea puțin pentru un clip. Verifică fișierul variantei.”
 ```
 
 ## Predare
 
-- Ultima stare verificată: `andrei/render` la `0d3f3db` (pull requestul nr. 4).
-- Gata: Hook mare cu caption pe tot clipul; alegerea secvenței pe ritm; `render_clip` cu progres și miniatură; `export_release` (ZIP cu manifest, semnătură, audio, clipuri).
-- Verificat: teste pe Linux, Python 3.13, Node 22, Redis simulat (fakeredis), stocare locală, material sintetic. Randare reală de 15 secunde, verificată pe toate cele 450 de cadre. Testele worker-ului trec și cu criptarea din `ana/securitate` activă.
-- Neverificat: Windows; Redis real; drumul prin API-ul pornit; o filmare reală de artist; o variantă audio reală; Python 3.12.
-- Rămas de făcut: celelalte trei șabloane (până atunci folosesc Hook mare), Spotify Canvas, Pexels.
-- Riscuri: la prima randare Remotion descarcă un browser, deci are nevoie de internet o dată; randarea unui clip a durat cam 1,5 minute pe 2 nuclee.
-- Primul pas pentru cine continuă: pe calculatorul de demo, pașii din `workers/video/render/README.md` (`andrei/render`), apoi un clip pornit din interfață.
+- Ultima stare verificată: `andrei/render` la `1a5f19c`, cu `main` adus la zi.
+- Gata: cele patru șabloane; `render_clip` pentru fiecare stil; `export_release`; `preflight`.
+- Verificat: Linux, Python 3.13, Node 22, Redis simulat (fakeredis), stocare locală, material sintetic. Teste: 12 + 22 + 20. Randare reală de 15 secunde pentru fiecare dintre cele 4 stiluri, cu cadre extrase și privite. Mihai a verificat versiunea din #4 cap-coadă în cloud, cu Redis 7 real și criptarea activă (vezi stare/mihai.md).
+- Neverificat: Windows; laptopul de demo; o filmare reală de artist; o variantă și un master reale; `preflight` cu un Redis real; emoji-urile pe Windows.
+- Viteza: măsurat pe 2 nuclee, cam 35 s fără filmare și 80–95 s cu filmare, pentru 15 secunde de clip. Pe laptopul de demo nu a fost măsurată.
+- Rămas de făcut: Spotify Canvas, Pexels, încadrarea după subiect (acum e centrată).
+- Riscuri: trei clipuri la rând pot dura câteva minute pe un procesor slab; la prima randare Remotion descarcă un browser.
+- Primul pas pentru cine continuă: `python -m multivers_render.preflight --pregateste` pe laptopul de demo, cu internet, apoi `--randare`.
 - Există doar local, neurcat: nimic.
