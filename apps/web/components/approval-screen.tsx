@@ -1,18 +1,21 @@
 "use client";
 
 import { Check, LoaderCircle, Pause, Play, Send, ShieldCheck, X } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Backdrop } from "@/components/shell/studio-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Cover } from "@/components/ui/cover";
+import { Hero } from "@/components/ui/hero";
 import { Icon } from "@/components/ui/icon";
 import { ProgressBar } from "@/components/ui/readout";
+import { Sculpture } from "@/components/ui/sculpture";
 import { ErrorState, Skeleton } from "@/components/ui/state";
 import { useToast } from "@/components/ui/toast";
 import { api, USES_MOCKS } from "@/lib/api";
 import { variantStream } from "@/lib/demo-audio";
 import { formatAgo, formatDay, formatTime, plural } from "@/lib/format";
 import { useQuery } from "@/lib/hooks";
+import { beatLevel } from "@/lib/motion";
 import type { Approval, ApprovalDecision, ApprovalDecisionIn } from "@/lib/types";
 import { usePreview } from "@/lib/use-preview";
 import { VARIANT_LABEL } from "@/lib/variants";
@@ -22,8 +25,8 @@ export function ApprovalScreen({ token }: { token: string }) {
   const { data: approval, error, reload, set } = useQuery(`approval:${token}`, () => api.approval(token));
   return (
     <main className="mv-phone">
-      <div className="mv-ambient" aria-hidden="true" />
-      <div className="mv-brand" style={{ margin: 0 }}><i /><i /><i /><span>Multivers</span></div>
+      <Backdrop />
+      <div className="bt-brand"><span className="bt-logo" aria-hidden="true"><i /><i /><i /><i /></span><b>Multivers</b></div>
       {approval ? <Review approval={approval} onSent={set} /> : error ? <ErrorState message={error} onRetry={() => void reload()} /> : <Skeleton rows={4} height={72} />}
     </main>
   );
@@ -37,6 +40,15 @@ function Review({ approval, onSent }: { approval: Approval; onSent: (approval: A
   const preview = usePreview((message) => toast({ tone: "error", title: "Varianta nu se aude", text: message }));
   const [choices, setChoices] = useState<Record<string, ApprovalDecision>>({});
   const [busy, setBusy] = useState(false);
+
+  /** Ce se aude acum: îi dă sculpturii mișcarea variantei și pulsul pe tempo-ul ei. */
+  const heard = variants.data?.find((v) => v.id === preview.key);
+  const bpm = heard?.bpm ?? track.data?.bpm ?? 120;
+  const since = useRef<number | null>(null);
+  useEffect(() => {
+    since.current = preview.playing ? performance.now() : null;
+  }, [preview.playing]);
+  const level = useCallback(() => (since.current === null ? 0 : beatLevel((performance.now() - since.current) / 1000, bpm)), [bpm]);
 
   const closed = approval.submitted_at !== null;
   const expired = !closed && Date.parse(approval.expires_at) < Date.now();
@@ -88,15 +100,13 @@ function Review({ approval, onSent }: { approval: Approval; onSent: (approval: A
 
   return (
     <>
-      <header className="mv-titlerow">
-        <Cover track={{ id: trackId, title: approval.track_title }} size="lg" />
-        <div>
-          <p className="mv-crumb">{approval.requested_by} · {formatAgo(approval.requested_at)}</p>
-          <h1 className="mv-phone__title">{approval.track_title}</h1>
-        </div>
-      </header>
+      <Hero trackId={trackId} className="bt-hero--phone" label={approval.track_title}>
+        <Sculpture trackId={trackId} params={heard?.params} level={level} />
+        <p className="bt-hero__tag">{approval.requested_by} · {formatAgo(approval.requested_at)}</p>
+        <h1 className="bt-hero__title">{approval.track_title}</h1>
+      </Hero>
       {closed ? (
-        <section className="mv-panel mv-stack" role="status">
+        <section className="bt-card bt-card--accent" role="status">
           <div className="mv-row"><Icon as={ShieldCheck} /><h2 className="mv-h2">Răspunsul tău a ajuns la label</h2></div>
           <p className="mv-sub">Trimis {formatDay(approval.submitted_at!)}{USES_MOCKS ? ", cu semnătură demo. Cea reală, ML-DSA-65, vine din API." : " și semnat cu ML-DSA-65, ca nimeni să nu-l poată schimba."} Dacă te răzgândești, cere un link nou.</p>
           {approval.signature && <p className="mv-code">{approval.signature.slice(0, 64)}…</p>}
@@ -110,14 +120,14 @@ function Review({ approval, onSent }: { approval: Approval; onSent: (approval: A
           const variant = variants.data?.find((v) => v.id === variant_id);
           const name = VARIANT_LABEL[variant_type];
           const decision = decisionOf(variant_id);
-          const heard = preview.key === variant_id;
+          const current = preview.key === variant_id;
           return (
-            <article key={variant_id} className="mv-mrow">
+            <article key={variant_id} className="mv-mrow bt-card">
               <button
-                type="button" className="mv-play" aria-label={heard && preview.playing ? `Oprește ${name}` : `Ascultă ${name}`} aria-busy={heard && preview.loading}
+                type="button" className={`mv-play${current && preview.playing ? " is-on" : ""}`} aria-label={current && preview.playing ? `Oprește ${name}` : `Ascultă ${name}`} aria-busy={current && preview.loading}
                 disabled={!track.data || !isReady(variant_id)} onClick={() => preview.toggle(variant_id, () => variantStream(track.data!, variant!))}
               >
-                {heard && preview.loading ? <Icon as={LoaderCircle} spin /> : <Icon as={heard && preview.playing ? Pause : Play} fill />}
+                {current && preview.loading ? <Icon as={LoaderCircle} spin /> : <Icon as={current && preview.playing ? Pause : Play} fill />}
               </button>
               <div>
                 <b>{name}</b>
@@ -135,7 +145,7 @@ function Review({ approval, onSent }: { approval: Approval; onSent: (approval: A
                   <button type="button" className="is-yes" aria-label={`Aprobă ${name}`} aria-pressed={decision === "approved"} disabled={!isReady(variant_id) || expired} onClick={() => setChoices({ ...choices, [variant_id]: "approved" })}><Icon as={Check} /></button>
                 </div>
               )}
-              {heard && preview.playing && <ProgressBar value={preview.progress * 100} label={`Cât ai ascultat din ${name}`} />}
+              {current && preview.playing && <ProgressBar value={preview.progress * 100} label={`Cât ai ascultat din ${name}`} />}
             </article>
           );
         })}

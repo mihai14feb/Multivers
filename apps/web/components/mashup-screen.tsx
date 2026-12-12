@@ -1,12 +1,15 @@
 "use client";
 
-import { ArrowLeftRight, Pause, Play, Shuffle } from "lucide-react";
+import { ArrowLeftRight, Gauge, ListMusic, Music2, Pause, Play, Shuffle, SlidersHorizontal, Target } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { PageHead } from "@/components/shell/page-head";
 import { Button } from "@/components/ui/button";
+import { Card, place } from "@/components/ui/card";
+import { Count } from "@/components/ui/count";
 import { Cover } from "@/components/ui/cover";
 import { SelectField, Slider } from "@/components/ui/field";
+import { Hero } from "@/components/ui/hero";
 import { ProgressBar, Readout } from "@/components/ui/readout";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/state";
 import { useToast } from "@/components/ui/toast";
@@ -89,52 +92,44 @@ export function MashupScreen() {
         }
       />
       {fits.error ? <ErrorState message={fits.error} onRetry={() => void fits.reload()} /> : !pair ? <Skeleton rows={2} height={120} /> : (
-        <>
+        <div className="bt-grid">
           <Fit fit={pair.fit} bars={bars} transition={transition} />
-          <div className="mv-lanes">
+          <Hero trackId={a.id} label="Cum se leagă piesele" className="bt-hero--lanes">
             <Lane name="A" track={a} bpm={a.bpm!} start={startSec} length={transition} total={duration} from={0} />
             <Lane name="B" track={pair.track} bpm={pair.fit.target_bpm} start={startSec} length={transition} total={duration} from={startSec} />
-          </div>
-          {preview.key === "mashup" && <p className="mv-sub" role="status">Audio demo: previzualizarea e compusă în browser. Mashup-ul real îl face worker-ul audio.</p>}
-          <div className="mv-split">
-            <section className="mv-panel mv-stack" aria-label="Piesa B">
-              <div className="mv-sectionhead" style={{ marginBottom: 0 }}>
-                <div><h2 className="mv-h2">Piesa B</h2><p className="mv-sub">Ordonate după cât de bine se potrivesc cu {a.title}.</p></div>
-                <Button size="sm" icon={ArrowLeftRight} onClick={() => pick({ a: pair.track.id, b: a.id })}>Inversează piesele</Button>
-              </div>
-              <div className="mv-choices">
-                {ranked!.map(({ fit, track }) => (
-                  <label key={track.id} className="mv-choice mv-choice--track">
-                    <input type="radio" name="piesa-b" className="mv-radio" checked={track.id === pair.track.id} onChange={() => pick({ b: track.id })} />
-                    <Cover track={track} />
-                    <div><b>{track.title}</b><span>{Math.round(track.bpm!)} BPM · {track.key}</span></div>
-                    <span className="mv-score"><ProgressBar value={fit.score_pct} label={`Potrivirea cu ${track.title}`} /><span className="mv-mono">{formatPercent(fit.score_pct)}</span></span>
-                  </label>
-                ))}
-              </div>
-            </section>
-            <section className="mv-panel mv-stack" aria-label="Structură">
-              <SelectField label="Piesa A" value={a.id} onChange={(e) => pick({ a: e.target.value })}>
-                {usable.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
-              </SelectField>
-              <div className="mv-field">
-                <span className="mv-label">Structură</span>
-                <div className="mv-choices">
-                  {MODES.map((m) => (
-                    <label key={m.id} className="mv-choice">
-                      <input type="radio" name="structura" className="mv-radio" checked={m.id === mode} onChange={() => setMode(m.id)} />
-                      <div><b>{m.title}</b><span>{m.text}</span></div>
-                    </label>
-                  ))}
-                </div>
-              </div>
-              <SelectField label="Tranziție" value={bars} onChange={(e) => { preview.stop(); setBars(Number(e.target.value)); }}>
-                {BARS.map((n) => <option key={n} value={n}>{plural(n, "măsură", "măsuri")}</option>)}
-              </SelectField>
-              <Slider label="Începe la" min={0} max={latest} value={startSec} display={formatTime(startSec)} onChange={(v) => { preview.stop(); setStart(v); }} />
-            </section>
-          </div>
-        </>
+            {preview.key === "mashup" && <p className="bt-sub" role="status">Audio demo: previzualizarea e compusă în browser. Mashup-ul real îl face worker-ul audio.</p>}
+          </Hero>
+          <Card icon={ListMusic} title="Piesa B" span={7} aside={<Button size="sm" icon={ArrowLeftRight} onClick={() => pick({ a: pair.track.id, b: a.id })}>Inversează piesele</Button>}>
+            <p className="bt-sub">Ordonate după cât de bine se potrivesc cu {a.title}.</p>
+            <div className="mv-choices">
+              {ranked!.map(({ fit, track }) => (
+                <label key={track.id} className="mv-choice mv-choice--track">
+                  <input type="radio" name="piesa-b" className="mv-radio" checked={track.id === pair.track.id} onChange={() => pick({ b: track.id })} />
+                  <Cover track={track} />
+                  <div><b>{track.title}</b><span>{Math.round(track.bpm!)} BPM · {track.key}</span></div>
+                  <span className="mv-score"><ProgressBar value={fit.score_pct} label={`Potrivirea cu ${track.title}`} /><span className="mv-mono">{formatPercent(fit.score_pct)}</span></span>
+                </label>
+              ))}
+            </div>
+          </Card>
+          <Card icon={SlidersHorizontal} title="Structură" span={5}>
+            <SelectField label="Piesa A" value={a.id} onChange={(e) => pick({ a: e.target.value })}>
+              {usable.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
+            </SelectField>
+            <div className="mv-choices" role="group" aria-label="Structură">
+              {MODES.map((m) => (
+                <label key={m.id} className="mv-choice">
+                  <input type="radio" name="structura" className="mv-radio" checked={m.id === mode} onChange={() => setMode(m.id)} />
+                  <div><b>{m.title}</b><span>{m.text}</span></div>
+                </label>
+              ))}
+            </div>
+            <SelectField label="Tranziție" value={bars} onChange={(e) => { preview.stop(); setBars(Number(e.target.value)); }}>
+              {BARS.map((n) => <option key={n} value={n}>{plural(n, "măsură", "măsuri")}</option>)}
+            </SelectField>
+            <Slider label="Începe la" min={0} max={latest} value={startSec} display={formatTime(startSec)} onChange={(v) => { preview.stop(); setStart(v); }} />
+          </Card>
+        </div>
       )}
     </>
   );
@@ -155,11 +150,20 @@ function Head({ pair, actions }: { pair?: [Track, Track]; actions?: React.ReactN
 
 function Fit({ fit, bars, transition }: { fit: MashupFit; bars: number; transition: number }) {
   return (
-    <div className="mv-fit">
-      <div><span>Tempo comun</span><b>{Math.round(fit.target_bpm)} BPM</b><em className="is-off">piesa B {formatSigned(fit.b_tempo_change_pct, "%").replace(".", ",")}</em></div>
-      <div><span>Tonalități</span><b>{fit.key_a} + {fit.key_b}</b><em className="is-off">{fit.keys_compatible ? "se potrivesc" : "nu se potrivesc, pot suna disonant"}</em></div>
-      <div><span>Potrivire</span><b>{formatPercent(fit.score_pct)}</b><em className="is-off">tranziție de {plural(bars, "măsură", "măsuri")}, {Math.round(transition)} s</em></div>
-    </div>
+    <section className="bt-stats bt-stats--row bt-stats--3" style={place(12)} aria-label="Potrivirea pieselor">
+      <Card icon={Gauge} title="Tempo comun">
+        <p className="bt-big bt-big--md"><Count value={Math.round(fit.target_bpm)} /> <small>BPM</small></p>
+        <p className="bt-sub">piesa B se schimbă cu {formatSigned(fit.b_tempo_change_pct, "%").replace(".", ",")}</p>
+      </Card>
+      <Card icon={Music2} title="Tonalități">
+        <p className="bt-big bt-big--md">{fit.key_a} + {fit.key_b}</p>
+        <p className="bt-sub">{fit.keys_compatible ? "se potrivesc" : "nu se potrivesc, pot suna disonant"}</p>
+      </Card>
+      <Card icon={Target} title="Potrivire">
+        <p className="bt-big bt-big--md"><Count value={Math.round(fit.score_pct)} format={formatPercent} /></p>
+        <p className="bt-sub">tranziție de {plural(bars, "măsură", "măsuri")}, {Math.round(transition)} s</p>
+      </Card>
+    </section>
   );
 }
 

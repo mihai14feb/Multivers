@@ -2,7 +2,7 @@
 
 **Responsabil:** Iustin · Next.js (App Router) + TypeScript + Tailwind + shadcn/ui + wavesurfer.js
 
-Referința vizuală: canvas-ul „Multivers – ecranele aplicației” (paginile Neon și Lime) și design system-ul Multivers.
+Referința vizuală: canvas-ul „Multivers – ecranele aplicației” (pagina „bento”) și design system-ul Multivers. Accentul e `#CCFF00`.
 
 ## Cine face ce
 
@@ -18,7 +18,8 @@ GPT și Gemini folosesc doar componentele din `components/ui/`. Nu își fac but
 
 | Rută | Ecran |
 | --- | --- |
-| `/piese` | Catalogul de piese |
+| `/` | Acasă: ce e gata de ascultat, ce urmează, ce caută fanii |
+| `/piese` | Catalogul de piese. `?arata=pending` îl deschide filtrat |
 | `/piese/noua` | Încarcă piesă |
 | `/piese/[id]/variante` | Variante, player, reglaje |
 | `/piese/[id]/clipuri` | Clipuri 9:16, hook, zone sigure |
@@ -65,13 +66,15 @@ apps/web/
 │   └── lan/            IP-ul laptopului, pentru codul QR (doar în dev)
 ├── components/
 │   ├── ui/             componentele comune: butoane, player, clip 9:16, câmpuri
-│   ├── shell/          meniul și antetul
+│   ├── shell/          cadrul: fundalul, bara de sus cu căutare, meniul, lumina de sub cursor
 │   ├── track/          Variante, Clipuri, Lansare
 │   └── *-screen.tsx    câte un fișier pentru celelalte ecrane
 ├── lib/
 │   ├── types.ts        tipurile din packages/contracts, fără nimic în plus
 │   ├── api.ts          clientul API
 │   ├── hooks.ts        cereri, reîmprospătare, progres prin SSE
+│   ├── motion.ts       volumul piesei și culorile pentru sculptura sonoră
+│   ├── overview.ts     cifrele de pe Acasă, din listele API-ului
 │   ├── mock-server.ts  regulile serverului de test
 │   ├── demo-audio.ts   piesa demo, compusă din cod
 │   └── analyze.ts      estimarea de tempo și tonalitate, înainte de încărcare
@@ -79,8 +82,17 @@ apps/web/
     ├── tokens.css      culori, spațiere, raze: singurul loc cu culorile interfeței
     ├── multivers.css   componentele din design system, neatinse
     ├── studio.css      stratul Studio din canvas
-    └── app.css         ajustările noastre
+    ├── app.css         ajustările noastre
+    ├── bento.css       cadrul, cardurile, textura și mișcarea; se încarcă ultimul
+    └── fonts/          Sora, pentru titluri și cifre mari (licență OFL), servit local, fără bibliotecă nouă
 ```
+
+## Bento: cum se construiește un ecran
+
+- `Card` (`components/ui/card.tsx`) stă în `.bt-grid`, o grilă de 12 coloane; `span` și `rows` îi dau locul. `Stat` e cardul cu o cifră mare, `Hero` cardul principal, unul pe ecran.
+- `Sculpture` e desenată pe canvas, la cel mult 30 de cadre pe secundă. Culorile vin din coperta piesei, mișcarea din reglajele variantei (tempo, reverb, bas), iar pulsul din volumul piesei. În cardul de pe Acasă și pe telefon, pulsul merge pe tempo-ul variantei. Se oprește când nu se vede.
+- Lățimile se judecă după zona ecranului (`@container ecran`), nu după fereastră.
+- Cu „reducere mișcare” pornită în sistem, totul stă pe loc.
 
 ## Biblioteci
 
