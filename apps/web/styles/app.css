@@ -276,3 +276,11 @@ b { font-weight: 600; }
 .mv-clonehead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; margin-top: 4px; }
 .mv-clonehead .mv-chip { height: 28px; padding: 0 12px; font-size: 12px; }
 .mv-detail { gap: var(--space-3); }
+.bt-side__hover { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-glow), 0 0 18px -4px var(--accent-glow); }
+.bt-side .bt-nav::after { background: radial-gradient(90px circle at var(--mx, 50%) 50%, var(--accent-soft), transparent 70%); }
+.bt-side .bt-nav::before { background: radial-gradient(140px circle at var(--cx, 50%) 50%, var(--accent-glow), transparent 70%); box-shadow: 0 0 0 1px var(--accent), 0 0 30px var(--accent-glow); }
+.bt-side .bt-nav:hover .mv-i { color: var(--accent); filter: drop-shadow(0 0 6px var(--accent-glow)); }
+.bt-side .bt-nav[aria-current="page"] .mv-i { color: var(--accent); filter: drop-shadow(0 0 8px var(--accent-glow)); }
+.bt-side__mark { background: color-mix(in srgb, var(--accent) 8%, var(--surface-raised)); box-shadow: inset 0 0 0 1px var(--accent-glow), 0 0 24px -6px var(--accent-glow), 0 10px 28px -14px var(--shade); }
+.bt-side__mark::before { background: var(--accent); box-shadow: 0 0 12px 2px var(--accent-glow); }
+.bt-side__mark i { background: radial-gradient(160px 60px at 20% 50%, var(--accent-glow), transparent 75%); box-shadow: 0 0 28px 0 var(--accent-glow), inset 0 0 0 1px var(--accent); }
