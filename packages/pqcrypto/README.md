@@ -50,3 +50,14 @@ data = envelope.decrypt_bytes(blob)          # DecryptionError la cheie greșit�
 envelope.encrypt_file("master.wav")          # scrie master.wav.enc
 envelope.decrypt_file("master.wav.enc")      # scrie master.wav
 ```
+
+## Semnăturile (`sign`)
+
+ML-DSA-65 (FIPS 204), cu cheia din același fișier principal. API-ul construiește mesajul (aprobarea artistului: variantă, decizie, dată; manifestul pachetului de lansare) și îl dă aici.
+
+```python
+from multivers_pqcrypto import sign
+signature, key_id = sign.sign(message)          # 3309 octeți, "mldsa65:<16 hex>"
+sign.verify(message, signature, key_id)         # False la mesaj, semnătură sau cheie greșită
+sign.public_key()                               # cheia publică, pentru verificare în afara aplicației
+```
