@@ -35,7 +35,7 @@ describe("cifrele", () => {
   it("numără doar variantele confirmate; originalul și candidații stau separat, ignoratele nicăieri", () => {
     expect(summaryOf(list)).toEqual({
       variants: { videos: 3, views: 65, channels: 2 }, reuploads: { videos: 1, views: 900, channels: 1 },
-      candidates: { videos: 1, views: 5000, channels: 1 }, unproven: { videos: 1, views: 7000, channels: 1 },
+      candidates: { videos: 2, views: 12_000, channels: 2 }, unheard: 1,
     });
   });
   it("împarte cererea pe tipuri și pe canale", () => {

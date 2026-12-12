@@ -94,10 +94,10 @@ export interface RadarSummary {
   variants: Tally;
   /** Reîncărcări ale originalului, confirmate după sunet. Nu sunt variante cerute de fani, deci stau separat. */
   reuploads: Tally;
-  /** Găsite, dar neascultate încă. */
+  /** Tot ce nu e confirmat: neascultate și cele la care sunetul nu ajunge la prag. */
   candidates: Tally;
-  /** Ascultate, dar sunetul nu ajunge la prag. */
-  unproven: Tally;
+  /** Dintre ele, câte n-au fost ascultate încă. */
+  unheard: number;
 }
 
 export function summaryOf(videos: RadarVideo[]): RadarSummary {
@@ -105,8 +105,8 @@ export function summaryOf(videos: RadarVideo[]): RadarSummary {
   return {
     variants: tally(confirmedVariants(kept)),
     reuploads: tally(kept.filter((v) => v.variant_type === "original" && isConfirmed(v))),
-    candidates: tally(kept.filter(isCandidate)),
-    unproven: tally(kept.filter((v) => !isConfirmed(v) && !isCandidate(v))),
+    candidates: tally(kept.filter((v) => !isConfirmed(v))),
+    unheard: kept.filter(isCandidate).length,
   };
 }
 

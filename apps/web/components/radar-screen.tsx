@@ -141,7 +141,7 @@ export function RadarScreen({ trackId }: { trackId: string | null }) {
 
 /** Cifrele de sus. Titlul numără doar variantele confirmate; candidații și reîncărcările originalului stau separat. */
 function Headline({ name, summary, empty, searching }: { name: string; summary: RadarSummary; empty: boolean; searching: boolean }) {
-  const { variants, reuploads, candidates } = summary;
+  const { variants, reuploads, unheard } = summary;
   return (
     <div>
       <p className="bt-hero__tag">{name}</p>
@@ -151,7 +151,7 @@ function Headline({ name, summary, empty, searching }: { name: string; summary: 
       {empty ? <p className="bt-sub">{searching ? "Videourile găsite apar aici singure." : "Niciun video neoficial găsit până acum."}</p> : (
         <dl className="rd-facts">
           {variants.videos > 0 && <><div className="is-proof"><dt>vizualizări</dt><dd><Count value={variants.views} format={formatCompact} /></dd></div><div className="is-proof"><dt>{variants.channels === 1 ? "canal" : "canale"}</dt><dd><Count value={variants.channels} /></dd></div></>}
-          <div><dt>{candidates.videos === 1 ? "candidat" : "candidați"} de ascultat</dt><dd><Count value={candidates.videos} /></dd></div>
+          <div><dt>{unheard === 1 ? "candidat" : "candidați"} de ascultat</dt><dd><Count value={unheard} /></dd></div>
         </dl>
       )}
       {reuploads.videos > 0 && <p className="bt-sub">Separat, {plural(reuploads.videos, "reîncărcare", "reîncărcări")} ale originalului, cu {formatCompact(reuploads.views)} vizualizări.</p>}
