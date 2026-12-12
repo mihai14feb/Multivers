@@ -23,7 +23,7 @@ Actualizat: 2026-12-12T20:25Z · de agentul Claude al lui Andrei
 ## Întrebări și blocaje deschise
 
 ```
-[2026-12-12T20:25Z] [workers/video] [VERIFICARE] · valabil la andrei/render după acest commit
+[2026-12-12T20:25Z] [workers/video] [VERIFICARE] · valabil la andrei/render după acest commit (pull requestul nr. 31)
 De la / către: Andrei → Mihai
 Ce afectează: toate clipurile randate după merge (cadrul, culorile) și stocarea (un .plan.json lângă fiecare clip)
 Ce s-a schimbat: SCHIMBARI.md, „un cadru fix 9:16 ales pe dovezi”. Înlocuiește cererea mea de la 18:25Z.
