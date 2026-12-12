@@ -16,4 +16,10 @@ ffmpeg -hide_banner -loglevel error -y -f lavfi -i \
   "aevalsrc='0.55*gte(t-0.4,0)*sin(2*PI*52*mod(t-0.4,$B))*exp(-9*mod(t-0.4,$B))+0.05*(sin(2*PI*220*t)+sin(2*PI*261.63*t)+sin(2*PI*329.63*t))':s=44100:d=15" \
   -af "aecho=0.8:0.7:120:0.35" -ac 2 data/test/noapte_slowed_test.wav
 
+# „originalul” pentru șablonul Înainte / după: aceleași note, mai repede (88 BPM), fără ecou
+O=$(python3 -c 'print(60/88)')
+ffmpeg -hide_banner -loglevel error -y -f lavfi -i \
+  "aevalsrc='0.55*sin(2*PI*64*mod(t,$O))*exp(-11*mod(t,$O))+0.05*(sin(2*PI*262*t)+sin(2*PI*311.13*t)+sin(2*PI*392*t))':s=44100:d=5" \
+  -ac 2 data/test/original_test.wav
+
 ls -la data/test

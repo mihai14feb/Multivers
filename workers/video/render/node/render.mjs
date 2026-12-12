@@ -1,6 +1,7 @@
 // Randează o compoziție Remotion și scrie progresul pe stdout, câte un JSON pe linie.
 //
 //   node render.mjs <folderul remotion> <job.json>
+//   node render.mjs <folderul remotion> --prepare     pregătește pachetul web și browserul, fără să randeze
 //
 // job.json: { compositionId, output, mediaDir, props }
 // Fișierele din mediaDir (audio-ul și clipul tăiate de worker) sunt servite pe 127.0.0.1,
@@ -8,14 +9,16 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
-const [remotionDir, jobFile] = process.argv.slice(2).map((p) => path.resolve(p));
-const job = JSON.parse(fs.readFileSync(jobFile, 'utf8'));
+const remotionDir = path.resolve(process.argv[2]);
+const prepareOnly = process.argv[3] === '--prepare';
+const job = prepareOnly ? null : JSON.parse(fs.readFileSync(path.resolve(process.argv[3]), 'utf8'));
 const require = createRequire(path.join(remotionDir, 'package.json'));
 const { bundle } = require('@remotion/bundler');
-const { renderMedia, selectComposition } = require('@remotion/renderer');
+const { ensureBrowser, renderMedia, selectComposition } = require('@remotion/renderer');
 
 const say = (event) => process.stdout.write(JSON.stringify(event) + '\n');
 
@@ -83,18 +86,30 @@ const serveMedia = (dir) =>
     server.listen(0, '127.0.0.1', () => resolve(server));
   });
 
+const browserExecutable = process.env.REMOTION_BROWSER_EXECUTABLE || undefined;
+const browser = browserExecutable ? { browserExecutable, chromeMode: 'chrome-for-testing' } : {};
+
+// Remotion nu acceptă mai multe fire decât nuclee.
+const cores = os.availableParallelism();
+const concurrency = Math.max(1, Math.min(cores, Number(process.env.MULTIVERS_RENDER_CONCURRENCY) || cores));
+
+const prepare = async () => {
+  await getBundle();
+  say({ step: 'browser' });
+  await ensureBrowser(browser);
+  say({ prepared: true, concurrency });
+};
+
 const main = async () => {
+  if (prepareOnly) return prepare();
   const serveUrl = await getBundle();
   const server = await serveMedia(job.mediaDir);
   const base = `http://127.0.0.1:${server.address().port}`;
-  const inputProps = {
-    ...job.props,
-    audioUrl: `${base}/${job.props.audioUrl}`,
-    videoUrl: job.props.videoUrl ? `${base}/${job.props.videoUrl}` : '',
-  };
-
-  const browserExecutable = process.env.REMOTION_BROWSER_EXECUTABLE || undefined;
-  const browser = browserExecutable ? { browserExecutable, chromeMode: 'chrome-for-testing' } : {};
+  // Numele de fișiere din mediaDir devin adrese ale serverului local.
+  const inputProps = { ...job.props };
+  for (const key of ['audioUrl', 'videoUrl', 'beforeAudioUrl']) {
+    if (inputProps[key]) inputProps[key] = `${base}/${inputProps[key]}`;
+  }
 
   try {
     const composition = await selectComposition({ serveUrl, id: job.compositionId, inputProps, ...browser });
@@ -106,8 +121,10 @@ const main = async () => {
       codec: 'h264',
       audioCodec: 'aac',
       pixelFormat: 'yuv420p',
-      crf: 20,
+      crf: 23,
       imageFormat: 'jpeg',
+      x264Preset: process.env.MULTIVERS_RENDER_PRESET || 'veryfast',
+      concurrency,
       outputLocation: job.output,
       ...browser,
       onProgress: ({ progress }) => {

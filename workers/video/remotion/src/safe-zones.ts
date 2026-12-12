@@ -52,6 +52,17 @@ export const CAPTION_ZONE: Rect = {
   height: BLOCKED.bottom.y - BLOCKED.buttons.y - 64,
 };
 
+/** „Reacție”: cadrul filmării, portret 4:5, sub banda de sus. */
+export const REACTION_VIDEO: Rect = { x: 195, y: BLOCKED.top.height + 48, width: 560, height: 700 };
+
+/** „Reacție”: hook-ul ca replică, sub filmare, la stânga coloanei de butoane și deasupra caption-ului. */
+export const REACTION_HOOK: Rect = {
+  x: SIDE_MARGIN,
+  y: REACTION_VIDEO.y + REACTION_VIDEO.height + 40,
+  width: BLOCKED.buttons.x - SIDE_MARGIN - 32,
+  height: 220,
+};
+
 export const intersects = (a: Rect, b: Rect): boolean =>
   a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 

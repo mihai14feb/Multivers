@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCKED, CAPTION_ZONE, HEIGHT, HOOK_ZONE, WIDTH, isSafe } from '../src/safe-zones';
+import {
+  BLOCKED,
+  CAPTION_ZONE,
+  HEIGHT,
+  HOOK_ZONE,
+  REACTION_HOOK,
+  REACTION_VIDEO,
+  WIDTH,
+  intersects,
+  isSafe,
+} from '../src/safe-zones';
 
 describe('zonele sigure', () => {
   it('au valorile din andrei.md', () => {
@@ -11,6 +21,12 @@ describe('zonele sigure', () => {
   it('zona hook-ului și zona caption-ului nu ating nimic interzis', () => {
     expect(isSafe(HOOK_ZONE)).toBe(true);
     expect(isSafe(CAPTION_ZONE)).toBe(true);
+  });
+
+  it('zonele șablonului „Reacție” sunt sigure și nu se calcă între ele', () => {
+    expect(isSafe(REACTION_VIDEO)).toBe(true);
+    expect(isSafe(REACTION_HOOK)).toBe(true);
+    expect(intersects(REACTION_VIDEO, REACTION_HOOK)).toBe(false);
   });
 
   it('prinde un dreptunghi care intră în coloana de butoane', () => {

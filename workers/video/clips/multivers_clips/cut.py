@@ -36,11 +36,18 @@ def probe_size(path: str | Path) -> tuple[int, int]:
     return w, h
 
 
-def cut_audio(src: str | Path, dst: str | Path, start_sec: float, duration_sec: float) -> None:
+def probe_duration(path: str | Path) -> float:
+    """Durata unui fișier audio sau video, în secunde."""
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
+                         capture_output=True, text=True, check=True).stdout
+    return float(out.strip())
+
+
+def cut_audio(src: str | Path, dst: str | Path, start_sec: float, duration_sec: float, fade_sec: float = 0.4) -> None:
     """Secvența aleasă, ca WAV stereo. Fără fade la început (primul beat rămâne întreg), fade scurt la final."""
-    fade_at = max(0.0, duration_sec - 0.4)
+    fade_at = max(0.0, duration_sec - fade_sec)
     _run(["-ss", f"{start_sec:.3f}", "-t", f"{duration_sec:.3f}", "-i", str(src),
-          "-af", f"afade=t=out:st={fade_at:.3f}:d=0.4", "-ac", "2", "-ar", "48000", str(dst)])
+          "-af", f"afade=t=out:st={fade_at:.3f}:d={fade_sec:.3f}", "-ac", "2", "-ar", "48000", str(dst)])
 
 
 def cut_video(src: str | Path, dst: str | Path, duration_sec: float, start_sec: float = 0.0) -> None:

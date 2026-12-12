@@ -15,6 +15,13 @@ export type ClipProps = {
   caption: string;
   durationSec: number;
   lang: Lang;
+  /** Beat-urile din audio, în secunde de la începutul clipului. Fără ele, șabloanele le estimează. */
+  beats?: number[];
+  /** „Înainte / după”: audio-ul original, redat până la `splitSec`. După, pornește `audioUrl`. */
+  beforeAudioUrl?: string;
+  splitSec?: number;
+  beforeLabel?: string;
+  afterLabel?: string;
 };
 
 export const HOOK_MAX_CHARS = 60;
