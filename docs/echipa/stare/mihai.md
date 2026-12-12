@@ -1,6 +1,6 @@
 # Stare · Mihai
 
-Actualizat: 2026-12-12T10:55Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
+Actualizat: 2026-12-12T13:40Z · de agentul Claude al lui Mihai, cu ce s-a rulat în această sesiune. Deciziile din [DIRECTIVE.md](../DIRECTIVE.md) („Deschis”) nu sunt luate aici: le ia Mihai.
 
 ## Acum
 
@@ -10,7 +10,7 @@ Actualizat: 2026-12-12T10:55Z · de agentul Claude al lui Mihai, cu ce s-a rulat
 | Interfața (`iustin/web`, #5 și #8) | Gata | în `main`; verificată în cloud cu API-ul real (la #5) | `main` | testul mare pe PC-ul lui Iustin |
 | Contractul și API-ul | Gata | în `main` | `main` | doar reparații |
 | Worker-ul simulat, verificările, pornirea pe Windows | Gata | în `main`; pornirea verificată pe laptopul de demo | `main` | ffmpeg pe laptop (se descarcă) |
-| `workers/audio` (variantele reale, separarea pe GPU) | În lucru | local și pe branch, fără teste încă | `mihai/audio` | nucleul cu teste, apoi separarea și worker-ul |
+| `workers/audio` (analiză, separare pe placa video sau pe procesor, variante, mashup) | În verificare | urcat pe branch, cu pull request; verificat cap-coadă în cloud cu modelul de procesor | `mihai/audio` | prima rulare pe placă video, pe PC-ul lui Iustin |
 
 Lucrez direct pe `main`, nu pe `mihai/api` și `mihai/audio` cum scrie în [mihai.md](../mihai.md): ca integrator, Mihai a cerut push direct în `main`. Excepția e a lui Mihai; regula `C-GIT-1` rămâne pentru restul.
 
@@ -20,6 +20,30 @@ Lucrez direct pe `main`, nu pe `mihai/api` și `mihai/audio` cum scrie în [miha
 - Nu am atins codul nimănui. Merge-urile au fost fără conflicte.
 
 ## Întrebări și blocaje deschise
+
+```
+[2026-12-12T13:40Z] [workers/audio] [VERIFICARE] · valabil la mihai/audio
+De la / către: Mihai → Iustin, Andrei, Ana
+Ce afectează: pașii 1, 2 și mashup-ul din demo; cozile gpu și audio
+Ce s-a schimbat: worker-ul audio real. Intrarea e în SCHIMBARI.md; README-ul e în workers/audio.
+Texte de pas noi (apar în interfață cum sunt): „Pornesc”, „Citesc masterul”, „Analiză: tempo”, „Analiză: tonalitate”,
+„Pregătesc modelul de separare”, „Separare piste · placa video” (sau „· procesor”, „· fără model”),
+„Pistele acestei piese erau deja separate”, „Salvez pistele”, „Citesc pistele”, „Schimb tempo-ul”,
+„Încetinesc și adaug reverb”, „Întăresc basul”, „Păstrez vocea”, „Păstrez instrumentalul”, „Mastering la −14 LUFS”,
+„Salvez varianta”, „Citesc cele două piese”, „Aliniez tempo-ul și tonalitatea”, „Mixez tranziția”, „Salvez mashup-ul”.
+Erori noi: „Fișierul master lipsește din stocare. Încarcă din nou piesa.”; „Pista de voce lipsește din stocare.
+Pornește din nou generarea variantelor.” (la fel pentru instrumental); „Fișierul audio nu poate fi citit. Încarcă un
+WAV sau FLAC valid.”; „Nu am găsit un ritm clar în „<titlu>”. Mashup-ul are nevoie de o piesă cu tempo constant.”;
+„Worker-ul audio s-a oprit: <motiv>. Detaliile sunt în fereastra lui.”
+De știut:
+- Iustin: la separare progresul urcă lin între 12 % și 86 %. O variantă poate veni fără bpm (analiza n-a găsit ritm).
+- Andrei: varianta e WAV pe 16 biți, 44,1 kHz, stereo. Sped up e mai scurtă decât masterul, slowed mai lungă,
+  cu până la 3 s de coadă de reverb.
+- Ana: pistele din tracks/{id}/stems/ sunt WAV în virgulă mobilă (pot trece de 0 dBFS). Variantele au audio real.
+Dovezi: 118 teste în workers/audio; scripts/verifica_complet.py --reale gpu,audio trece în cloud (Linux, model de procesor)
+Ce cer, exact: nimic acum. La testul mare, cine rulează workere-reale.cmd îmi lasă .tools\verifica-audio.log.
+Următorul pas și al cui e: Mihai (merge), apoi Iustin (testul mare)
+```
 
 ```
 [2026-12-12T12:10Z] [apps/api, apps/web] [REZOLVAT] · valabil la main după merge-ul #8
@@ -115,16 +139,16 @@ Următorul pas și al cui e: Ana (confirmă și deschide pull requesturile)
 
 ## Predare
 
-- Ultima stare verificată: combinația `main` + #4 + #1 + #2 + #3 + `iustin/web` (la `9419155`), în cloud. În `main` au intrat primele patru; interfața intră prin pull requestul lui Iustin.
-- Gata: contractul; API-ul (Claude prin structured outputs, fișiere pe bucăți, job-urile eșuate le opresc pe cele care așteptau, rezultatele trimise cât API-ul era oprit se aplică la pornire); worker-ul simulat; `verifica_complet.py`, acum și cu `--reale`; pornirea pe Windows instalează și verifică `packages/pqcrypto`.
-- Verificat, în cloud (Linux, Python 3.12, Redis 7 real, stocare pe disc), pe combinația celor cinci branch-uri:
-  - testele: contract 38, pqcrypto 47, API 52, radar 62, video/clips 11, video/render 10 (+1 sărit), web 30, typecheck și `next build`;
-  - `verifica_complet.py`: tot drumul trece, cu semnătura ML-DSA verificată pe aprobare și pe manifest și cu fișierele criptate pe disc;
-  - `verifica_complet.py --reale video,radar`: clipurile randate de Remotion; radarul real pică pe piesa nou încărcată (mai sus);
-  - interfața (`next start`, `NEXT_PUBLIC_API_URL=/api`) cu API-ul real: încărcarea, progresul SSE, audio pe bucăți și clipul trec prin proxy; toate paginile răspund 200.
+- Ultima stare verificată: `mihai/audio`, peste `main` `66a406e`.
+- Gata: contractul; API-ul; worker-ul simulat; `verifica_complet.py`, cu `--reale`; pornirea pe Windows; worker-ul audio real (analiză, separare, variante, mashup, mastering), cu comenzile lui (`python -m multivers_audio verifica | modele | worker | separa`).
+- Verificat, în cloud (Linux, Python 3.12, Redis 7 real, stocare pe disc, 2 nuclee, fără placă video):
+  - `python scripts/teste.py`: contract 38, pqcrypto 47, API 56, audio 118 (+1 sărit), radar 66, video/clips 11, video/render 10 (+1 sărit);
+  - `python scripts/verifica_complet.py --reale gpu,audio`: tot drumul trece cu worker-ul audio real (analiza: 120 BPM, Do major pe masterul de probă; separarea cu modelul de procesor; sped up 20,0 s și slowed 30,9 s din 24 s);
+  - `python scripts/verifica_complet.py --reale radar` (înainte de audio): trece, fără cheie YouTube;
+  - separarea: MDX-Net pe procesor, 0,4–0,5 × timpul real; BS-RoFormer (modelul pentru placa video) rulat pe procesor, ca probă că drumul lui merge; descărcarea modelului întreruptă și reluată de la octetul la care rămăsese.
 - Verificat pe laptopul de demo (Windows, Redis 8.12.2, înainte de merge-uri): pornirea, `verifica_complet.py` trecut, cu hook-urile scrise de Claude.
-- Neverificat: pe Windows, după merge-uri, nimic: worker-ul video real, radarul real, interfața, pqcrypto, ffmpeg. Testul mare cu worker-ele reale se face pe PC-ul lui Iustin. Telefonul pe pagina de aprobare, neîncercat.
-- Rămas de făcut: testul mare pe PC-ul lui Iustin; worker-ul audio real; răspunsurile la `D-1`…`D-8`.
-- Riscuri: Wi-Fi-ul lent: ffmpeg (~105 MB), Remotion (~150 MB) și browserul lui se descarcă greu; fără ele, video rămâne pe worker-ul simulat.
+- Neverificat: **worker-ul audio pe placă video (CUDA) și pe Windows**: alegerea treptei e acoperită doar de teste cu rezultate date. `workere-reale.ps1` cu pașii noi de audio nu a rulat niciodată. Mashup-ul și separarea nu au fost ascultate pe muzică adevărată (doar pe piese sintetice). Pe Windows, după merge-uri: worker-ul video real, radarul real, interfața, pqcrypto. Telefonul pe pagina de aprobare.
+- Rămas de făcut: testul mare pe PC-ul lui Iustin; merge pentru `iustin/web`, `andrei/render`, `ana/pasaport` (cerute în stările lor, 11:35Z–11:45Z; hotărăște Mihai); răspunsurile la `D-1`, `D-2`, `D-3`, `D-7`.
+- Riscuri: pe placa lui Iustin (RTX 3050 de laptop) prima instalare descarcă vreo 3 GB (PyTorch cu CUDA și modelul); cu Wi-Fi slab durează. Dacă PyTorch se instalează fără CUDA, separarea merge pe procesor: o piesă de 3 minute durează câteva minute. `verifica-audio.cmd` spune pe ce treaptă e.
 - Primul pas pentru cine continuă: pe PC-ul lui Iustin, în ordine: `scripts\windows\porneste.cmd`, `scripts\windows\workere-reale.cmd` (cere Node 22), `scripts\windows\verifica-reale.cmd`.
 - Există doar local, neurcat: nimic.

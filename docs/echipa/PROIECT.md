@@ -14,7 +14,7 @@ Multivers face variantele oficiale ale unei piese (sped up, slowed + reverb, bas
 | --- | --- | --- | --- | --- | --- |
 | `packages/contracts` | Formele datelor, cozile, stocarea, datele de test | nimeni | toți | `python -m pytest packages/contracts/tests` | Mihai |
 | `apps/api` | Încărcări, job-uri în cozi, progres live (SSE), texte de la Claude, aprobări | contract, Redis | interfață, worker-e | `python -m pytest` din `apps/api` | Mihai |
-| `workers/audio` | Analiză, separare, variante, mastering | contract, cozile `audio` și `gpu` | stocare, API | Necunoscut: în `main` e doar README | Mihai |
+| `workers/audio` | Analiză, separare, variante, mashup, mastering | contract, cozile `audio` și `gpu` | stocare, API | [workers/audio/README.md](../../workers/audio/README.md) | Mihai |
 | `workers/video` | Șabloane Remotion, randare, tăierea clipurilor, pachetul ZIP | contract, coada `video`, varianta audio | stocare, API | README-urile din fiecare subfolder (pe branch-urile `andrei/*`) | Andrei |
 | `workers/radar` | Căutare YouTube, potrivire, clasificare | contract, coada `radar` | API | pe branch-ul `ana/radar` | Ana |
 | `packages/pqcrypto` | Criptarea fișierelor, semnătura ML-DSA | nimeni | stocare, API | Necunoscut: în `main` e doar README | Ana |
@@ -51,8 +51,8 @@ Stare la `main` după merge-urile #1–#4 (2026-12-12, ținut de Mihai, `P-DEMO-
 
 | Pasul din [demo.md](../demo.md) | Cod real | Unde e | Verificat | Dacă lipsește |
 | --- | --- | --- | --- | --- |
-| 1. Încarcă masterul, apar tempo-ul și tonalitatea | încărcarea: API; analiza: `workers/audio` | API în `main`; `workers/audio` fără cod | API: Linux și Windows | `scripts/worker_demo.py`: tempo și tonalitate de test |
-| 2. Generează variantele, cu progres live | `workers/audio` | fără cod | — | `worker_demo.py`: sped up și slowed prin schimbarea vitezei |
+| 1. Încarcă masterul, apar tempo-ul și tonalitatea | încărcarea: API; analiza: `workers/audio` | API în `main`; `workers/audio` pe `mihai/audio`, cu pull request | API: Linux și Windows; analiza reală: Linux | `scripts/worker_demo.py`: tempo și tonalitate de test |
+| 2. Generează variantele, cu progres live | `workers/audio` | `mihai/audio`, cu pull request | Linux, cu modelul de separare pentru procesor; pe placă video și pe Windows, nu încă | `worker_demo.py`: sped up și slowed prin schimbarea vitezei |
 | 3. Ascultă comparația A/B | `apps/web` | `main` (#5, #8) | Linux, cu API-ul real; Windows, pe datele de test (Iustin) | — |
 | 4. Clipul, cu hook-ul scris de Claude | textele: API; randarea: `workers/video` | `main` | Linux, Remotion real; hook-urile de la Claude: Windows | `worker_demo.py`: clip făcut cu ffmpeg |
 | 5. Aprobarea pe telefon, semnată ML-DSA | API, `packages/pqcrypto`, `apps/web` | `main`; interfața în `main` | semnătura: Linux; telefonul: neîncercat | fără pqcrypto: aprobare nesemnată |

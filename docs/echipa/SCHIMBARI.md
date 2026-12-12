@@ -20,6 +20,17 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 
 ## Intrări
 
+### 2026-12-12 · Worker-ul audio real pe cozile `gpu` și `audio`
+
+- **Ce s-a schimbat:** `workers/audio` are cod: analiză (tempo, tonalitate), separarea pistelor, variante, mashup, mastering. `scripts\windows\workere-reale.cmd` îl instalează și îl pornește în locul celui simulat (trei ferestre: una de separare, două de variante); `verifica-reale.cmd` rulează acum toate worker-ele reale instalate (`--reale toate`). Fișiere noi în stocare: `cache/stems/…` (pistele unui master deja separat). Pistele din `tracks/{id}/stems/` sunt WAV în virgulă mobilă, pe 32 de biți; variantele sunt WAV pe 16 biți, 44,1 kHz, stereo, la −14 LUFS. În `.env.example`: `MULTIVERS_SEPARARE`, `MULTIVERS_MODELE`.
+- **De ce:** până acum variantele erau copii ale masterului, făcute de worker-ul simulat.
+- **Pe cine afectează:** Iustin (texte noi de pas și de eroare, lista în [stare/mihai.md](stare/mihai.md); `bpm` poate lipsi la o variantă dacă analiza nu a găsit ritm), Andrei (varianta citită de clipuri e acum audio adevărat, cu altă durată decât masterul), Ana (variantele au fișier audio real, deci pot primi pașaport), cine pornește worker-ele.
+- **Ce ai de făcut:** pe calculatorul cu worker-e, `scripts\windows\workere-reale.cmd` din nou. Cu placă NVIDIA descarcă PyTorch cu CUDA (vreo 2,5 GB) și modelul de separare (639 MB); fără, modelul de procesor (64 MB). Nu porni `worker_demo.py` pe `gpu` sau `audio` lângă worker-ul real.
+- **Cum a fost verificat:** 118 teste în `workers/audio`; `python scripts/teste.py`; `python scripts/verifica_complet.py --reale gpu,audio` trece cap-coadă în cloud, cu modelul de procesor. Pe placă video și pe Windows nu a rulat: vezi [stare/mihai.md](stare/mihai.md).
+- **Unde e:** `workers/audio`, `scripts/windows`, `scripts/verifica_complet.py`; branch `mihai/audio`, cu pull request.
+- **Cum se întoarce:** `MULTIVERS_SEPARARE=simplu` scoate modelul din drum; `python scripts/worker_demo.py --cozi gpu,audio` readuce worker-ul simulat.
+- **Decis de:** Mihai.
+
 ### 2026-12-12 · Radar: id-ul din piesă + video; interfața în Docker spre api:8000
 
 - **Ce s-a schimbat:** `RadarVideo.id` = `rdr_` + 16 hex din `sha256(track_id:youtube_id)` (înainte `rdr_{youtube_id}`); fără `YOUTUBE_API_KEY`, rezultatele salvate se găsesc și după titlul normalizat al piesei. În Docker, `web` are `packages/contracts` și `NEXT_PUBLIC_API_URL=http://api:8000`.

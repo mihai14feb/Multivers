@@ -9,6 +9,7 @@ deja pe portul 8000 și nici datele lui.
 
     python scripts/verifica_complet.py
     python scripts/verifica_complet.py --reale video,radar   # worker-ele reale pe aceste cozi
+    python scripts/verifica_complet.py --reale toate         # toate worker-ele reale instalate
 Pe Windows: dublu-click pe scripts\\windows\\verifica-complet.cmd.
 Cu --reale, worker-ele reale trebuie să fie instalate în .venv (vezi README-ul fiecăruia);
 restul cozilor le servește worker-ul simulat.
@@ -93,7 +94,8 @@ def redis_url_de_test() -> str:
 COZI = ("gpu", "audio", "video", "radar")
 MODUL_REAL = {"gpu": "multivers_audio", "audio": "multivers_audio", "video": "multivers_render", "radar": "multivers_radar"}
 WORKER_REAL = """
-import sys
+import logging, sys
+logging.basicConfig(level=logging.INFO, format="%(name)s: %(message)s")
 from redis import Redis
 from rq import Queue, SimpleWorker
 r = Redis.from_url(sys.argv[1])
@@ -107,9 +109,11 @@ def main() -> int:
     except Exception:
         pass
     ap = argparse.ArgumentParser(description="Verificare cap-coadă a drumului demo, pe o copie izolată.")
-    ap.add_argument("--reale", default="", help="Cozile servite de worker-ele reale, cu virgulă: video,radar. Restul, de cel simulat.")
+    ap.add_argument("--reale", default="", help="Cozile servite de worker-ele reale, cu virgulă: video,radar,gpu,audio. „toate” = toate cele instalate. Restul, de cel simulat.")
     args = ap.parse_args()
     reale = [q.strip() for q in args.reale.split(",") if q.strip()]
+    if reale == ["toate"]:  # toate worker-ele reale instalate; ce lipsește rămâne la cel simulat
+        reale = [q for q in COZI if importlib.util.find_spec(MODUL_REAL[q]) is not None]
     necunoscute = [q for q in reale if q not in COZI]
     if necunoscute:
         nu(f"Cozi necunoscute: {', '.join(necunoscute)}. Există: {', '.join(COZI)}.")
@@ -177,7 +181,8 @@ def main() -> int:
             procese.append(subprocess.Popen([sys.executable, "-c", WORKER_REAL, rurl, *reale],
                                             cwd=ROOT, env=env, stdout=worker_log, stderr=subprocess.STDOUT))
 
-        limita = 900 if "video" in reale else 150  # o randare Remotion durează 1–2 minute pe clip
+        # o randare Remotion durează 1–2 minute pe clip; separarea cu model, pe procesor, de câteva ori cât piesa
+        limita = 900 if {"video", "gpu"} & set(reale) else 150
 
         def asteapta(track_id: str, minim: int, secunde: int | None = None) -> list[dict]:
             secunde = secunde or limita

@@ -11,7 +11,8 @@
 - `verifica.py`: verifică API-ul, Redis, Claude și dacă un worker ia job-uri (pornește o scanare radar pentru piesa demo). Pe Windows: `windows/verifica.cmd`.
 - `teste.py`: toate testele din repo, cu o singură comandă; zonele fără dependențe instalate sunt sărite, cu motivul. `--cu-web` rulează și testele Node. Pe Windows: `windows/teste.cmd`.
 - `verifica_complet.py`: tot drumul demo pe o copie izolată (alt port, date temporare, Redis baza 15): încărcare, variante, clipuri cu texte de la Claude, editare, aprobare, pachet. Nu atinge catalogul. Rulează-l după fiecare merge în `main`. Pe Windows: `windows/verifica-complet.cmd`. Rezultatul rămâne în `data/verificare.txt`. Cu `--reale video,radar`, cozile acelea le servesc worker-ele reale (instalate în `.venv`); restul, cel simulat. Verifică și semnăturile ML-DSA și criptarea pe disc, când `packages/pqcrypto` e instalat.
-- `windows/workere-reale.cmd`: după `porneste.cmd`, instalează și pornește worker-ele reale pe `video` și `radar` (cere Node 22 și ffmpeg), iar pe `gpu` și `audio` worker-ul simulat. Oprește worker-ul simulat pornit mai devreme.
-- `windows/verifica-reale.cmd`: testul mare, `verifica_complet.py --reale video,radar`, pe o copie izolată.
+- `windows/workere-reale.cmd`: după `porneste.cmd`, instalează și pornește worker-ele reale pe `video`, `radar`, `gpu` și `audio` (cere Node 22 și ffmpeg). Pentru audio alege singur PyTorch cu CUDA dacă găsește o placă NVIDIA (descărcare de vreo 2,5 GB), descarcă modelul de separare și arată pe ce treaptă va merge. Dacă worker-ul audio nu se instalează, cozile lui rămân la cel simulat. Oprește worker-ele pornite mai devreme.
+- `windows/verifica-reale.cmd`: testul mare, `verifica_complet.py --reale toate` (toate worker-ele reale instalate), pe o copie izolată.
+- `windows/verifica-audio.cmd`: ce placă video vede worker-ul audio, ce treaptă de separare a ales și cât durează o piesă de 3 minute.
 - `windows/actualizeaza.cmd`: doar `git pull`, fără să repornească nimic; API-ul se reîncarcă singur.
 - `windows/porneste.cmd`: instalează Redis 8 și Python, completează `.env` și pornește API-ul.
