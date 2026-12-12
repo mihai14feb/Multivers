@@ -1,5 +1,5 @@
-﻿# Multivers pe Windows: instalează și pornește worker-ele reale (video, radar).
-# Coada audio și gpu rămân la worker-ul simulat până e gata workers/audio.
+﻿# Multivers pe Windows: instalează și pornește worker-ele reale (video, radar, audio).
+# Worker-ul audio alege singur placa video sau procesorul; dacă nu se instalează, cozile lui rămân la cel simulat.
 # Pornire: dublu-click pe scripts\windows\workere-reale.cmd, după porneste.cmd.
 
 $ErrorActionPreference = "Stop"
@@ -24,6 +24,12 @@ function Extern([scriptblock]$comanda) {
         }
     } finally { $ErrorActionPreference = $eap }
     return @{ Cod = $LASTEXITCODE; Linii = @($linii) }
+}
+# rulează o comandă lungă cu ieșirea la vedere (descărcări cu progres); întoarce codul ei
+function LaVedere([scriptblock]$comanda) {
+    $eap = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+    try { & $comanda | Out-Host } finally { $ErrorActionPreference = $eap }
+    return $LASTEXITCODE
 }
 
 $py = Join-Path $Root ".venv\Scripts\python.exe"
@@ -70,8 +76,39 @@ if (-not (Test-Path (Join-Path $remotion "node_modules"))) {
 }
 Ok "Remotion e instalat. La prima randare își descarcă browserul (o dată, are nevoie de internet)."
 
+# ----------------------------------------------------------------- 2b. worker-ul audio
+Pas "Instalez worker-ul audio (analiză, variante, separarea pistelor)"
+$audioReal = $false
+if (Test-Path (Join-Path $Root "workers\audio\pyproject.toml")) {
+    if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) {
+        Ok "Placă NVIDIA găsită. PyTorch cu CUDA are vreo 2,5 GB: prima instalare durează, lasă fereastra deschisă."
+    } else {
+        Atentie "Nu văd nvidia-smi, deci separarea pistelor va merge pe procesor (mai încet, dar merge)."
+    }
+    $cod = LaVedere { uv pip install --python $py --torch-backend auto -e "workers/audio[sep]" }
+    if ($cod -ne 0) {
+        Atentie "Instalarea cu alegerea automată a PyTorch a eșuat. Încerc varianta simplă (PyTorch pentru procesor)."
+        $cod = LaVedere { uv pip install --python $py -e "workers/audio[sep]" }
+    }
+    if ($cod -eq 0) {
+        $audioReal = $true
+        Ok "workers/audio e instalat."
+        Pas "Descarc modelul de separare (o singură dată; reia dacă pică rețeaua)"
+        $cod = LaVedere { & $py -m multivers_audio modele }
+        if ($cod -ne 0) { Atentie "Modelul nu s-a descărcat acum. Worker-ul mai încearcă la pornire; fără el, separarea e cea simplă." }
+        Pas "Verific separarea pe acest calculator (cam un minut)"
+        $v = Extern { & $py -m multivers_audio verifica }
+        $v.Linii | Where-Object { $_ -and $_ -notmatch "Warning|warn\(|autocast\(enabled" } | ForEach-Object { "    $_" }
+        $v.Linii | Set-Content -Path (Join-Path $Tools "verifica-audio.log") -Encoding UTF8
+        if ($v.Cod -ne 0) { Atentie "Separarea cu model nu a pornit. Citește liniile de mai sus; drumul merge, dar acapella și karaoke nu vor fi curate." }
+    } else {
+        Atentie "workers/audio nu s-a instalat. Cozile gpu și audio rămân la worker-ul simulat."
+    }
+}
+
 Pas "Rulez testele worker-elor"
-foreach ($d in "workers/radar", "workers/video/clips", "workers/video/render") {
+foreach ($d in "workers/audio", "workers/radar", "workers/video/clips", "workers/video/render") {
+    if ($d -eq "workers/audio" -and -not $audioReal) { continue }
     if (-not (Test-Path (Join-Path $Root "$d\pyproject.toml"))) { continue }
     Push-Location (Join-Path $Root $d)
     $t = Extern { & $py -m pytest -q -p no:cacheprovider }
@@ -96,7 +133,7 @@ $env:PYTHONUTF8 = "1"
 if (-not $env:YOUTUBE_API_KEY) { Atentie "Fără YOUTUBE_API_KEY în .env, radarul real merge doar pe piesele cu rezultate salvate (trk_noapte, trk_neon, trk_lipscani)." }
 
 # worker-ul simulat vechi ar lua și el job-uri video și radar: îl opresc
-$vechi = Get-CimInstance Win32_Process | Where-Object { $_.Name -in @("python.exe", "rq.exe") -and ($_.CommandLine -like "*worker_demo.py*" -or $_.CommandLine -like "*worker -w rq.worker.SimpleWorker*") }
+$vechi = Get-CimInstance Win32_Process | Where-Object { $_.Name -in @("python.exe", "rq.exe") -and ($_.CommandLine -like "*worker_demo.py*" -or $_.CommandLine -like "*worker -w rq.worker.SimpleWorker*" -or $_.CommandLine -like "*multivers_audio worker*") }
 foreach ($p in $vechi) { Extern { taskkill /PID $p.ProcessId /T /F } | Out-Null }
 if ($vechi) { Ok "Am oprit $(@($vechi).Count) worker-e pornite mai devreme." }
 
@@ -105,9 +142,18 @@ foreach ($coada in "video", "radar") {
     $cmd = "Set-Location '$Root'; `$host.UI.RawUI.WindowTitle = 'Multivers worker $coada'; & '$rq' worker -w rq.worker.SimpleWorker $coada --url $($env:REDIS_URL)"
     Start-Process powershell -ArgumentList "-NoExit", "-ExecutionPolicy", "Bypass", "-Command", $cmd
 }
-$cmd = "Set-Location '$Root'; `$host.UI.RawUI.WindowTitle = 'Multivers worker simulat (gpu, audio)'; & '$py' scripts\worker_demo.py --cozi gpu,audio"
-Start-Process powershell -ArgumentList "-NoExit", "-ExecutionPolicy", "Bypass", "-Command", $cmd
-Ok "Pornite: worker video, worker radar și worker-ul simulat pe gpu și audio, fiecare în fereastra lui."
+if ($audioReal) {
+    # un proces pentru separare (ține modelul încărcat) și două pentru analiză și variante, ca să meargă în paralel
+    foreach ($w in @(@{ Titlu = "audio separare"; Cozi = "gpu" }, @{ Titlu = "audio 1"; Cozi = "audio" }, @{ Titlu = "audio 2"; Cozi = "audio" })) {
+        $cmd = "Set-Location '$Root'; `$host.UI.RawUI.WindowTitle = 'Multivers worker $($w.Titlu)'; & '$py' -m multivers_audio worker --cozi $($w.Cozi)"
+        Start-Process powershell -ArgumentList "-NoExit", "-ExecutionPolicy", "Bypass", "-Command", $cmd
+    }
+    Ok "Pornite: worker video, worker radar și trei ferestre pentru audio (una de separare, două de variante)."
+} else {
+    $cmd = "Set-Location '$Root'; `$host.UI.RawUI.WindowTitle = 'Multivers worker simulat (gpu, audio)'; & '$py' scripts\worker_demo.py --cozi gpu,audio"
+    Start-Process powershell -ArgumentList "-NoExit", "-ExecutionPolicy", "Bypass", "-Command", $cmd
+    Ok "Pornite: worker video, worker radar și worker-ul simulat pe gpu și audio, fiecare în fereastra lui."
+}
 
 Write-Host ""
 Write-Host "Gata. Testul mare: dublu-click pe scripts\windows\verifica-reale.cmd (nu atinge catalogul)." -ForegroundColor Green
