@@ -1,56 +1,235 @@
-"""Încadrarea pe artist: unde tăiem o filmare lată ca să rămână în cadrul vertical 9:16.
+"""Încadrarea pe artist: un singur cadru fix 9:16 pe tot clipul, ales pe dovezi.
 
-Fără biblioteci noi (pe laptopul de demo se instalează greu): doar ffmpeg și numpy.
+Reguli (cerința „Reels cu un cadru fix 9:16 pe clip”):
+- cadrul nu se plimbă: o singură origine pe tot clipul;
+- dovezile sunt fețele (detector local, `faces.py`) și, în lipsa lor, mișcarea adunată într-un singur loc;
+- culoarea pielii adaugă cel mult 5 % la încredere și nu mută niciodată singură cadrul;
+- mijlocul nu e o dovadă: când dovezile sunt slabe, rămâne tăierea la mijloc, cu starea LOW_SIGNAL;
+- când subiectele nu încap în același cadru și niciunul nu e clar principal, rămâne mijlocul, cu NO_FIXED_CROP;
+- corecția omului (`manual_center`) bate orice dovadă.
 
-Din bucata folosită în clip luăm 2 cadre pe secundă, mici (160 px lățime), și dăm fiecărei coloane un scor:
-- piele: pixeli în culorile pielii (regula clasică YCbCr), cu greutate mai mare sus, unde stau fețele;
-- mișcare: cât se schimbă coloana de la un cadru la altul (cine cântă sau dansează);
-- centru: o preferință ușoară pentru mijloc, ca un zgomot de pe margine să nu mute cadrul.
-Alegem fereastra de lățimea cadrului vertical cu cel mai mare scor. Cadrul e fix pe tot clipul (un cadru care se
-plimbă arată tremurat). Când nimic nu iese în evidență, rămâne mijlocul.
+`decide` e calculul curat (fără ffmpeg), ușor de testat; `decide_crop` citește filmarea și îl cheamă.
+Nimic de aici nu păstrează cadre sau fețe: în rezultat rămân doar numere.
 """
 
 from __future__ import annotations
 
 import subprocess
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 import numpy as np
 
-SAMPLE_WIDTH = 160
+from . import faces as face_model
+from .crop import Geometry, center_fraction, clamp_to_interval, feasible_interval, filter_chain, geometry, origin_for_target
+from .faces import Face
+
+SAMPLE_W, SAMPLE_H = face_model.INPUT_W, face_model.INPUT_H
 SAMPLE_FPS = 2
-SKIN_WEIGHT, MOTION_WEIGHT = 0.6, 0.4
-CENTER_SIGMA = 0.45  # cât de tare preferăm mijlocul, ca fracție din lățime (mai mare = mai puțin)
-MIN_CONTRAST = 0.12  # sub atât, scorul ferestrei alese nu e destul de diferit de al mijlocului: rămâne mijlocul
+MAX_SAMPLES = 32          # cadre trecute prin detector (8 ms fiecare)
+MIN_KEYFRAMES = 12        # de la atâtea cadre-cheie în sus, citim doar cadrele-cheie (de ~10 ori mai repede)
+MAX_KEYFRAME_GAP = 2.5    # secunde
+
+# fețe
+MIN_FACE_WIDTH = 0.02     # fracție din lățimea filmării; sub atât sunt oameni din public
+BODY = 1.5                # umerii: cadrul ține cont de 1,5 lățimi de față în stânga și în dreapta feței
+TIGHT = 0.75              # când umerii nu încap: fața și un sfert de lățime de fiecare parte
+MIN_PRESENCE = 0.3        # fața trebuie să apară în cel puțin 30 % din cadre...
+MIN_HITS = 3              # ...și în cel puțin 3
+SECONDARY = 0.35          # o persoană sub 35 % din scorul celei principale nu obligă cadrul
+DOMINANT = 2.0            # principalul e clar dacă are de 2 ori scorul următorului
+
+# mișcare
+MOTION_FLOOR = 0.8        # schimbare medie (din 255) a celei mai vii coloane, sub care filmarea e „nemișcată”
+CUT_LEVEL = 25.0          # peste atât între două cadre e o tăietură de montaj, nu mișcare
+MOTION_SHARE = 0.8        # cât din mișcare trebuie să fie în cadrul ales
+MOTION_GAIN = 0.3         # ...și cu cât peste ce ar avea o mișcare împrăștiată peste tot
+MOTION_STEADY = 0.7       # în câte perechi de cadre mișcarea e în același loc
+
+COLOR_CAP = 0.05          # culoarea pielii: cel mult 5 % la încredere, niciodată singură
+REVIEW_BELOW = 0.6
+
+OK, LOW_SIGNAL, NO_FIXED_CROP, MANUAL, OFF, NOT_NEEDED = "OK", "LOW_SIGNAL", "NO_FIXED_CROP", "MANUAL", "OFF", "NOT_NEEDED"
 
 
-def sample_frames(src: str | Path, start_sec: float = 0.0, duration_sec: float | None = None,
-                  width: int = SAMPLE_WIDTH, fps: int = SAMPLE_FPS) -> np.ndarray:
-    """Cadrele mici (N × H × W × 3, RGB) din bucata [start, start + durată] a filmării."""
-    args = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-ss", f"{start_sec:.3f}", "-i", str(src)]
+@dataclass(frozen=True)
+class Subject:
+    """Cineva (sau ceva care se mișcă) de ținut în cadru. Pozițiile sunt fracții din lățimea filmării."""
+
+    left: float
+    right: float
+    cx: float
+    presence: float
+    score: float
+    kind: str = "face"
+    tight_left: float | None = None    # doar fața, cu puțin loc în jur: pentru prim-planuri și doi oameni apropiați
+    tight_right: float | None = None
+
+
+@dataclass(frozen=True)
+class CropDecision:
+    """Cadrul ales, cu motivul. Se poate salva ca JSON (`to_dict`) și reface (`from_dict`)."""
+
+    status: str
+    source: str               # faces | motion | center | manual
+    origin_x: int
+    origin_y: int
+    center: float             # mijlocul cadrului, fracție din lățimea filmării
+    confidence: float
+    needs_review: bool
+    geometry: Geometry
+    interval: tuple[int, int] | None = None   # între ce origini încap subiectele
+    notes: tuple[str, ...] = ()
+    evidence: dict = field(default_factory=dict)
+
+    @property
+    def filter(self) -> str:
+        return filter_chain(self.geometry, self.origin_x, self.origin_y)
+
+    def to_dict(self) -> dict:
+        data = asdict(self)
+        data["geometry"] = {"src_w": self.geometry.src_w, "src_h": self.geometry.src_h,
+                            "scaled_w": self.geometry.scaled_w, "scaled_h": self.geometry.scaled_h}
+        data["interval"] = list(self.interval) if self.interval else None
+        data["notes"] = list(self.notes)
+        data["filter"] = self.filter
+        return data
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "CropDecision":
+        geo = geometry(data["geometry"]["src_w"], data["geometry"]["src_h"])
+        return cls(status=data["status"], source=data["source"], origin_x=int(data["origin_x"]),
+                   origin_y=int(data["origin_y"]), center=float(data["center"]), confidence=float(data["confidence"]),
+                   needs_review=bool(data["needs_review"]), geometry=geo,
+                   interval=tuple(data["interval"]) if data.get("interval") else None,
+                   notes=tuple(data.get("notes", ())), evidence=dict(data.get("evidence", {})))
+
+
+# ---- citirea cadrelor --------------------------------------------------------------------------------------------
+
+def keyframe_times(src: str | Path, start_sec: float = 0.0, duration_sec: float | None = None) -> list[float]:
+    """Momentele cadrelor-cheie din bucata cerută (se citesc doar pachetele, fără decodare)."""
+    out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts_time,flags",
+                          "-of", "csv=p=0", str(src)], capture_output=True, text=True, check=True).stdout
+    end = start_sec + duration_sec if duration_sec else float("inf")
+    times = []
+    for line in out.splitlines():
+        parts = line.split(",")
+        if len(parts) >= 2 and "K" in parts[1]:
+            try:
+                t = float(parts[0])
+            except ValueError:
+                continue
+            if start_sec <= t < end:
+                times.append(t)
+    return sorted(times)
+
+
+def _keyframes_are_enough(times: list[float]) -> bool:
+    return len(times) >= MIN_KEYFRAMES and max(np.diff(times)) <= MAX_KEYFRAME_GAP
+
+
+def sample_frames(src: str | Path, start_sec: float = 0.0, duration_sec: float | None = None) -> np.ndarray:
+    """Cadre mici (N × 240 × 320 × 3, RGB) din bucata [start, start + durată] a filmării.
+
+    Filmările cu cadre-cheie dese (telefon) se citesc doar din cadrele-cheie. Celelalte se decodează întregi,
+    cu filtrele de calitate ale decodorului oprite (nu contează la 320 px), câte 2 cadre pe secundă.
+    """
+    try:
+        only_keys = _keyframes_are_enough(keyframe_times(src, start_sec, duration_sec))
+    except subprocess.CalledProcessError:
+        only_keys = False
+    args = ["ffmpeg", "-hide_banner", "-loglevel", "error"]
+    args += ["-skip_frame", "nokey"] if only_keys else ["-skip_loop_filter", "all", "-skip_frame", "noref", "-flags2", "fast"]
+    args += ["-ss", f"{start_sec:.3f}", "-i", str(src)]
     if duration_sec:
         args += ["-t", f"{duration_sec:.3f}"]
-    args += ["-vf", f"fps={fps},scale={width}:-2", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
-    probe = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
-                            "-of", "csv=p=0:s=x", str(src)], capture_output=True, text=True, check=True).stdout.strip()
+    scale = f"scale={SAMPLE_W}:{SAMPLE_H}:flags=fast_bilinear"
+    args += ["-vf", scale, "-fps_mode", "passthrough"] if only_keys else ["-vf", f"fps={SAMPLE_FPS},{scale}"]
+    args += ["-an", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
     raw = subprocess.run(args, capture_output=True, check=True).stdout
-    if not raw:
-        return np.zeros((0, 1, width, 3), dtype=np.uint8)
-    # înălțimea după scalare: o deducem din mărimea unui cadru (ffmpeg ține cont și de rotirea de pe telefon)
-    src_w, src_h = (int(v) for v in probe.split("x")[:2])
-    for height in _candidate_heights(width, src_w, src_h):
-        frame = width * height * 3
-        if height > 0 and len(raw) % frame == 0:
-            return np.frombuffer(raw, np.uint8).reshape(-1, height, width, 3)
-    raise ValueError("Nu pot citi cadrele filmării.")
+    frame = SAMPLE_W * SAMPLE_H * 3
+    count = len(raw) // frame
+    return np.frombuffer(raw[:count * frame], np.uint8).reshape(count, SAMPLE_H, SAMPLE_W, 3)
 
 
-def _candidate_heights(width: int, src_w: int, src_h: int) -> list[int]:
-    out = []
-    for w, h in ((src_w, src_h), (src_h, src_w)):  # și rotit
-        hh = round(width * h / w)
-        out += [hh - hh % 2, hh + hh % 2, hh]
-    return [h for h in dict.fromkeys(out) if h > 0]
+# ---- dovezile ----------------------------------------------------------------------------------------------------
+
+def detect_faces(frames: np.ndarray) -> list[list[Face]] | None:
+    """Fețele din cel mult MAX_SAMPLES cadre, răspândite egal. None dacă detectorul nu poate porni."""
+    detector = face_model.load()
+    if detector is None:
+        return None
+    picks = np.unique(np.linspace(0, len(frames) - 1, min(len(frames), MAX_SAMPLES)).round().astype(int)) if len(frames) else []
+    return [detector.detect(frames[i]) for i in picks]
+
+
+def face_subjects(detections: list[list[Face]]) -> list[Subject]:
+    """Persoanele care apar destul de des: fețele din cadre diferite, legate după poziție."""
+    tracks: list[list[Face]] = []
+    for found in detections:
+        for face in sorted(found, key=lambda f: -f.score):
+            if face.width < MIN_FACE_WIDTH:
+                continue
+            near = [t for t in tracks if abs(t[-1].cx - face.cx) <= max(1.5 * face.width, 0.06)]
+            if near:
+                min(near, key=lambda t: abs(t[-1].cx - face.cx)).append(face)
+            else:
+                tracks.append([face])
+    total = max(1, len(detections))
+    subjects = []
+    for track in tracks:
+        presence = len(track) / total
+        if len(track) < MIN_HITS or presence < MIN_PRESENCE:
+            continue
+        lefts = np.array([f.cx - BODY * f.width for f in track])
+        rights = np.array([f.cx + BODY * f.width for f in track])
+        width = float(np.mean([f.width for f in track]))
+        tight = (np.percentile([f.cx - TIGHT * f.width for f in track], 5), np.percentile([f.cx + TIGHT * f.width for f in track], 95))
+        subjects.append(Subject(left=float(max(0.0, np.percentile(lefts, 5))), right=float(min(1.0, np.percentile(rights, 95))),
+                                cx=float(np.median([f.cx for f in track])), presence=min(1.0, presence),
+                                score=min(1.0, presence) * width,
+                                tight_left=float(max(0.0, tight[0])), tight_right=float(min(1.0, tight[1]))))
+    subjects.sort(key=lambda s: -s.score)
+    return [s for s in subjects if s.score >= SECONDARY * subjects[0].score]
+
+
+def motion_subject(frames: np.ndarray, window: float) -> tuple[Subject | None, dict]:
+    """Mișcarea, dacă e adunată într-un singur loc care încape în cadru (`window` = lățimea lui, ca fracție)."""
+    info: dict = {"pairs": 0}
+    if len(frames) < 3 or window >= 1:
+        return None, info
+    gray = frames[:, ::2, ::2].astype(np.float32).mean(axis=3)
+    diff = np.abs(np.diff(gray, axis=0))
+    level = diff.mean(axis=(1, 2))
+    diff = diff[level < CUT_LEVEL]                    # tăieturile de montaj nu sunt mișcare
+    if len(diff) < 2:
+        return None, info
+    # ce se schimbă peste tot (lumină, tremurul camerei) nu spune unde e artistul
+    diff = np.clip(diff - np.median(diff, axis=(1, 2), keepdims=True), 0, None)
+    per_pair = diff.mean(axis=1)                      # perechi × coloane
+    info["pairs"] = int(len(per_pair))
+    peak = float(per_pair.mean(axis=0).max())         # cea mai „vie” coloană, în medie pe tot clipul
+    info["peak"] = round(peak, 3)
+    if peak < MOTION_FLOOR:
+        return None, info
+    cols = per_pair.sum(axis=0)
+    w = len(cols)
+    win = max(1, min(w, round(window * w)))
+    sums = np.convolve(cols, np.ones(win), mode="valid")
+    best = int(np.argmax(sums))
+    share = float(sums[best] / cols.sum())
+    x = (np.arange(w) + 0.5) / w
+    active = per_pair.sum(axis=1) > 0.25 * per_pair.sum(axis=1).mean()
+    centroids = (per_pair[active] @ x) / np.maximum(per_pair[active].sum(axis=1), 1e-9)
+    steady = float(np.mean((centroids >= best / w) & (centroids <= (best + win) / w))) if active.any() else 0.0
+    info.update(share=round(share, 3), steady=round(steady, 3), uniform=round(win / w, 3))
+    if not (share >= MOTION_SHARE and share - win / w >= MOTION_GAIN and steady >= MOTION_STEADY):
+        return None, info
+    cum = np.cumsum(cols) / cols.sum()
+    left, right = float(x[np.searchsorted(cum, 0.05)]), float(x[min(w - 1, np.searchsorted(cum, 0.95))])
+    return Subject(left=left, right=right, cx=float(cols @ x / cols.sum()), presence=steady,
+                   score=share, kind="motion"), info
 
 
 def skin_mask(frames: np.ndarray) -> np.ndarray:
@@ -63,63 +242,118 @@ def skin_mask(frames: np.ndarray) -> np.ndarray:
     return ((cb >= 77) & (cb <= 127) & (cr >= 133) & (cr <= 173) & (y > 40)).astype(np.float32)
 
 
-def _normalize(x: np.ndarray) -> np.ndarray:
-    x = x - x.min()
-    top = x.max()
-    return x / top if top > 1e-9 else np.zeros_like(x)
+def color_bonus(frames: np.ndarray | None, left: float, right: float) -> float:
+    """Până la +5 % la încredere când culoarea pielii e mai deasă în cadrul ales decât în rest. Nu mută cadrul."""
+    if frames is None or len(frames) == 0:
+        return 0.0
+    cols = skin_mask(frames[:, ::2, ::2]).mean(axis=(0, 1))
+    w = len(cols)
+    lo, hi = int(max(0, left * w)), int(min(w, max(left * w + 1, right * w)))
+    inside, total = cols[lo:hi].mean(), cols.mean()
+    if total <= 0 or inside <= total:
+        return 0.0
+    return float(min(COLOR_CAP, COLOR_CAP * (inside - total) / max(inside, 1e-9)))
 
 
-def column_scores(frames: np.ndarray) -> np.ndarray:
-    """Cât „artist” e în fiecare coloană (0–1, înainte de preferința pentru centru)."""
-    n, h, w, _ = frames.shape
-    if n == 0:
-        return np.zeros(w)
-    rows = np.linspace(1.4, 0.6, h, dtype=np.float32)[None, :, None]  # sus contează mai mult (fețele)
-    skin = (skin_mask(frames) * rows).mean(axis=(0, 1))
-    if n > 1:
-        gray = frames.astype(np.float32).mean(axis=3)
-        motion = np.abs(np.diff(gray, axis=0)).mean(axis=(0, 1))
-    else:
-        motion = np.zeros(w)
-    return SKIN_WEIGHT * _normalize(skin) + MOTION_WEIGHT * _normalize(motion)
+# ---- hotărârea ---------------------------------------------------------------------------------------------------
+
+def _centered(geo: Geometry, status: str, source: str = "center", notes: tuple[str, ...] = (), evidence: dict | None = None,
+              review: bool = False) -> CropDecision:
+    return CropDecision(status=status, source=source, origin_x=geo.center_x, origin_y=geo.center_y,
+                        center=center_fraction(geo, geo.center_x), confidence=0.0, needs_review=review,
+                        geometry=geo, notes=notes, evidence=evidence or {})
 
 
-def best_center(scores: np.ndarray, window: int) -> float:
-    """Centrul ferestrei (ca fracție din lățime) cu cel mai mare scor; 0,5 când nimic nu iese în evidență."""
-    w = len(scores)
-    window = max(1, min(window, w))
-    if window >= w or not scores.any():
-        return 0.5
-    x = (np.arange(w) + 0.5) / w
-    prior = np.exp(-0.5 * ((x - 0.5) / CENTER_SIGMA) ** 2)
-    weighted = scores * prior
-    sums = np.convolve(weighted, np.ones(window), mode="valid")  # sums[i] = fereastra care începe la i
-    best = int(np.argmax(sums))
-    middle = (w - window) // 2
-    peak = sums[best]
-    if peak <= 0 or (peak - sums[middle]) / peak < MIN_CONTRAST:
-        return 0.5
-    # orice fereastră care cuprinde artistul are același scor: centrăm cadrul pe „greutatea” lui din fereastră
-    center = (best + window / 2) / w
-    for _ in range(3):
-        lo = int(round(min(max(center * w - window / 2, 0), w - window)))
-        part = scores[lo:lo + window]
-        if part.sum() <= 0:
+def manual_decision(geo: Geometry, center: float) -> CropDecision:
+    """Cadrul pus de om: `center` e fracția din lățimea filmării unde vrea mijlocul cadrului."""
+    if not 0 <= center <= 1:
+        raise ValueError("Centrul cadrului e o fracție între 0 (stânga) și 1 (dreapta).")
+    origin = origin_for_target(geo, center * geo.src_w)
+    notes = ("CLAMPED",) if abs(center_fraction(geo, origin) - center) > 0.005 and geo.wide else ()
+    return CropDecision(status=MANUAL, source="manual", origin_x=origin, origin_y=geo.center_y,
+                        center=center_fraction(geo, origin), confidence=1.0, needs_review=False, geometry=geo, notes=notes)
+
+
+def decide(geo: Geometry, detections: list[list[Face]] | None, frames: np.ndarray | None = None) -> CropDecision:
+    """Cadrul fix pentru o filmare, din fețele găsite în cadre (`detections`) și, în lipsa lor, din mișcare."""
+    evidence: dict = {"samples": 0 if frames is None else int(len(frames)),
+                      "face_samples": 0 if detections is None else len(detections),
+                      "detector": detections is not None}
+    if not geo.wide:
+        return _centered(geo, NOT_NEEDED, evidence=evidence)
+
+    subjects = face_subjects(detections) if detections else []
+    notes: list[str] = []
+    if not subjects and frames is not None:
+        moving, info = motion_subject(frames, geo.out_w / geo.scaled_w)
+        evidence["motion"] = info
+        subjects = [moving] if moving else []
+    if not subjects:
+        return _centered(geo, LOW_SIGNAL, evidence=evidence)
+
+    def boxes(items: list[Subject], tight: bool = False) -> list[tuple[float, float]]:
+        if tight:
+            return [((s.left if s.tight_left is None else s.tight_left) * geo.scaled_w,
+                     (s.right if s.tight_right is None else s.tight_right) * geo.scaled_w) for s in items]
+        return [(s.left * geo.scaled_w, s.right * geo.scaled_w) for s in items]
+
+    # întâi toți, cu umeri; apoi toți, doar fețele; apoi doar principalul, dacă e clar principal
+    primary = subjects[0]
+    dominant = len(subjects) == 1 or primary.score >= DOMINANT * subjects[1].score
+    tries = [(subjects, False, None), (subjects, True, "TIGHT")]
+    if len(subjects) > 1 and dominant:
+        tries += [([primary], False, "SECONDARY_OUT"), ([primary], True, "SECONDARY_OUT")]
+    kept, interval = subjects, None
+    for items, tight, note in tries:
+        interval = feasible_interval(boxes(items, tight), geo)
+        if interval is not None:
+            kept = items
+            notes += [n for n in (note, "TIGHT" if tight and note != "TIGHT" else None) if n]
             break
-        center = float((np.arange(lo, lo + window) + 0.5) @ part / part.sum()) / w
-    half = window / 2 / w
-    return float(min(max(center, half), 1 - half))
+    evidence["subjects"] = [{"kind": s.kind, "cx": round(s.cx, 4), "left": round(s.left, 4), "right": round(s.right, 4),
+                             "presence": round(s.presence, 3)} for s in subjects]
+    if interval is None:
+        return _centered(geo, NO_FIXED_CROP, notes=tuple(notes), evidence=evidence, review=True)
+
+    target = primary.cx if len(kept) == 1 else (min(s.left for s in kept) + max(s.right for s in kept)) / 2
+    origin = clamp_to_interval(origin_for_target(geo, target * geo.src_w), interval)
+    left, right = origin / geo.scaled_w, (origin + geo.out_w) / geo.scaled_w
+    bonus = color_bonus(frames, left, right)
+    evidence["color_bonus"] = round(bonus, 4)
+    base = 0.55 + 0.4 * primary.presence if primary.kind == "face" else 0.3 + 0.3 * primary.score
+    confidence = round(min(1.0, base + bonus), 3)
+    review = "SECONDARY_OUT" in notes or primary.kind != "face" or confidence < REVIEW_BELOW
+    return CropDecision(status=OK, source="faces" if primary.kind == "face" else "motion", origin_x=origin,
+                        origin_y=geo.center_y, center=center_fraction(geo, origin), confidence=confidence,
+                        needs_review=review, geometry=geo, interval=interval, notes=tuple(notes), evidence=evidence)
 
 
-def subject_center(src: str | Path, out_w: int, out_h: int, start_sec: float = 0.0,
-                   duration_sec: float | None = None) -> float:
-    """Unde e artistul pe orizontală (0 = stânga, 1 = dreapta), pentru un cadru final out_w × out_h."""
+def decide_crop(src: str | Path, start_sec: float = 0.0, duration_sec: float | None = None, *, mode: str = "artist",
+                manual_center: float | None = None, size: tuple[int, int] | None = None) -> CropDecision:
+    """Cadrul fix pentru bucata [start, start + durată] din `src`.
+
+    `mode="mijloc"` oprește analiza (tăierea de dinainte). `manual_center` e corecția omului și bate tot.
+    Orice eroare la citirea filmării duce la mijloc cu LOW_SIGNAL: clipul se face oricum.
+    """
+    from .cut import probe_size
+
+    geo = geometry(*(size or probe_size(src)))
+    if manual_center is not None:
+        return manual_decision(geo, manual_center)
+    if mode == "mijloc":
+        return _centered(geo, OFF)
+    if not geo.wide:
+        return _centered(geo, NOT_NEEDED)
     try:
         frames = sample_frames(src, start_sec, duration_sec)
-    except (subprocess.CalledProcessError, ValueError):
-        return 0.5
-    if frames.size == 0:
-        return 0.5
-    _, h, w, _ = frames.shape
-    window = round(h * out_w / out_h)  # lățimea cadrului vertical, la scara cadrelor mici
-    return best_center(column_scores(frames), window)
+    except (subprocess.CalledProcessError, ValueError, OSError) as err:
+        return _centered(geo, LOW_SIGNAL, notes=("READ_ERROR",), evidence={"error": type(err).__name__})
+    if len(frames) == 0:
+        return _centered(geo, LOW_SIGNAL, notes=("NO_FRAMES",))
+    return decide(geo, detect_faces(frames), frames)
+
+
+def subject_center(src: str | Path, out_w: int = 1080, out_h: int = 1920, start_sec: float = 0.0,
+                   duration_sec: float | None = None) -> float:
+    """Unde ajunge mijlocul cadrului (0 = stânga, 1 = dreapta). Păstrat pentru codul mai vechi."""
+    return decide_crop(src, start_sec, duration_sec).center
