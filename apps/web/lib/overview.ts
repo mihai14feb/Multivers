@@ -1,6 +1,7 @@
-import { counted } from "./radar";
-import type { RadarVideo, TrackListItem, Variant } from "./types";
-import { stageOf } from "./variants";
+import { formatCompact, plural } from "./format";
+import { confirmedVariants, demandOf, summaryOf, uniqueVideos, type RadarSummary } from "./radar";
+import type { RadarVideo, Track, TrackListItem, Variant, VariantType } from "./types";
+import { GENERATED_TYPES, stageOf } from "./variants";
 
 /** Cifrele de pe Acasă și din capul catalogului. */
 export interface Overview {
@@ -8,24 +9,65 @@ export interface Overview {
   approved: number;
   pending: number;
   clips: number;
-  /** Videouri neoficiale găsite de radar și nerevendicate. */
-  unofficial: number;
-  /** Vizualizările acelorași videouri. `content_id_claimed` din Mina de aur e pe toată piesa: un singur video revendicat ar duce cifra la 0. */
+  /** Variante neoficiale confirmate după sunet, la care n-ai hotărât încă. Gol cât se încarcă radarul. */
+  confirmed: number | undefined;
+  /** Vizualizările acelorași videouri. */
   lostViews: number | undefined;
+  /** Videouri găsite, dar neascultate încă: candidați, nu intră în cifre. */
+  unheard: number | undefined;
 }
 
-export function overviewOf(tracks: TrackListItem[], radar: RadarVideo[] | undefined): Overview {
+/** Variantele confirmate după sunet pentru care n-ai hotărât încă nimic: nici revendicate, nici parteneri, nici cerute spre ștergere. */
+export const openVariants = (videos: RadarVideo[]): RadarVideo[] => confirmedVariants(videos).filter((v) => v.status === "new");
+
+export function overviewOf(tracks: TrackListItem[], found: RadarVideo[] | undefined): Overview {
+  const radar = found && uniqueVideos(found); // ca în Radar, la „Toate piesele”
   const variants = tracks.flatMap((t) => t.variants).filter((v) => v.type !== "original");
+  const open = radar && openVariants(radar);
   return {
     official: variants.length,
     approved: variants.filter((v) => stageOf(v) === "approved").length,
     pending: variants.filter((v) => stageOf(v) === "pending").length,
     clips: tracks.reduce((sum, t) => sum + t.clips_count, 0),
-    unofficial: tracks.reduce((sum, t) => sum + t.unofficial_count, 0),
-    // doar variantele confirmate după sunet; reîncărcările originalului și candidații neascultați rămân în Radar
-    lostViews: radar && counted(radar).filter((v) => v.status === "new").reduce((sum, v) => sum + v.views, 0),
+    confirmed: open?.length,
+    lostViews: open?.reduce((sum, v) => sum + v.views, 0),
+    unheard: radar && summaryOf(radar).unheard,
   };
 }
+
+/** Ce se cere dintr-o piesă. `summary` desparte confirmatele de candidați, `demand` are doar confirmate. */
+export interface TrackDemand {
+  track: Track;
+  official: TrackListItem["variants"];
+  videos: RadarVideo[];
+  summary: RadarSummary;
+  demand: ReturnType<typeof demandOf>;
+}
+
+/** Piesele la care radarul a găsit ceva, cele mai cerute întâi. Cele fără nimic confirmat rămân la urmă. */
+export function demandByTrack(tracks: TrackListItem[], radar: RadarVideo[]): TrackDemand[] {
+  return tracks
+    .map(({ track, variants }) => {
+      const videos = radar.filter((v) => v.track_id === track.id && v.status !== "ignored");
+      return { track, official: variants, videos, summary: summaryOf(videos), demand: demandOf(videos) };
+    })
+    .filter((t) => t.videos.length > 0)
+    .sort((a, b) => b.summary.variants.views - a.summary.variants.views || b.videos.length - a.videos.length);
+}
+
+/** Ce se cere, se poate genera și nu există încă la piesă, în ordinea cererii. */
+export function missingTypes({ demand, official }: Pick<TrackDemand, "demand" | "official">): VariantType[] {
+  const existing = new Set(official.map((v) => v.type));
+  return demand.map((d) => d.type).filter((t) => (GENERATED_TYPES as readonly VariantType[]).includes(t) && !existing.has(t));
+}
+
+/** 2140882 → „2,1 mil. de vizualizări”, 366 → „366 de vizualizări”, 12 → „12 vizualizări”. */
+export function compactPlural(n: number, one: string, many: string): string {
+  return n >= 1000 ? `${formatCompact(n)} de ${many}` : plural(n, one, many);
+}
+
+/** Cuvântul de lângă o cifră scrisă separat, mare: „de vizualizări”, „vizualizări” sau „vizualizare”. */
+export const viewsWord = (n: number): string => compactPlural(n, "vizualizare", "vizualizări").slice(formatCompact(n).length + 1);
 
 /** Piesa din cardul erou: ultima modificată dintre cele care au ceva de ascultat. */
 export function latestPlayable(tracks: TrackListItem[]): TrackListItem | undefined {
