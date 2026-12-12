@@ -1,6 +1,6 @@
 # Stare · Iustin
 
-Actualizat: 2026-12-12T20:25Z · de agentul Claude al lui Iustin, cu ce a rulat în această sesiune.
+Actualizat: 2026-12-12T20:35Z · de agentul Claude al lui Iustin, cu ce a rulat în această sesiune.
 
 ## Acum
 
@@ -22,8 +22,9 @@ Actualizat: 2026-12-12T20:25Z · de agentul Claude al lui Iustin, cu ce a rulat 
 | „Bento”, varianta aerisită, după o recenzie făcută cu Gemini: mai puține carduri, un singur buton verde pe ecran, variantele ca bare de durată, răspunsul artistului apare live, cu sigiliul semnăturii | Gata | în `main` (#22) | `iustin/bento-curat` | — |
 | Interfața cu o singură piesă în catalog: cifra de la „Neoficiale” și textul de la Lansări | Gata | în `main` (0bcb693) | `iustin/o-singura-piesa` | proba pe Dell (Mihai) |
 | Piesa nouă fără variante: bara de jos de la încărcare și textele Radarului în timpul primei scanări | Gata | în `main` (#26) | `iustin/o-singura-piesa` | — |
-| RADAR.md, sarcina 4: lista din Radar la sute de videouri, dovada pe rând, filtre, revendicare în grup; plus panoul „Dovada” (punctul 1 de la sarcina 5) | În verificare | pe branch | `iustin/radar-lista` | merge (Mihai), apoi ascultat pe Dell o bucată reală lângă master |
-| RADAR.md, sarcina 5: Mina de aur și cardurile de pe Acasă, doar confirmate; reîncărcările originalului, separat | În verificare | pe branch | `iustin/radar-lista` | merge (Mihai) |
+| RADAR.md, sarcina 4: lista din Radar la sute de videouri, dovada pe rând, filtre, revendicare în grup; plus panoul „Dovada” (punctul 1 de la sarcina 5) | Gata | în `main` (#30) | `iustin/radar-lista` | ascultat pe Dell o bucată reală lângă master (Mihai) |
+| RADAR.md, sarcina 5: Mina de aur și cardurile de pe Acasă, doar confirmate; reîncărcările originalului, separat | Gata | în `main` (#30) | `iustin/radar-lista` | — |
+| Reparații la Radar, după o recenzie a codului din #30 | În verificare | pe branch | `iustin/radar-fix` | merge (Mihai) |
 
 ## Ating sau am nevoie de zona altcuiva
 
@@ -32,7 +33,21 @@ Actualizat: 2026-12-12T20:25Z · de agentul Claude al lui Iustin, cu ce a rulat 
 ## Întrebări și blocaje deschise
 
 ```
-[2026-12-12T20:25Z] [apps/web] [PREDARE] · valabil la iustin/radar-lista, peste main 17bd4b4
+[2026-12-12T20:35Z] [apps/web, packages/contracts] [PREDARE] · valabil la iustin/radar-fix, peste main 3c20a91
+De la / către: Iustin → Mihai
+Ce e gata: `main` la b74c260 e în regulă (teste mai jos, la „Predare”). Branch-ul repară ce am găsit apoi în Radar:
+- videoul ales nu se mai schimbă singur când lista se reîmprospătează, deci sunetul nu se mai oprește la jumătate;
+- revendicarea în grup nu se mai poate trimite de două ori, iar fereastra ei nu se închide cât lucrează;
+- o scanare picată (de exemplu, cota YouTube) se vede pe ecran, cu motiv;
+- „Potrivire” arată asemănarea după sunet, iar videourile neascultate au „–”;
+- butonul „Revendică videoul” se vede fără derulare la 1366×768.
+Ce cer, exact: merge. Apoi o întrebare, nu grăbită: un video poate fi confirmat acum și după un remix oficial, nu doar după master, dar contractul nu spune după care înregistrare. Poți adăuga un câmp cu ea? Până atunci scriem „asemănare cu înregistrarea oficială”.
+Dovezi: vezi „Predare”
+Următorul pas și al cui e: Mihai, merge și răspuns
+```
+
+```
+[2026-12-12T20:25Z] [apps/web] [PREDARE] · în main (#30), mai așteaptă proba de sunet · valabil la iustin/radar-lista, peste main 17bd4b4
 De la / către: Iustin → Mihai
 Ce e gata: sarcinile 4 și 5 din RADAR.md, pe un singur branch.
 - Cifrele de sus numără doar variantele confirmate; candidații și reîncărcările originalului stau separat. Pe datele tale: 38 de variante confirmate, 2,1 mil. de vizualizări, 38 de canale; separat 172 de candidați și 6 reîncărcări cu 38,7 mil.
@@ -259,6 +274,14 @@ Făcut de Ana (14:55Z), în main prin #19. Nerulat de mine în Docker.
 ```
 
 ## Predare
+
+**Reparații la Radar** (`iustin/radar-fix`, peste `main` `3c20a91`, pe PC-ul lui Iustin):
+
+- `main` la `b74c260`, `python scripts/teste.py`: contract 38, pqcrypto 66 (+1 sărit), API 67, audio 118 (+1), radar 89 (+35, fără Chromaprint), video/clips 38, video/render 35 (+4). Web: 72 de teste, typecheck.
+- La `3c20a91` (după `b74c260` s-au schimbat doar `workers/radar` și docs): radar 128 (+35).
+- Pe branch, unde s-a schimbat doar `apps/web`: 72 de teste, typecheck, `next build`.
+- În Chrome, pe cele 235 de videouri reale, cu răspunsurile la acțiuni simulate în pagină: fiecare reparație de mai sus; 45 de videouri revendicate în grup cu 45 de cereri, niciuna dublă; 1366×768, 390 și 320 px, fără derulare laterală.
+- Neverificat: bucățile și masterul adevărate (sunt doar pe Dell), un telefon adevărat, Safari.
 
 **Radarul, sarcinile 4 și 5** (`iustin/radar-lista`, peste `main` `17bd4b4`, pe PC-ul lui Iustin):
 
