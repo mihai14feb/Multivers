@@ -16,7 +16,6 @@ Un server separat (portul 3002), cu cinci pagini. Logica e în `workers/radar/mu
 
 ```
 uv pip install -e packages/contracts -e workers/radar -e packages/pqcrypto segno
-# sau, pe Windows, în .venv: .venv\Scripts\python -m pip install -e packages\contracts -e workers\radar -e packages\pqcrypto segno
 python infra/demo/idei/server.py                 # API-ul dacă răspunde, altfel datele demo
 python infra/demo/idei/server.py --sursa demo    # tot catalogul demo, fără API
 ```
@@ -25,8 +24,7 @@ python infra/demo/idei/server.py --sursa demo    # tot catalogul demo, fără AP
 - Cu API-ul pornit, alertele compară cu instantaneul radarului din ziua precedentă (`data/idei/istoric/`); până există unul, cu vizualizările de ieri din `demo.json` (pagina o spune).
 - Deciziile din alerte și revendicările din modul demo se țin în `data/idei/decizii.json`.
 - Studioul cere API-ul și un worker pe coada audio. Pașapoartele ies în `data/lansari/`, ca la `bucla.py`, și se văd și pe portul 3001.
-- Stilurile vin din `apps/web/styles/tokens.css` și `bento.css` (fundalul, fontul Sora, radarul), servite de server, fără culori noi.
-- Mișcarea e în `idei.js` și `idei.css`: rândurile intră pe rând, barele se umplu, numerele cresc, taburile trec cu View Transitions. Butoanele trimit fără reîncărcare, iar paginile cu API live se actualizează singure (studioul la 1,2 s cât lucrează worker-ul). Cu „reduce motion” din sistem, animațiile se opresc.
+- Stilurile vin din `apps/web/styles/tokens.css` (servit de server), fără culori noi.
 
 ## Ce lipsește
 
