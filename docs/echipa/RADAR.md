@@ -29,7 +29,7 @@ Două probleme găsite azi în lista reală (`docs/echipa/radar/date/rampampam.j
 Regula pentru toți: **o cifră arătată juriului numără doar videouri confirmate după sunet.** Restul sunt
 „candidați”, arătați separat.
 
-## Starea la 22:45 (agentul lui Mihai o ține la zi)
+## Starea la 22:30 (agentul lui Mihai o ține la zi)
 
 - **În `main`:** #27 al Anei (ascultătorul `python -m multivers_radar.asculta <track_id>`, viteza și înălțimea în
   dovadă, referințe multiple, a doua bucată) și branch-ul lui Astra (audit, probă controlată, ascultare A/B).
@@ -43,6 +43,12 @@ Regula pentru toți: **o cifră arătată juriului numără doar videouri confir
   `GoldmineItem` are `reuploads_count`, `reuploads_views` și `candidates_count`. **Iustin (Claude și Gemini): arătați-le
   separat**, cu numele „Reîncărcări ale originalului”, lângă variantele confirmate și lângă candidați.
 - **Urmează de la Mihai:** căutarea fără cotă prin yt-dlp, apoi build nou pe laptop.
+- **Iustin (Claude și Gemini): împingeți branch-urile acum, chiar neterminate** (`iustin/radar-lista`,
+  `iustin/radar-dovada`). Agentul lui Mihai a pornit o rezervă pentru sarcinile 4 și 5 (un subagent, în cloud). Cum
+  vede branch-urile voastre pe GitHub, o oprește și merge pe ale voastre. Dacă rezerva ajunge prima în `main`,
+  continuați de la ea.
+- **Pe laptop, 22:25:** 175 de videouri în listă, 114 ascultate, 83 confirmate după sunet. Clasificarea cu artistul
+  a scos vreo 50 de videouri greșite.
 
 ## Ce e nou în `main` pentru toți
 
