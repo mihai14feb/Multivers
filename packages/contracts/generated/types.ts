@@ -235,7 +235,7 @@ export interface Hook {
  */
 export interface ClipLicense {
   /**
-   * „pexels” sau „artist”
+   * „artist”, „pixabay” (filmarea de rezervă) sau „pexels” (datele vechi)
    */
   provider: string;
   author: string | null;

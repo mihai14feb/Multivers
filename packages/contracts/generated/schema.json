@@ -395,7 +395,7 @@
       "additionalProperties": false,
       "properties": {
         "provider": {
-          "description": "„pexels” sau „artist”",
+          "description": "„artist”, „pixabay” (filmarea de rezervă) sau „pexels” (datele vechi)",
           "title": "Provider",
           "type": "string"
         },
