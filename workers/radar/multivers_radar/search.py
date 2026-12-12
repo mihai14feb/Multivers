@@ -10,7 +10,7 @@ import urllib.parse
 import urllib.request
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -71,7 +71,7 @@ def build_query(title: str, suffix: str) -> str:
 
 
 def quota_day(now: datetime | None = None) -> str:
-    now = now or datetime.now(timezone.utc)
+    now = now or datetime.now(UTC)
     return now.astimezone(QUOTA_TZ).date().isoformat()
 
 
@@ -195,7 +195,7 @@ class Searcher:
         self.clock = clock
 
     def _day(self) -> str:
-        return quota_day(datetime.fromtimestamp(self.clock(), timezone.utc))
+        return quota_day(datetime.fromtimestamp(self.clock(), UTC))
 
     def remaining_units(self) -> int:
         return max(0, self.daily_units - self.cache.used(self._day()))

@@ -40,7 +40,7 @@ def fingerprint(path: Path | str, start_sec: float = 0, length_sec: float | None
         cmd += ["-t", str(length_sec)]
     cmd += ["-i", str(path), "-vn", "-ac", "1", "-af", audio_filter(rate)]
     cmd += ["-f", "chromaprint", "-fp_format", "raw", "-"]
-    proc = subprocess.run(cmd, capture_output=True)
+    proc = subprocess.run(cmd, capture_output=True, check=False)
     if proc.returncode != 0:
         raise FingerprintError(
             f"Nu pot calcula amprenta pentru {Path(path).name}: {proc.stderr.decode(errors='replace').strip()}"

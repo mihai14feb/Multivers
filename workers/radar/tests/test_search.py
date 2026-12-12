@@ -1,7 +1,7 @@
 import io
 import json
 import urllib.error
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -10,7 +10,7 @@ from multivers_radar import search
 from multivers_radar.search import Cache, QuotaExceeded, Searcher, YouTubeError
 
 SAVED = Path(__file__).parent / "youtube"
-NOW = datetime(2026, 12, 12, 12, 0, tzinfo=timezone.utc).timestamp()
+NOW = datetime(2026, 12, 12, 12, 0, tzinfo=UTC).timestamp()
 
 
 def saved(name: str) -> dict:
@@ -68,8 +68,8 @@ def test_sufixele_cerute():
 
 def test_ziua_de_cota_e_ora_pacificului():
 
-    assert search.quota_day(datetime(2026, 12, 12, 7, 0, tzinfo=timezone.utc)) == "2026-12-11"
-    assert search.quota_day(datetime(2026, 12, 12, 9, 0, tzinfo=timezone.utc)) == "2026-12-12"
+    assert search.quota_day(datetime(2026, 12, 12, 7, 0, tzinfo=UTC)) == "2026-12-11"
+    assert search.quota_day(datetime(2026, 12, 12, 9, 0, tzinfo=UTC)) == "2026-12-12"
 
 
 def test_parse_search_sare_canalele_si_decodeaza_html():

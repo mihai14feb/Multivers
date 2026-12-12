@@ -32,7 +32,7 @@ python -m multivers_radar.search "Noapte pe A2"
 
 Testele (`tests/test_search.py`) folosesc răspunsuri YouTube salvate în `tests/youtube` și nu ating rețeaua:
 ```
-cd workers/radar && uv run --with pytest --no-project python -m pytest
+cd workers/radar && uv run --with pytest --with-editable ../../packages/contracts --no-project python -m pytest
 ```
 
 ## match.py
@@ -42,3 +42,23 @@ cd workers/radar && uv run --with pytest --no-project python -m pytest
 - `dedupe(amprente, vizualizări)`: grupează videourile reurcate (potrivire ≥ 85 %) și îl păstrează pe cel cu cele mai multe vizualizări.
 - Scara: 0 % înseamnă cât de asemănătoare sunt două piese fără legătură (`RANDOM_SIMILARITY = 0.65` din biți), 100 % înseamnă identic. Pragurile sunt calibrate pe audio sintetic; le ajustăm pe videouri reale.
 - Fără biblioteci Python noi. Cere `ffmpeg` instalat (are Chromaprint inclus).
+
+## classify.py
+
+- `Classifier().classify(titlu_piesă, [(titlu, descriere), ...])` întoarce `VariantType` sau `None` pentru fiecare video.
+- Întreabă `claude-haiku-5-5` câte 40 de videouri pe apel, cu răspuns structurat (`messages.parse`). `None` înseamnă că nu e o variantă: altă piesă, cover, reacție sau 8D (contractul nu are tip pentru 8D).
+- Fără `ANTHROPIC_API_KEY`, sau dacă Claude nu răspunde, folosește reguli după cuvinte, ca demo-ul să nu se oprească.
+
+## goldmine.py
+
+- `goldmine(piese, videouri_radar, variante)` întoarce `GoldmineItem` pe piesă, sortate după vizualizări: vizualizările neoficiale adunate, varianta cea mai cerută (`top_variant` și `demand`), câte variante oficiale sunt gata, trendul față de perioada anterioară. Videourile ignorate nu se numără.
+
+## worker.py
+
+- `multivers_radar.worker.scan(job_id, payload)` pentru coada `radar`: caută, clasifică, apoi trimite `JobResult(kind="radar", data=[RadarVideo...])`. Progresul (5, 40, 60, 85, 100) merge în Redis prin `report`.
+- `match_pct` și deduplicarea rulează doar dacă worker-ul primește audio pentru videouri (`audio_for`). Fără el, `match_pct` rămâne 0.
+
+## Biblioteci
+
+- `anthropic`: clasificarea cu Claude Haiku (SDK-ul oficial).
+- `redis`, `rq`: coada `radar` și progresul, ca la celelalte worker-e.
