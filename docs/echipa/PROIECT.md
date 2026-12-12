@@ -51,8 +51,8 @@ Stare la `main` după merge-urile #1–#4 (2026-12-12, ținut de Mihai, `P-DEMO-
 
 | Pasul din [demo.md](../demo.md) | Cod real | Unde e | Verificat | Dacă lipsește |
 | --- | --- | --- | --- | --- |
-| 1. Încarcă masterul, apar tempo-ul și tonalitatea | încărcarea: API; analiza: `workers/audio` | API în `main`; `workers/audio` pe `mihai/audio`, cu pull request | API: Linux și Windows; analiza reală: Linux | `scripts/worker_demo.py`: tempo și tonalitate de test |
-| 2. Generează variantele, cu progres live | `workers/audio` | `mihai/audio`, cu pull request | Linux, cu modelul de separare pentru procesor; pe placă video și pe Windows, nu încă | `worker_demo.py`: sped up și slowed prin schimbarea vitezei |
+| 1. Încarcă masterul, apar tempo-ul și tonalitatea | încărcarea: API; analiza: `workers/audio` | API în `main`; `workers/audio` în `main` (#11) | API: Linux și Windows; analiza reală: Linux | `scripts/worker_demo.py`: tempo și tonalitate de test |
+| 2. Generează variantele, cu progres live | `workers/audio` | `main` (#11) | Linux, cu modelul de separare pentru procesor; pe placă video și pe Windows, nu încă | `worker_demo.py`: sped up și slowed prin schimbarea vitezei |
 | 3. Ascultă comparația A/B | `apps/web` | `main` (#5, #8) | Linux, cu API-ul real; Windows, pe datele de test (Iustin) | — |
 | 4. Clipul, cu hook-ul scris de Claude | textele: API; randarea: `workers/video` | `main` | Linux, Remotion real; hook-urile de la Claude: Windows | `worker_demo.py`: clip făcut cu ffmpeg |
 | 5. Aprobarea pe telefon, semnată ML-DSA | API, `packages/pqcrypto`, `apps/web` | `main`; interfața în `main` | semnătura: Linux; telefonul: neîncercat | fără pqcrypto: aprobare nesemnată |

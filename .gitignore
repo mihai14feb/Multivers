@@ -39,3 +39,6 @@ scripts/windows/porneste.log
 # Redis pornit local își scrie baza în folderul curent
 dump.rdb
 *.rdb
+
+# browserul descărcat de Remotion la prima randare
+.remotion/

@@ -74,7 +74,12 @@ if (-not (Test-Path (Join-Path $remotion "node_modules"))) {
     Pop-Location
     if ($npm.Cod -ne 0) { $npm.Linii | Select-Object -Last 5 | ForEach-Object { "    $_" }; throw "npm ci a eșuat în workers\video\remotion." }
 }
-Ok "Remotion e instalat. La prima randare își descarcă browserul (o dată, are nevoie de internet)."
+Ok "Remotion e instalat."
+
+Pas "Verific laptopul pentru clipuri (browserul Remotion și un clip de probă de 2 s)"
+$cod = LaVedere { & $py -m multivers_render.preflight --pregateste --randare }
+if ($cod -eq 0) { Ok "Worker-ul video poate randa pe acest calculator." }
+else { Atentie "Verificarea video a găsit probleme (liniile de mai sus). Worker-ul pornește oricum; clipurile pot eșua." }
 
 # ----------------------------------------------------------------- 2b. worker-ul audio
 Pas "Instalez worker-ul audio (analiză, variante, separarea pistelor)"
