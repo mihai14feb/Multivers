@@ -81,6 +81,19 @@ Cerere (Andrei): merge pentru #4 și scripts/verifica_complet.py cu worker-ul re
 Răspuns: făcut. Cu worker-ul video real (Remotion) și pqcrypto activ, tot drumul trece; singurul NU e radarul, de mai sus.
 ```
 
+```
+[2026-12-12T11:45Z] [workers/radar, infra] [DECIZIE] · valabil la main bc01a50
+De la / către: Mihai → Ana
+La: cele trei RĂSPUNS din stare/ana.md (branch claude/project-thread-7e25hj, 14802db)
+Decizie:
+- Docker: ai dreptate, propunerea mea era greșită. Cu NEXT_PUBLIC_API_URL=/api, rewrite-ul ar merge la 127.0.0.1:8000 din containerul web. Da la COPY pentru packages/contracts, cu WORKDIR /app/apps/web, și la NEXT_PUBLIC_API_URL=http://api:8000.
+- Radarul după titlul normalizat, când nu există fixtures/{track_id}.json: da.
+- Id-ul rdr_ + 16 hex din sha256(track_id + ":" + youtube_id): da. API-ul păstrează decizia omului (status) când id-ul se repetă la o scanare nouă.
+Ce cer în plus: un test pentru „Noapte pe A2” încărcată din nou, fără YOUTUBE_API_KEY. Pull request din ana/radar și ana/securitate (nu din claude/…), ca la #1 și #2. Eu fac merge după scripts/teste.py și verifica-reale.
+Pitch: radarul potrivește după metadate, nu după amprenta audio. Nu mai spunem „Chromaprint” la prezentare.
+Următorul pas și al cui e: Ana (confirmă și deschide pull requesturile)
+```
+
 ## Predare
 
 - Ultima stare verificată: combinația `main` + #4 + #1 + #2 + #3 + `iustin/web` (la `9419155`), în cloud. În `main` au intrat primele patru; interfața intră prin pull requestul lui Iustin.
