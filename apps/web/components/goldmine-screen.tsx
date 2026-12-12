@@ -10,6 +10,7 @@ import { useQuery } from "@/lib/hooks";
 import { demandByTrack } from "@/lib/overview";
 import { ChannelsCard } from "@/components/goldmine/channels-card";
 import { DemandHero, NothingYet } from "@/components/goldmine/demand-hero";
+import { GrowthCard } from "@/components/goldmine/growth-card";
 import { HeardCard } from "@/components/goldmine/heard-card";
 import { TrackPicker } from "@/components/goldmine/track-picker";
 
@@ -39,6 +40,7 @@ export function GoldmineScreen() {
             </>
           ) : <NothingYet item={selected} />}
           <HeardCard key={`heard:${selected.track.id}`} item={selected} />
+          <GrowthCard key={`growth:${selected.track.id}`} videos={selected.videos} />
         </div>
       )}
     </>
