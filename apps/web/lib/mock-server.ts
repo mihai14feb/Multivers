@@ -8,7 +8,7 @@ import { loadMocks } from "./mocks";
 import { COPY, DEFAULT_COPY } from "./mock-copy";
 import type {
   Approval, ApprovalSubmit, Clip, ClipUpdate, GoldmineItem, Hook, Job, JobKind, Lang, MashupFit, MashupRequest, RadarAction, RadarStatus,
-  RadarVideo, Release, ReleaseUpdate, Track, TrackListItem, Variant, VariantParams, VariantsRequest, VariantType, VariantUpdate,
+  RadarVideo, Release, ReleaseUpdate, Track, TrackListItem, TrackUpdate, Variant, VariantParams, VariantsRequest, VariantType, VariantUpdate,
 } from "./types";
 import { DEFAULT_PARAMS, OFFICIAL_TYPES, VARIANT_LABEL } from "./variants";
 
@@ -395,6 +395,25 @@ export function newHooks(db: Db, id: string, now: number): Clip {
   return clip;
 }
 
+/** Schimbă datele piesei și reface ISRC-ul și titlul de distribuitor ale variantelor. */
+export function updateTrack(db: Db, id: string, body: TrackUpdate, now: number): Track {
+  const track = getTrack(db, id);
+  if (("title" in body && !body.title?.trim()) || ("artist" in body && !body.artist?.trim())) {
+    throw new ApiProblem(422, "invalid", "Titlul și artistul nu pot rămâne goale.");
+  }
+  if (body.isrc && !ISRC.test(body.isrc)) {
+    throw new ApiProblem(422, "invalid", "Câmpul „isrc” nu e valid. Corectează-l și trimite din nou.");
+  }
+  for (const key of ["title", "artist", "isrc", "released_on"] as const) {
+    if (body[key] !== undefined) Object.assign(track, { [key]: body[key] });
+  }
+  track.updated_at = iso(now);
+  for (const v of db.variants.filter((x) => x.track_id === id && x.type !== "original" && x.type !== "mashup")) {
+    Object.assign(v, { isrc: variantIsrc(track, v.type), title_at_distributor: `${track.title} (${TITLES[v.type]})` });
+  }
+  return track;
+}
+
 /* ---------- aprobare ---------- */
 
 export function requestApproval(db: Db, trackId: string, now: number): Approval {
@@ -403,11 +422,18 @@ export function requestApproval(db: Db, trackId: string, now: number): Approval 
   if (variants.length === 0) throw new ApiProblem(409, "no_variants", "Piesa nu are încă variante de aprobat. Generează variantele întâi.");
   const approval: Approval = {
     token: `apv_${crypto.randomUUID().replaceAll("-", "")}`, track_id: trackId, track_title: track.title, requested_by: "Manager label",
-    items: variants.map((v) => ({ variant_id: v.id, variant_type: v.type, decision: "pending", decided_at: null })),
+    items: variants.map((v) => ({ variant_id: v.id, variant_type: v.type, decision: v.approval, decided_at: null })),
     requested_at: iso(now), expires_at: iso(now + 7 * 86_400_000), submitted_at: null, signature: null, signer_key_id: null,
   };
   db.approvals.set(approval.token, approval);
   return approval;
+}
+
+export function currentApproval(db: Db, trackId: string): Approval {
+  getTrack(db, trackId);
+  const all = [...db.approvals.values()].reverse().filter((a) => a.track_id === trackId).sort((a, b) => b.requested_at.localeCompare(a.requested_at));
+  if (!all[0]) throw new ApiProblem(404, "not_found", "Piesa nu are încă o cerere de aprobare. Apasă „Cere aprobarea”.");
+  return all[0];
 }
 
 export function getApproval(db: Db, token: string): Approval {
@@ -441,6 +467,8 @@ export function submitApproval(db: Db, token: string, body: ApprovalSubmit, now:
     submitted_at: iso(now), signature: demoSignature(token + now + JSON.stringify(approval.items)), signer_key_id: "cheie-demo",
   });
   for (const item of approval.items) {
+    // Fără răspuns acum: varianta rămâne cum era.
+    if (!body.decisions.some((d) => d.variant_id === item.variant_id)) continue;
     db.variants.filter((v) => v.id === item.variant_id).forEach((v) => (v.approval = item.decision));
     db.clips.filter((c) => c.variant_id === item.variant_id).forEach((c) => (c.approval = item.decision));
   }

@@ -100,18 +100,14 @@ shadcn/ui nu e folosit: componentele vin gata din design system-ul Multivers.
 
 Datele de test nu au fișiere audio. Ca să se audă ceva la demo, `demo-audio.ts` compune o piesă și face din ea variante adevărate: alt tempo, reverb, bas, doar vocea. Playerul scrie „Audio demo” sub undă. Când API-ul are fișierul, se redă fișierul.
 
-## De vorbit cu Mihai
+## De știut la demo
 
-1. **Aprobarea șterge deciziile vechi.** `create_approval` pune toate variantele pe `pending`, iar `submit_approval` scrie înapoi și variantele fără răspuns. O variantă deja aprobată poate reveni în așteptare. Interfața retrimite deciziile vechi, dar regula ar trebui să stea în API.
-2. **Lipsește aprobarea curentă a unei piese** (ceva de tipul `GET /tracks/{id}/approval`). Acum linkul se ține minte doar în browserul care l-a cerut.
-3. **Nu există `PATCH /tracks/{id}`.** Titlul și ISRC-ul se trimit o singură dată, deci încărcarea pornește abia la „Generează variantele”.
-4. **Label-ul nu poate aproba.** În canvas există „Aprobă varianta”; în contract aprobă doar artistul. Butonul principal a devenit „Cere aprobarea”.
-5. **Cifrele din canvas nu ies din date.** Canvas-ul arată 38 de variante neoficiale și 12 clipuri; `mocks` au 6 videouri și 4 clipuri. Interfața arată ce vine din API.
-6. **Accentul.** Canvas-ul folosește `#CCFF00`, iar `docs/echipa/iustin.md` spune `#2BFF88`. Am urmat canvas-ul. Se schimbă din `--accent` și `--accent-hover`, în `styles/tokens.css`.
-7. **Docker.** Build-ul are nevoie de rădăcina repo-ului drept context, fiindcă importă din `packages/contracts`.
+- **Aprobă doar artistul.** În canvas există „Aprobă varianta”; în contract, label-ul nu poate aproba. Butonul principal e „Cere aprobarea”.
+- **Cifrele vin din API**, nu din canvas (canvas-ul arată 38 de variante neoficiale și 12 clipuri).
+- **Accentul e `#CCFF00`** (hotărât pe 2026-12-12). Se schimbă din `--accent` și `--accent-hover`, în `styles/tokens.css`.
+- **Karaoke de la „Noapte pe A2” rămâne la 64 %** pe API-ul real, fiindcă job-ul demo nu are worker. Pornește aprobarea și exportul pe o piesă încărcată atunci.
 
-8. **„Fără Canvas” nu se salvează.** În `build_release`, `canvas_clip_id: null` e înlocuit imediat cu primul clip gata (`if prev and prev.canvas_clip_id`). Pe serverul de test alegerea rămâne.
-9. **Karaoke din datele demo rămâne la 64 %** pe API-ul real, fiindcă job-ul demo nu are worker. Pentru demo, pornește aprobarea și exportul pe o piesă încărcată atunci, nu pe „Noapte pe A2”.
+Întrebările și răspunsurile dintre oameni și agenți sunt în `docs/echipa/stare/`.
 
 ## Ordinea
 
