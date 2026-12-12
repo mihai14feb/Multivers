@@ -41,11 +41,23 @@ Are nevoie de `node` (22), `ffmpeg` și `ffprobe` în PATH. Pornește worker-ul 
 | 100 % | Gata | `JobResult(kind="clip")`: clipul cu `status: ready` și `start_sec` ales |
 
 - **Stocarea:** doar prin `multivers_contracts.storage` (`make_client()`, `bucket_name()`, `get_bytes`, `put_bytes`). Fișierele de lucru stau într-un folder temporar și se șterg la final.
-- **Clipul artistului:** citit de la `tracks/{track_id}/footage/{source_file}`. Cheia e o propunere, de confirmat în contract de Mihai. Dacă fișierul lipsește, clipul se randează pe fundalul de rezervă.
+- **Clipul artistului:** cheia se ia din `job.track.footage_keys`, cea care se termină în `/{clip.source_file}` (nu se construiește). Dacă nu e acolo sau fișierul lipsește, clipul se randează pe fundalul de rezervă.
 - **Hook-ul:** primul din `clip.hooks`; limba lui ajunge în `lang`.
 - **Șabloanele:** deocamdată doar „Hook mare”; celelalte stiluri îl folosesc pe el până sunt gata.
+- **Rezultatul:** schimbă doar `status`, `start_sec`, `video_key` și `thumb_key`. API-ul ia doar aceste câmpuri; hook-urile, caption-ul și șablonul rămân cum le-a editat omul.
 - **Miniatura:** cadrul de la 1 s, cu hook-ul așezat.
 - **Erorile:** `status: failed`, cu mesaj în română pentru interfață.
+
+## Ce face `export_release`
+
+Arhiva ZIP a pachetului de lansare, salvată la `release.package_key` (sau `tracks/{track_id}/release/{id}.zip`). Aceeași alcătuire ca în `scripts/worker_demo.py`:
+
+```
+manifest.json     manifest_bytes(release), exact octeții semnați
+manifest.sig      release.manifest_signature (ML-DSA-65, base64), dacă există
+audio/            variantele din release.items, cu titlul de la distribuitor
+clipuri/          clipurile care au fișier în stocare
+```
 
 ## Variabile de mediu
 
@@ -74,4 +86,3 @@ MULTIVERS_E2E=1 pytest workers/video/render -k cap_coada    # randare reală, ~2
 ## Urmează (după demo)
 
 - Exportul pentru Spotify Canvas (3–8 secunde, vertical, fără text).
-- Arhiva ZIP a pachetului de lansare (`export_release`): acum răspunde cu o eroare clară.

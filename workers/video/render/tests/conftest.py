@@ -37,7 +37,8 @@ def payload():
     clips = json.loads((MOCKS / "clips_noapte.json").read_text(encoding="utf-8"))
     clip = next(c for c in clips if c["id"] == "clp_noapte_1")
     variant = next(v for v in variants if v["id"] == clip["variant_id"])
-    return {"track": track, "variant": variant, "clip": clip}
+    track["footage_keys"] = [f"tracks/{track['id']}/footage/altul.mp4", f"tracks/{track['id']}/footage/{clip['source_file']}"]
+    return {"track": track, "variant": variant, "clip": clip, "_variants": variants, "_clips": clips}
 
 
 @pytest.fixture

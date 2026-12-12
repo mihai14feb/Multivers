@@ -6,21 +6,22 @@
 Funcțiile au semnătura din contract: `def nume(job_id: str, payload: dict) -> None`.
 """
 
+import io
 import os
+import re
 import tempfile
+import zipfile
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 from multivers_clips import best_start, cut_audio, cut_video, thumbnail
-from multivers_contracts import ClipJob, JobResult, report
+from multivers_contracts import ClipJob, JobResult, ReleaseExportJob, manifest_bytes, report
 from multivers_contracts.enums import ProcessStatus
 from multivers_contracts.storage import bucket_name, get_bytes, make_client, put_bytes
 
 from . import remotion
 
-# Propunere pentru contract (de confirmat cu Mihai): unde stă clipul artistului.
-FOOTAGE_KEY = "tracks/{track_id}/footage/{source_file}"
 THUMB_AT_SEC = 1.0  # hook-ul e așezat, caption-ul e pe ecran
 
 
@@ -49,6 +50,13 @@ def _read_optional(store: Any, bucket: str, key: str) -> bytes | None:
         if getattr(err, "code", "") in ("NoSuchKey", "NoSuchObject"):
             return None
         raise
+
+
+def footage_key(footage_keys: list[str], source_file: str | None) -> str | None:
+    """Cheia filmării artistului: cea din track.footage_keys care se termină în /{source_file}."""
+    if not source_file:
+        return None
+    return next((key for key in footage_keys if key.endswith(f"/{source_file}")), None)
 
 
 def render_clip(job_id: str, payload: dict) -> None:
@@ -90,14 +98,14 @@ def _render_clip(redis: Any, job_id: str, payload: dict):
         cut_audio(work / "varianta.wav", work / "audio.wav", start, clip.duration_sec)
 
         video_name = ""
-        if clip.source_file:
-            footage = _read_optional(store, bucket, FOOTAGE_KEY.format(track_id=clip.track_id, source_file=clip.source_file))
-            if footage is not None:
-                report(redis, job_id, status="running", progress=14, step="Tai clipul la 9:16")
-                source = work / f"sursa{Path(clip.source_file).suffix or '.mp4'}"
-                source.write_bytes(footage)
-                cut_video(source, work / "video.mp4", clip.duration_sec)
-                video_name = "video.mp4"
+        key = footage_key(job.track.footage_keys, clip.source_file)
+        footage = _read_optional(store, bucket, key) if key else None
+        if footage is not None:
+            report(redis, job_id, status="running", progress=14, step="Tai clipul la 9:16")
+            source = work / f"sursa{Path(key).suffix or '.mp4'}"
+            source.write_bytes(footage)
+            cut_video(source, work / "video.mp4", clip.duration_sec)
+            video_name = "video.mp4"
 
         hook = clip.hooks[0]
         props = {"audioUrl": "audio.wav", "videoUrl": video_name, "hookText": hook.text,
@@ -115,10 +123,54 @@ def _render_clip(redis: Any, job_id: str, payload: dict):
         put_bytes(store, bucket, video_key, output.read_bytes(), "video/mp4")
         put_bytes(store, bucket, thumb_key, (work / "thumb.jpg").read_bytes(), "image/jpeg")
 
+    # API-ul ia din rezultat doar status, start_sec, video_key și thumb_key; restul rămâne cum l-a editat omul.
     return clip.model_copy(update={"status": ProcessStatus.ready, "start_sec": start, "video_key": video_key, "thumb_key": thumb_key})
 
 
+def _file_name(text: str) -> str:
+    return re.sub(r"[^\w\- .()+]", "", text, flags=re.UNICODE).strip() or "fisier"
+
+
 def export_release(job_id: str, payload: dict) -> None:
-    """Arhiva ZIP a pachetului de lansare. Urmează după demo."""
-    report(_redis(), job_id, status="failed", progress=0,
-           error="Exportul pachetului de lansare nu e gata încă. Clipurile și variantele se pot descărca separat.")
+    """Arhiva ZIP a pachetului de lansare, în release.package_key. Trimite Release cu package_key.
+
+    În ZIP: manifest.json (exact octeții semnați), manifest.sig, audio/ și clipuri/.
+    Aceeași alcătuire ca în scripts/worker_demo.py.
+    """
+    redis = _redis()
+    try:
+        release = _export_release(redis, job_id, payload)
+    except Exception as err:
+        report(redis, job_id, status="failed", progress=0,
+               error=f"Pachetul de lansare nu s-a putut face: {err}. Încearcă din nou; dacă se repetă, spune-i lui Andrei.")
+        raise
+    report(redis, job_id, status="done", progress=100, step="Gata",
+           result=JobResult(kind="release", data=release.model_dump(mode="json")))
+
+
+def _export_release(redis: Any, job_id: str, payload: dict):
+    job = ReleaseExportJob.model_validate(payload)
+    release = job.release
+    store, bucket = _storage()
+    report(redis, job_id, status="running", progress=10, step="Pregătesc pachetul")
+    variants = {v.id: v for v in job.variants}
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("manifest.json", manifest_bytes(release))
+        if release.manifest_signature:
+            z.writestr("manifest.sig", release.manifest_signature)  # ML-DSA-65, base64
+        report(redis, job_id, status="running", progress=40, step="Adaug variantele audio")
+        for item in release.items:
+            variant = variants.get(item.variant_id)
+            data = _read_optional(store, bucket, variant.audio_key) if variant and variant.audio_key else None
+            if data:
+                z.writestr(f"audio/{_file_name(item.title_at_distributor)}.wav", data)
+        report(redis, job_id, status="running", progress=70, step="Adaug clipurile")
+        for clip in job.clips:
+            data = _read_optional(store, bucket, clip.video_key) if clip.video_key else None
+            if data:
+                z.writestr(f"clipuri/{clip.id}.mp4", data)
+    key = release.package_key or f"tracks/{release.track_id}/release/{release.id}.zip"
+    report(redis, job_id, status="running", progress=90, step="Salvez pachetul")
+    put_bytes(store, bucket, key, buf.getvalue(), "application/zip")
+    return release.model_copy(update={"package_key": key})
