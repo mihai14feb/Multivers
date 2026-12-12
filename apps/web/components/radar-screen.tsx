@@ -20,6 +20,7 @@ import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import { formatCompact, plural } from "@/lib/format";
 import { useQuery, useTrackJobs } from "@/lib/hooks";
+import { compactPlural } from "@/lib/overview";
 import { filterVideos, isConfirmed, summaryOf, uniqueVideos, type RadarFilter, type RadarSummary } from "@/lib/radar";
 import type { RadarAction, RadarVideo } from "@/lib/types";
 
@@ -155,7 +156,7 @@ function Headline({ name, summary, empty, searching }: { name: string; summary: 
           <div><dt>{unheard === 1 ? "candidat" : "candidați"} de ascultat</dt><dd><Count value={unheard} /></dd></div>
         </dl>
       )}
-      {reuploads.videos > 0 && <p className="bt-sub">Separat, {plural(reuploads.videos, "reîncărcare", "reîncărcări")} ale originalului, cu {formatCompact(reuploads.views)} vizualizări.</p>}
+      {reuploads.videos > 0 && <p className="bt-sub">Separat, {plural(reuploads.videos, "reîncărcare", "reîncărcări")} ale originalului, cu {compactPlural(reuploads.views, "vizualizare", "vizualizări")}.</p>}
     </div>
   );
 }

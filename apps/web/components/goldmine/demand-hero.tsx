@@ -11,7 +11,7 @@ import { Icon, VARIANT_ICON } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import { formatCompact, plural } from "@/lib/format";
-import { missingTypes, viewsWord, type TrackDemand } from "@/lib/overview";
+import { compactPlural, missingTypes, viewsWord, type TrackDemand } from "@/lib/overview";
 import type { VariantType } from "@/lib/types";
 import { stageOf, VARIANT_LABEL } from "@/lib/variants";
 import { ViewsBar } from "./views-bar";
@@ -20,6 +20,7 @@ import { ViewsBar } from "./views-bar";
 export function DemandHero({ item }: { item: TrackDemand }) {
   const { track, summary, demand } = item;
   const { views, videos, channels } = summary.variants;
+  const { reuploads } = summary;
   return (
     <Hero trackId={track.id} className="gm-mine" label={`Cererea pentru ${track.title}`}>
       <div className="gm-total">
@@ -27,6 +28,9 @@ export function DemandHero({ item }: { item: TrackDemand }) {
         <h2 className="bt-hero__title"><Count value={views} format={formatCompact} /></h2>
         <p className="gm-total__text">{viewsWord(views)} pe {plural(videos, "variantă neoficială", "variante neoficiale")}, de pe {plural(channels, "canal", "canale")}</p>
         <p className="gm-proof"><Icon as={AudioLines} />{videos === 1 ? "Confirmată" : "Confirmate"} după sunet</p>
+        {reuploads.videos > 0 && (
+          <dl className="gm-copies"><dt>Separat, {plural(reuploads.videos, "reîncărcare a originalului", "reîncărcări ale originalului")}</dt><dd>{compactPlural(reuploads.views, "vizualizare", "vizualizări")}</dd></dl>
+        )}
         <Actions item={item} />
       </div>
       <table className="mv-table gm-table">

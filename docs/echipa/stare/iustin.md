@@ -23,7 +23,7 @@ Actualizat: 2026-12-12T20:25Z · de agentul Claude al lui Iustin, cu ce a rulat 
 | Interfața cu o singură piesă în catalog: cifra de la „Neoficiale” și textul de la Lansări | Gata | în `main` (0bcb693) | `iustin/o-singura-piesa` | proba pe Dell (Mihai) |
 | Piesa nouă fără variante: bara de jos de la încărcare și textele Radarului în timpul primei scanări | Gata | în `main` (#26) | `iustin/o-singura-piesa` | — |
 | RADAR.md, sarcina 4: lista din Radar la sute de videouri, dovada pe rând, filtre, revendicare în grup; plus panoul „Dovada” (punctul 1 de la sarcina 5) | În verificare | pe branch | `iustin/radar-lista` | merge (Mihai), apoi ascultat pe Dell o bucată reală lângă master |
-| RADAR.md, sarcina 5: Mina de aur și cardurile de pe Acasă | În lucru (Gemini) | pe PC-ul lui Iustin | `iustin/radar-dovada` | pull request după `iustin/radar-lista` |
+| RADAR.md, sarcina 5: Mina de aur și cardurile de pe Acasă, doar confirmate; reîncărcările originalului, separat | În verificare | pe branch | `iustin/radar-lista` | merge (Mihai) |
 
 ## Ating sau am nevoie de zona altcuiva
 
@@ -32,9 +32,9 @@ Actualizat: 2026-12-12T20:25Z · de agentul Claude al lui Iustin, cu ce a rulat 
 ## Întrebări și blocaje deschise
 
 ```
-[2026-12-12T20:25Z] [apps/web] [PREDARE] · valabil la iustin/radar-lista, peste main 1baa8b3
+[2026-12-12T20:25Z] [apps/web] [PREDARE] · valabil la iustin/radar-lista, peste main 17bd4b4
 De la / către: Iustin → Mihai
-Ce e gata: sarcina 4 din RADAR.md și panoul „Dovada”.
+Ce e gata: sarcinile 4 și 5 din RADAR.md, pe un singur branch.
 - Cifrele de sus numără doar variantele confirmate; candidații și reîncărcările originalului stau separat. Pe datele tale: 38 de variante confirmate, 2,1 mil. de vizualizări, 38 de canale; separat 172 de candidați și 6 reîncărcări cu 38,7 mil.
 - Regula e cea din `lib/radar.ts` al tău (`isConfirmed`, `isCandidate`, `counted`), păstrată cu aceleași nume. Unde scrie „confirmate” nu folosim `counted`: la o piesă neascultată el întoarce toate variantele.
 - `audio_speed` și `audio_pitch` apar singure, în cuvinte, când le completează Ana.
@@ -259,6 +259,13 @@ Făcut de Ana (14:55Z), în main prin #19. Nerulat de mine în Docker.
 ```
 
 ## Predare
+
+**Radarul, sarcinile 4 și 5** (`iustin/radar-lista`, peste `main` `17bd4b4`, pe PC-ul lui Iustin):
+
+- Web: 72 de teste, typecheck. `python scripts/teste.py`, rulat înainte de ultimul merge din `main` (la `1baa8b3`): contract 38, pqcrypto 66 (+1 sărit), API 67, audio 118 (+1), radar 84 (+32, fără Chromaprint), video/clips 38, video/render 35 (+4).
+- În Chrome, pe cele 235 de videouri reale: Radar, Mina de aur și Acasă la 1366×768 și 390 px, fără derulare laterală. Cifrele, calculate separat din `/radar`: aceleași.
+- Cu răspunsuri simulate în pagină: 600 de rânduri, revendicarea în grup (cu una picată), viteza și înălțimea, redarea celor două sunete.
+- Neverificat: bucățile și masterul adevărate (sunt doar pe Dell), `next build`, un telefon adevărat, Safari.
 
 **Piesa nouă fără variante** (`iustin/o-singura-piesa`, peste `main` `86c1bdb`, pe PC-ul lui Iustin):
 

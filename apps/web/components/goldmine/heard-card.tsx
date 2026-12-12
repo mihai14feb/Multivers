@@ -11,7 +11,7 @@ export function HeardCard({ item: { track, videos, summary } }: { item: TrackDem
   const { variants, reuploads, candidates, unheard } = summary;
   const parts = [
     { key: "yes", n: variants.videos, text: "variante confirmate, cele numărate" },
-    { key: "copy", n: reuploads.videos, text: "reîncărcări ale originalului" },
+    { key: "copy", n: reuploads.videos, text: `${reuploads.videos === 1 ? "reîncărcare a" : "reîncărcări ale"} originalului` },
     { key: "no", n: candidates.videos - unheard, text: "ascultate, dar neconfirmate" },
     { key: "wait", n: unheard, text: "candidați încă neascultați" },
   ].filter((p) => p.n > 0);

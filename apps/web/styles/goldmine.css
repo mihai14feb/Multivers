@@ -18,6 +18,9 @@
 .gm-total__text { max-width: 36ch; margin: 4px 0 0; color: var(--ink); font: 400 15px/22px var(--font-sans); text-wrap: balance; }
 .gm-proof { display: inline-flex; align-items: center; gap: 7px; height: 28px; margin: 12px 0 0; padding: 0 12px 0 10px; border-radius: 999px; background: var(--proof-soft); color: var(--proof); font: 500 12px/1 var(--font-sans); }
 .gm-proof .mv-i { width: 14px; height: 14px; }
+.gm-copies { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; max-width: 420px; margin: 16px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--veil); font: 400 13px/18px var(--font-sans); }
+.gm-copies dt { color: var(--ink-muted); }
+.gm-copies dd { margin: 0; color: var(--ink); font-weight: 500; }
 .gm-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .gm-actions .bt-sub { flex-basis: 100%; margin-top: 2px; }
 

@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/readout";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
-import { formatCompact, plural } from "@/lib/format";
+import { plural } from "@/lib/format";
+import { compactPlural } from "@/lib/overview";
 import { forEachVideo, tally } from "@/lib/radar";
 import type { RadarVideo } from "@/lib/types";
 
@@ -51,7 +52,7 @@ function ClaimDialog({ videos, onDone, onClose }: { videos: RadarVideo[]; onDone
       <div className="mv-dialog__head"><h2 id="revendica-titlu" className="mv-h2">Revendici {ofAll(videos.length)}?</h2></div>
       <div className="mv-stack">
         <p className="mv-sub">
-          {plural(videos.length, "video", "videouri")} de pe {plural(channels, "canal", "canale")}, cu {formatCompact(views)} vizualizări. Radarul a recunoscut piesa în sunetul fiecăruia.
+          {plural(videos.length, "video", "videouri")} de pe {plural(channels, "canal", "canale")}, cu {compactPlural(views, "vizualizare", "vizualizări")}. Radarul a recunoscut piesa în sunetul fiecăruia.
           {reuploads > 0 && (reuploads === 1 ? " Unul e o reîncărcare a originalului." : ` ${reuploads} sunt reîncărcări ale originalului.`)}
         </p>
         <p className="mv-sub">Videourile rămân online, iar încasările lor merg către label. Candidații neconfirmați nu sunt atinși.</p>
