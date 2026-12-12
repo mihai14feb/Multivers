@@ -977,7 +977,7 @@
           "$ref": "#/$defs/VariantType"
         },
         "match_pct": {
-          "description": "Potrivirea amprentei Chromaprint.",
+          "description": "Cât de sigur e că video-ul e o variantă a piesei, după titlu, durată și descriere.",
           "maximum": 100,
           "minimum": 0,
           "title": "Match Pct",
@@ -1511,6 +1511,68 @@
         "unofficial_count"
       ],
       "title": "TrackListItem",
+      "type": "object"
+    },
+    "TrackUpdate": {
+      "additionalProperties": false,
+      "description": "Corectura datelor unei piese, după încărcare. Câmpurile lipsă rămân cum sunt; `isrc: null` îl șterge.",
+      "properties": {
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "artist": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Artist"
+        },
+        "isrc": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Z]{2}-?[A-Z0-9]{3}-?\\d{2}-?\\d{5}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Isrc"
+        },
+        "released_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Released On"
+        }
+      },
+      "title": "TrackUpdate",
       "type": "object"
     },
     "Variant": {

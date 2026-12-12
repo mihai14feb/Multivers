@@ -41,6 +41,15 @@ class TrackCreate(Model):
     released_on: date | None = None
 
 
+class TrackUpdate(Model):
+    """Corectura datelor unei piese, după încărcare. Câmpurile lipsă rămân cum sunt; `isrc: null` îl șterge."""
+
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    artist: str | None = Field(default=None, min_length=1, max_length=200)
+    isrc: str | None = Field(default=None, pattern=r"^[A-Z]{2}-?[A-Z0-9]{3}-?\d{2}-?\d{5}$")
+    released_on: date | None = None
+
+
 class Track(Model):
     id: str = Field(pattern=r"^trk_")
     title: str
@@ -242,7 +251,7 @@ class RadarVideo(Model):
     channel: str
     channel_subscribers: int | None = None
     variant_type: VariantType
-    match_pct: float = Field(ge=0, le=100, description="Potrivirea amprentei Chromaprint.")
+    match_pct: float = Field(ge=0, le=100, description="Cât de sigur e că video-ul e o variantă a piesei, după titlu, durată și descriere.")
     views: int = Field(ge=0)
     found_at: datetime
     status: RadarStatus = RadarStatus.new

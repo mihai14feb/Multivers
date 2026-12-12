@@ -8,12 +8,17 @@ Folosește cheia Claude din .env (un singur apel, câțiva bani). Nu atinge API-
 deja pe portul 8000 și nici datele lui.
 
     python scripts/verifica_complet.py
+    python scripts/verifica_complet.py --reale video,radar   # worker-ele reale pe aceste cozi
 Pe Windows: dublu-click pe scripts\\windows\\verifica-complet.cmd.
+Cu --reale, worker-ele reale trebuie să fie instalate în .venv (vezi README-ul fiecăruia);
+restul cozilor le servește worker-ul simulat.
 Rezultatul rămâne și în data/verificare.txt.
 """
 
 from __future__ import annotations
 
+import argparse
+import importlib.util
 import io
 import os
 import shutil
@@ -58,6 +63,20 @@ def port_liber() -> int:
         return s.getsockname()[1]
 
 
+def citeste_env() -> dict[str, str]:
+    """Valorile din .env-ul din rădăcină. Variabilele deja setate în proces au întâietate."""
+    out: dict[str, str] = {}
+    path = ROOT / ".env"
+    if path.is_file():
+        for line in path.read_text(encoding="utf-8-sig").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                if v.strip():
+                    out[k.strip()] = v.strip()
+    return out
+
+
 def redis_url_de_test() -> str:
     """Același server Redis ca în .env, dar baza 15, ca să nu se amestece cu job-urile adevărate."""
     url = os.environ.get("REDIS_URL", "")
@@ -71,11 +90,36 @@ def redis_url_de_test() -> str:
     return f"{base}/15"
 
 
+COZI = ("gpu", "audio", "video", "radar")
+MODUL_REAL = {"gpu": "multivers_audio", "audio": "multivers_audio", "video": "multivers_render", "radar": "multivers_radar"}
+WORKER_REAL = """
+import sys
+from redis import Redis
+from rq import Queue, SimpleWorker
+r = Redis.from_url(sys.argv[1])
+SimpleWorker([Queue(q, connection=r) for q in sys.argv[2:]], connection=r).work(logging_level="WARNING")
+"""
+
+
 def main() -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
     except Exception:
         pass
+    ap = argparse.ArgumentParser(description="Verificare cap-coadă a drumului demo, pe o copie izolată.")
+    ap.add_argument("--reale", default="", help="Cozile servite de worker-ele reale, cu virgulă: video,radar. Restul, de cel simulat.")
+    args = ap.parse_args()
+    reale = [q.strip() for q in args.reale.split(",") if q.strip()]
+    necunoscute = [q for q in reale if q not in COZI]
+    if necunoscute:
+        nu(f"Cozi necunoscute: {', '.join(necunoscute)}. Există: {', '.join(COZI)}.")
+        return 1
+    lipsa = sorted({MODUL_REAL[q] for q in reale if importlib.util.find_spec(MODUL_REAL[q]) is None})
+    if lipsa:
+        nu(f"Worker-ul real nu e instalat în .venv: {', '.join(lipsa)}. Instalează-l după README-ul lui.")
+        return 1
+    simulate = [q for q in COZI if q not in reale]
+    info("Worker-e reale: " + (", ".join(reale) if reale else "niciunul") + " · simulat: " + (", ".join(simulate) or "niciunul"))
     import httpx
     import redis
 
@@ -98,7 +142,8 @@ def main() -> int:
 
     port = port_liber()
     api = f"http://127.0.0.1:{port}"
-    env = {**os.environ, "REDIS_URL": rurl, "DATABASE_URL": f"sqlite:///{(tmp / 'test.db').as_posix()}",
+    # cheile din .env (Claude, YouTube) ajung și la worker-ele reale, care nu citesc .env singure
+    env = {**citeste_env(), **os.environ, "REDIS_URL": rurl, "DATABASE_URL": f"sqlite:///{(tmp / 'test.db').as_posix()}",
            "MULTIVERS_STORAGE": "local", "MULTIVERS_STORAGE_DIR": str(tmp / "obiecte"), "PYTHONIOENCODING": "utf-8",
            "PYTHONUTF8": "1"}
     api_log = open(tmp / "api.log", "w", encoding="utf-8")
@@ -124,10 +169,18 @@ def main() -> int:
             return 1
         ok("API-ul de test a pornit")
         are_cheie = bool(sanatate.get("claude"))
-        procese.append(subprocess.Popen([sys.executable, str(ROOT / "scripts" / "worker_demo.py"), "--pauza", "0.1"],
-                                        cwd=ROOT, env=env, stdout=worker_log, stderr=subprocess.STDOUT))
+        if simulate:
+            procese.append(subprocess.Popen([sys.executable, str(ROOT / "scripts" / "worker_demo.py"), "--pauza", "0.1",
+                                             "--cozi", ",".join(simulate)],
+                                            cwd=ROOT, env=env, stdout=worker_log, stderr=subprocess.STDOUT))
+        if reale:
+            procese.append(subprocess.Popen([sys.executable, "-c", WORKER_REAL, rurl, *reale],
+                                            cwd=ROOT, env=env, stdout=worker_log, stderr=subprocess.STDOUT))
 
-        def asteapta(track_id: str, minim: int, secunde: int = 150) -> list[dict]:
+        limita = 900 if "video" in reale else 150  # o randare Remotion durează 1–2 minute pe clip
+
+        def asteapta(track_id: str, minim: int, secunde: int | None = None) -> list[dict]:
+            secunde = secunde or limita
             jobs: list[dict] = []
             for _ in range(secunde * 2):
                 jobs = c.get(f"/tracks/{track_id}/jobs").json()
@@ -137,7 +190,7 @@ def main() -> int:
             return jobs
 
         def rezumat(jobs: list[dict], ce: str) -> bool:
-            rele = [j for j in jobs if j["status"] != "done"]
+            rele = [j for j in jobs if j["status"] != "done" and j["kind"] != "radar_scan"]
             if not rele:
                 ok(ce)
                 return True
@@ -147,7 +200,7 @@ def main() -> int:
 
         # 1. încărcare
         master = wav_sintetic(24.0)
-        rsp = c.post("/tracks", data={"title": "Piesă de verificare", "artist": "Quaternion", "isrc": "ro-a12-26-00900"},
+        rsp = c.post("/tracks", data={"title": "Noapte pe A2", "artist": "Artist Demo", "isrc": "ro-a12-26-00900"},
                      files={"master": ("master.wav", master, "audio/wav")})
         if rsp.status_code != 201:
             nu(f"Încărcarea masterului a răspuns {rsp.status_code}: {rsp.text[:200]}")
@@ -158,14 +211,19 @@ def main() -> int:
         rsp = c.post("/tracks", data={"title": "x", "artist": "y", "isrc": "greșit"}, files={"master": ("m.wav", master[:200], "audio/wav")})
         (ok if rsp.status_code == 422 else nu)(f"ISRC greșit e refuzat cu mesaj ({rsp.status_code})")
 
-        # 2. analiză, piste, radar
-        if not rezumat(asteapta(tid, 3), "Analiza, separarea pistelor și radarul s-au terminat"):
+        # 2. analiză, piste, radar (radarul eșuat nu oprește restul: are verificarea lui)
+        primele = asteapta(tid, 3)
+        if not rezumat([j for j in primele if j["kind"] != "radar_scan"], "Analiza și separarea pistelor s-au terminat"):
             return 1
+        radar_job = next((j for j in primele if j["kind"] == "radar_scan"), None)
+        if radar_job and radar_job["status"] != "done":
+            nu(f"Radarul pe piesa nou încărcată: „{radar_job['status']}” ({radar_job.get('error') or radar_job.get('step')})")
         t = c.get(f"/tracks/{tid}").json()
         (ok if t["bpm"] and t["key"] and abs((t["duration_sec"] or 0) - 24.0) < 0.5 else nu)(
             f"Piesa are tempo, tonalitate și durată: {t['bpm']} BPM, {t['key']}, {t['duration_sec']} s")
         radar = [v for v in c.get("/radar", params={"track_id": tid}).json()]
-        (ok if radar else nu)(f"Radarul a găsit {len(radar)} variante neoficiale")
+        if radar_job and radar_job["status"] == "done":
+            (ok if radar else nu)(f"Radarul a găsit {len(radar)} variante neoficiale")
 
         # 3. variante și clipuri
         rsp = c.post(f"/tracks/{tid}/variants", json={"types": ["sped_up", "slowed_reverb"], "hook_langs": ["ro", "en"]})
@@ -192,7 +250,9 @@ def main() -> int:
         thumb = c.get(f"/clips/{clipuri[0]['id']}/thumb")
         (ok if video.status_code == 200 and thumb.status_code == 200 and video.content[4:8] == b"ftyp" else nu)(
             f"Clipul și miniatura se descarcă ({len(video.content) // 1024} KB)")
-        if video.content == CLIP_MP4:
+        if "video" in reale:
+            (ok if video.content != CLIP_MP4 else nu)("Clipul e randat de worker-ul video real (Remotion)")
+        elif video.content == CLIP_MP4:
             info("Clipul e cel de rezervă, fără sunet: ffmpeg nu e instalat încă.")
         else:
             ok("Clipul e randat cu ffmpeg, cu hook-ul pe ecran și sunetul variantei")
@@ -235,8 +295,24 @@ def main() -> int:
         variante = c.get(f"/tracks/{tid}/variants").json()
         rsp = c.post(f"/approvals/{aprobare['token']}", json={"decisions": [{"variant_id": v["id"], "decision": "approved"} for v in variante]})
         (ok if rsp.status_code == 200 and rsp.json()["submitted_at"] else nu)(f"Artistul a aprobat variantele ({rsp.status_code})")
-        if rsp.status_code == 200 and rsp.json().get("signature"):
-            ok("Aprobarea e semnată ML-DSA")
+        semnat = rsp.json() if rsp.status_code == 200 else {}
+        if semnat.get("signature"):
+            try:
+                import base64
+
+                from multivers_contracts import Approval
+                from multivers_pqcrypto import sign as pq_sign
+
+                from app.domain import approval_message
+
+                mesaj = approval_message(Approval.model_validate(semnat))
+                bun = pq_sign.verify(mesaj, base64.b64decode(semnat["signature"]), semnat["signer_key_id"])
+                (ok if bun else nu)(f"Aprobarea e semnată ML-DSA, iar semnătura se verifică ({semnat['signer_key_id']})")
+                fals = mesaj.replace(b'"approved"', b'"rejected"', 1)
+                (ok if not pq_sign.verify(fals, base64.b64decode(semnat["signature"]), semnat["signer_key_id"]) else nu)(
+                    "O aprobare modificată după semnare e respinsă")
+            except Exception as exc:
+                nu(f"Semnătura aprobării nu s-a putut verifica: {exc}")
         else:
             info("Aprobarea nu e semnată încă: lipsește packages/pqcrypto.")
         rsp2 = c.post(f"/approvals/{aprobare['token']}", json={"decisions": [{"variant_id": variante[0]["id"], "decision": "rejected"}]})
@@ -254,8 +330,36 @@ def main() -> int:
                 nume = zipfile.ZipFile(io.BytesIO(arhiva.content)).namelist()
                 complet = "manifest.json" in nume and sum(n.startswith("audio/") for n in nume) == 2 and sum(n.startswith("clipuri/") for n in nume) == 2
                 (ok if complet else nu)(f"ZIP-ul are manifestul, 2 fișiere audio și 2 clipuri: {nume}")
+                if semnat.get("signature"):
+                    z = zipfile.ZipFile(io.BytesIO(arhiva.content))
+                    if "manifest.sig" not in nume:
+                        nu("ZIP-ul nu are manifest.sig, deși aprobarea e semnată")
+                    else:
+                        try:
+                            import base64
+
+                            from multivers_pqcrypto import sign as pq_sign
+
+                            bun = pq_sign.verify(z.read("manifest.json"), base64.b64decode(z.read("manifest.sig")), semnat["signer_key_id"])
+                            (ok if bun else nu)("Manifestul din ZIP e semnat ML-DSA, iar semnătura se verifică")
+                        except Exception as exc:
+                            nu(f"Semnătura manifestului nu s-a putut verifica: {exc}")
             else:
                 nu(f"Descărcarea pachetului a răspuns {arhiva.status_code}")
+
+        # criptarea în plic, pe disc
+        meta = sorted((tmp / "obiecte").rglob("master.wav.meta.json"))
+        if meta:
+            import json as _json
+
+            criptat = _json.loads(meta[0].read_text(encoding="utf-8")).get("metadata", {}).get("mv-enc") == "pq1"
+            brut = (meta[0].parent / "master.wav").read_bytes()
+            if criptat and brut[:4] != b"RIFF":
+                ok("Fișierele sunt criptate pe disc (ML-KEM-768 + X25519)")
+            elif criptat:
+                nu("Masterul e marcat criptat, dar pe disc pare WAV în clar")
+            else:
+                info("Fișierele sunt necriptate pe disc: lipsește packages/pqcrypto.")
 
         # 9. restul ecranelor
         for cale, ce in (("/tracks", "Catalogul"), ("/goldmine", "Mina de aur"), ("/radar", "Radarul"),

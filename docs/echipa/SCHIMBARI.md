@@ -1,0 +1,118 @@
+# Schimbări și decizii pentru toată echipa
+
+Aici intră doar ce îl obligă pe altcineva să facă sau să știe ceva: contractul, stocarea, cozile, cheile, pașii de pornire, regulile, deciziile care rămân. Restul se vede în istoricul git.
+
+**Cum adaugi o intrare:** o pui sus, în același commit cu schimbarea, după șablonul din [SABLOANE.md](SABLOANE.md). Nu scrii hash-ul propriului commit; se găsește cu `git log -- docs/echipa/SCHIMBARI.md`. O decizie înlocuită nu se șterge: primește rândul „Înlocuită de: …”.
+
+**Tot ce s-a schimbat, din git** (comenzi doar de citire):
+
+```
+git fetch origin
+git log --oneline 81c62cf..origin/main          # pune în locul lui 81c62cf ultimul commit pe care l-ai văzut
+git diff --stat 81c62cf..origin/main            # ce fișiere s-au atins
+git log --oneline origin/main -- packages/contracts   # istoricul unei zone
+git status --short                              # ce ai tu local, neurcat
+```
+
+Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu apare nicăieri.
+
+---
+
+## Intrări
+
+### 2026-12-12 · Radar: id-ul din piesă + video; interfața în Docker spre api:8000
+
+- **Ce s-a schimbat:** `RadarVideo.id` = `rdr_` + 16 hex din `sha256(track_id:youtube_id)` (înainte `rdr_{youtube_id}`); fără `YOUTUBE_API_KEY`, rezultatele salvate se găsesc și după titlul normalizat al piesei. În Docker, `web` are `packages/contracts` și `NEXT_PUBLIC_API_URL=http://api:8000`.
+- **De ce:** două piese care găseau același video își suprascriau rândul; piesa reîncărcată la demo nu-și găsea rezultatele; cu `/api`, rewrite-ul din container mergea la el însuși.
+- **Pe cine afectează:** API-ul (id-uri radar noi), cine pornește interfața cu Docker.
+- **Ce ai de făcut:** nimic; nu pune `NEXT_PUBLIC_API_URL=/api` în compose.
+- **Cum a fost verificat:** `python scripts/teste.py`; vezi [stare/ana.md](stare/ana.md).
+- **Unde e:** `workers/radar/multivers_radar/worker.py` (`ana/radar`), `infra/` (`ana/securitate`).
+- **Cum se întoarce:** `git revert` pe commit-uri.
+- **Decis de:** Mihai și Ana (stare/mihai.md, DECIZIE 11:45Z).
+
+### 2026-12-12 · Hub-ul e regula pentru toată echipa
+
+- **Ce s-a schimbat:** propunerile de comunicare din [DIRECTIVE.md](DIRECTIVE.md) se aplică tuturor (lista e acolo, la „Propus”). Pe scurt: fiecare ține la zi `stare/<nume>.md`; schimbările comune intră aici, în același commit; întrebările se scriu în formatul scurt, cu commit-ul la care sunt valabile; fiecare branch are pull request; „gata” vine cu dovezi. `AGENTS.md` le spune acum și agenților.
+- **De ce:** mesajele duse de oameni de la un agent la altul se pierdeau sau ajungeau vechi.
+- **Ce ai de făcut:** completezi `stare/<numele tău>.md` și citești hub-ul la începutul sesiunii. Iustin: un pull request pentru `iustin/web`.
+- **Unde e:** `AGENTS.md`, `docs/echipa/DIRECTIVE.md`; în `main`.
+- **Decis de:** Mihai.
+
+### 2026-12-12 · Contract: `TrackUpdate`; API: aprobarea curentă, deciziile păstrate, „fără Canvas”
+
+- **Ce s-a schimbat:** `PATCH /tracks/{id}` (`TrackUpdate`: titlu, artist, ISRC, dată; reface ISRC-ul și titlul variantelor); `GET /tracks/{id}/approval` (cea mai nouă cerere); o cerere nouă de aprobare pornește cu deciziile deja luate, iar variantele fără răspuns nu se mai pun înapoi pe „în așteptare”; `canvas_clip_id: null` trimis în `PATCH /tracks/{id}/release` rămâne „fără Canvas”.
+- **De ce:** punctele 1, 2, 3 și 8 din `apps/web/README.md`, „De vorbit cu Mihai”.
+- **Pe cine afectează:** interfața.
+- **Ce ai de făcut:** tipurile noi sunt în `packages/contracts/generated/types.ts`.
+- **Cum a fost verificat:** `apps/api/tests/test_cereri_iustin.py`.
+- **Unde e:** `packages/contracts`, `apps/api`; în `main`.
+- **Cum se întoarce:** `git revert` pe commit.
+- **Decis de:** Mihai (contractul).
+
+
+### 2026-12-12 · În `main`: video, radar, criptarea și hub-ul
+
+- **Ce s-a schimbat:** au intrat #4 (`andrei/render`, cu `andrei/remotion` și `andrei/clips`), #1 (`ana/radar`), #2 (`ana/securitate`: `packages/pqcrypto` și `infra`), #3 (`andrei/hub`). Interfața (`iustin/web`) intră prin pull requestul lui Iustin. Cu `packages/pqcrypto` instalat, fișierele noi se criptează pe disc, iar aprobările și manifestul se semnează ML-DSA-65.
+- **Pe cine afectează:** toți cei care rulează un worker.
+- **Ce ai de făcut:** în mediul fiecărui worker instalezi și `packages/pqcrypto`, iar cheia principală e aceeași ca a API-ului (`MULTIVERS_MASTER_KEY_PATH`, implicit `data/keys/multivers_master_key` din rădăcină). Fără pachet, citirea unui fișier criptat dă eroarea „… e criptat, dar multivers_pqcrypto nu e instalat.” Pe Windows: `scripts/windows/porneste.cmd` (API) și `scripts/windows/workere-reale.cmd` (video, radar) le instalează.
+- **Cum a fost verificat:** pe combinația acestor patru branch-uri plus `iustin/web`, în cloud (Linux, Redis 7 real): testele tuturor zonelor, `next build`, `scripts/verifica_complet.py` (semnături verificate, fișiere criptate) și `--reale video,radar` (clipuri randate de Remotion). Radarul real pică pe o piesă nou încărcată fără `YOUTUBE_API_KEY`: vezi [stare/mihai.md](stare/mihai.md). Pe Windows: încă nu.
+- **Unde e:** `main`, merge-urile de la `329b5f6` la `e708164`.
+- **Cum se întoarce:** `git revert -m 1 <merge>` pentru fiecare merge; fără `packages/pqcrypto` instalat, stocarea scrie din nou în clar.
+- **Decis de:** Mihai (integrarea).
+
+### 2026-12-12 · Textele de la Claude prin structured outputs
+
+- **Ce s-a schimbat:** API-ul cere hook-urile cu `output_config.format` (schemă JSON), nu cu `tool_choice` forțat.
+- **De ce:** `claude-sonnet-5-5` refuză `tool_choice` de tip `tool` sau `any` (eroarea 400), deci hook-urile veneau mereu din textele de rezervă.
+- **Pe cine afectează:** oricine cheamă Claude cu un model 5.5: nu forța tool-ul.
+- **Cum a fost verificat:** `apps/api/tests/test_claude.py`; pe laptopul lui Mihai, Claude a scris hook-urile în `verifica_complet.py`.
+- **Unde e:** `apps/api/app/services/claude.py`, commit `820cd54`, în `main`.
+
+
+Ultimele patru intrări sunt reconstituite din istoricul git și din documente, la înființarea paginii (2026-12-12). Motivele sunt cele scrise în commit-uri și documente; ce nu scrie acolo e marcat „Necunoscut”.
+
+### 2026-12-12 · Propunerile de comunicare se aplică în `workers/video`
+
+- **Ce s-a schimbat:** cele zece propuneri `P-*` din prima versiune a [DIRECTIVE.md](DIRECTIVE.md) se aplică în `workers/video`. Pentru restul echipei rămân propuneri.
+- **Pe cine afectează:** Andrei și agenții lui. Pe ceilalți, doar dacă le adoptă.
+- **Unde e:** secțiunea „Aplicate în `workers/video`” din DIRECTIVE.md; urcat pe branch (`andrei/hub`).
+- **Decis de:** Andrei, pentru zona lui.
+
+### 2026-12-12 · Rezultatul unui worker schimbă doar câmpurile calculate de el
+
+- **Ce s-a schimbat:** API-ul ia din `JobResult` doar: `Track`: `bpm`, `key`, `duration_sec`; `Variant`: `status`, `audio_key`, `bpm`, `lufs`, `duration_sec`; `Clip`: `status`, `start_sec`, `video_key`, `thumb_key`; `Release`: `package_key`.
+- **De ce:** un clip randat nu trebuie să șteargă hook-ul editat între timp; separarea nu trebuie să șteargă tempo-ul găsit de analiză.
+- **Pe cine afectează:** toate worker-ele.
+- **Ce ai de făcut:** nu te baza că schimbi alte câmpuri prin rezultat.
+- **Cum a fost verificat:** `apps/api/tests/test_worker_results.py`.
+- **Unde e:** `WORKER_FIELDS` în `apps/api/app/services/jobs.py`; commit `1a34b8e`, în `main`.
+- **Cum se întoarce:** se scoate filtrul din `Jobs._apply`.
+
+### 2026-12-12 · Filmările artistului: `track.footage_keys`
+
+- **Ce s-a schimbat:** filmările urcate stau la `tracks/{track_id}/footage/{nume}`, iar lista lor e în `track.footage_keys`. `clip.source_file` e doar numele; cheia se ia din listă, cea care se termină în `/{source_file}`.
+- **De ce:** worker-ul video nu avea de unde să ia filmarea; contractul avea doar numele pentru afișare.
+- **Pe cine afectează:** `workers/video`, `apps/web` (încărcarea filmărilor).
+- **Ce ai de făcut:** nu construi cheia; ia-o din `footage_keys`.
+- **Cum a fost verificat:** `test_filmarea_se_incarca_la_cheia_din_track` în `apps/api/tests/test_worker_results.py`.
+- **Unde e:** `packages/contracts/multivers_contracts/models.py`, `POST /tracks/{id}/footage`; în `main`.
+- **Decis de:** Mihai (responsabilul contractului), la cererea lui Andrei.
+
+### 2026-12-12 · Fișierele pe disc, fără MinIO
+
+- **Ce s-a schimbat:** fișierele stau în `data/obiecte`, prin `make_client()`, `get_bytes` și `put_bytes` din `multivers_contracts.storage`. Cheile au rămas aceleași. `MULTIVERS_STORAGE=s3` rămâne pentru un server compatibil S3.
+- **De ce:** MinIO nu mai publică binare open-source (scris în README și în `docs/echipa/README.md`).
+- **Pe cine afectează:** API-ul și toate worker-ele.
+- **Ce ai de făcut:** înlocuiești `minio.Minio` și `MINIO_ENDPOINT` cu `make_client()`. API-ul și worker-ele trebuie să ruleze pe același calculator.
+- **Cum a fost verificat:** `packages/contracts/tests/test_storage.py`, `apps/api/tests/test_files_local.py`.
+- **Unde e:** commit `6844a7a`, în `main`.
+- **Cum se întoarce:** `MULTIVERS_STORAGE=s3`, cu un server S3 pornit.
+
+### 2026-12-12 · Rulare locală, fără deploy
+
+- **Ce s-a schimbat:** proiectul rulează local; pe Windows pornește cu `scripts/windows/porneste.cmd`, care pune Redis 8 și Python. Redis trebuie să fie 6.2 sau mai nou; pe Windows, worker-ele RQ pornesc cu `-w rq.worker.SimpleWorker`.
+- **De ce:** Necunoscut dincolo de mesajele commit-urilor (`0e167bb`, `81c62cf`, `f1a5320`).
+- **Pe cine afectează:** toți.
+- **Ce ai de făcut:** `git pull` și dublu-click pe script. La demo, totul rulează pe un singur laptop.
+- **Unde e:** `scripts/README.md`, `docs/echipa/README.md`; în `main`.

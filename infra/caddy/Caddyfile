@@ -1,0 +1,20 @@
+{
+	local_certs
+	servers {
+		protocols h1 h2
+	}
+}
+
+localhost {
+	tls {
+		curves x25519mlkem768 x25519
+	}
+	reverse_proxy web:3000
+}
+
+localhost:8443 {
+	tls {
+		curves x25519mlkem768 x25519
+	}
+	reverse_proxy api:8000
+}

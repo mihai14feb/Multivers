@@ -73,7 +73,7 @@ Documentația interactivă, generată din cod, e la http://localhost:8000/docs c
 | --- | --- | --- | --- |
 | GET | `/tracks` | | `TrackListItem[]` |
 | POST | `/tracks` | multipart: `master` (WAV/FLAC), `title`, `artist`, `isrc`, `released_on` | `Track`; pornește analiza, separarea, radarul |
-| GET | `/tracks/{id}` | | `Track` |
+| GET, PATCH | `/tracks/{id}` | `TrackUpdate` | `Track`; PATCH schimbă titlul, artistul, ISRC-ul sau data și reface ISRC-ul și titlul variantelor |
 | POST | `/tracks/{id}/footage` | multipart: `files` (MP4/MOV) | `Track` cu `footage_keys` |
 | GET | `/tracks/{id}/jobs` | | `Job[]` |
 | GET | `/tracks/{id}/variants` | | `Variant[]` |
@@ -84,15 +84,16 @@ Documentația interactivă, generată din cod, e la http://localhost:8000/docs c
 | POST | `/clips/{id}/hooks` | | `Clip` cu hook nou de la Claude |
 | GET | `/jobs/{id}` | | `Job` |
 | GET | `/jobs/{id}/events` | | SSE: evenimente `job`, fiecare un `JobEvent` |
-| POST | `/tracks/{id}/approval` | | `Approval` (linkul: `/aprobare/{token}` în interfață) |
-| GET, POST | `/approvals/{token}` | `ApprovalSubmit` | `Approval` (POST îl semnează ML-DSA) |
+| POST | `/tracks/{id}/approval` | | `Approval` (linkul: `/aprobare/{token}` în interfață). Deciziile deja luate rămân în cerere. |
+| GET | `/tracks/{id}/approval` | | `Approval`: cea mai nouă cerere a piesei; 404 dacă nu există |
+| GET, POST | `/approvals/{token}` | `ApprovalSubmit` | `Approval` (POST îl semnează ML-DSA). Variantele fără răspuns în POST își păstrează decizia de dinainte. |
 | GET | `/radar` | `?track_id=&status=` | `RadarVideo[]` |
 | POST | `/radar/{id}/action` | `RadarActionIn` | `RadarVideo` |
 | POST | `/tracks/{id}/radar/scan` | | `Job` |
 | GET | `/goldmine` | `?days=30` | `GoldmineItem[]` |
 | GET | `/mashups/fits` | `?track_a_id=` | `MashupFit[]` |
 | POST | `/mashups` | `MashupRequest` | `Job` |
-| GET, PATCH | `/tracks/{id}/release` | `ReleaseUpdate` | `Release` |
+| GET, PATCH | `/tracks/{id}/release` | `ReleaseUpdate` | `Release`. În `items`, `canvas_clip_id: null` înseamnă „fără Canvas” și rămâne așa. |
 | POST | `/tracks/{id}/release/export` | | `Job` (cere toate aprobările) |
 | GET | `/tracks/{id}/master`, `/variants/{id}/audio`, `/clips/{id}/video`, `/clips/{id}/thumb`, `/tracks/{id}/release/download` | | fișierul, gata de pus în `<audio>`, `<video>` sau de descărcat |
 | GET | `/health` | | starea serviciilor |

@@ -1,0 +1,139 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import unicodedata
+from datetime import UTC, datetime
+from pathlib import Path
+
+from multivers_contracts import JobResult, RadarScanJob, RadarVideo, report
+
+from .classify import Classifier
+from .metadata import estimate_pct, reupload_groups
+from .search import QuotaExceeded, Searcher, YouTubeError
+
+FIXTURES = Path(__file__).parent.parent / "fixtures"
+MIN_PCT = 30.0
+
+
+def radar_id(track_id: str, youtube_id: str) -> str:
+    return "rdr_" + hashlib.sha256(f"{track_id}:{youtube_id}".encode()).hexdigest()[:16]
+
+
+def norm(text: str) -> str:
+    text = "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
+    return " ".join(re.sub(r"[^\w]+", " ", text.casefold()).split())
+
+
+def load(path: Path) -> list[RadarVideo]:
+    return [RadarVideo.model_validate(r) for r in json.loads(path.read_text(encoding="utf-8"))]
+
+
+def saved(track, fixtures: Path = FIXTURES) -> list[RadarVideo] | None:
+    path = fixtures / f"{track.id}.json"
+    if path.exists():
+        return load(path)
+    title = norm(track.title)
+    if not title:
+        return None
+    for path in sorted(fixtures.glob("*.json")):
+        videos = load(path)
+        if videos and sum(title in norm(v.title) for v in videos) * 2 >= len(videos):
+            return [
+                v.model_copy(update={"id": radar_id(track.id, v.youtube_id), "track_id": track.id}) for v in videos
+            ]
+    return None
+
+
+def finish(redis, job_id: str, videos: list[RadarVideo], text: str) -> list[RadarVideo]:
+    result = JobResult(kind="radar", data=[v.model_dump(mode="json") for v in videos])
+    report(redis, job_id, status="done", progress=100, step=text, result=result)
+    return videos
+
+
+def run(
+    job_id: str,
+    job: RadarScanJob,
+    redis,
+    searcher: Searcher | None = None,
+    classifier: Classifier | None = None,
+    now: datetime | None = None,
+) -> list[RadarVideo]:
+    def step(progress: int, text: str) -> None:
+        report(redis, job_id, status="running", progress=progress, step=text)
+
+    track = job.track
+    if searcher is None and not os.environ.get("YOUTUBE_API_KEY") and (demo := saved(track)) is not None:
+        return finish(redis, job_id, demo, f"Gata: {len(demo)} variante neoficiale, din rezultatele salvate")
+    step(5, "Caut variantele pe YouTube")
+    try:
+        found = (searcher or Searcher()).search_track(track.title)
+    except (QuotaExceeded, YouTubeError):
+        if (demo := saved(track)) is None:
+            raise
+        found = None
+    if found is None or not (found.from_api or found.from_cache):
+        if (demo := saved(track)) is not None:
+            return finish(redis, job_id, demo, f"YouTube nu e disponibil; {len(demo)} variante din rezultatele salvate")
+        if found is None:
+            raise YouTubeError("YouTube nu e disponibil.")
+    step(40, "Clasific variantele")
+    types = (classifier or Classifier()).classify(track.title, [(c.title, c.description) for c in found.candidates])
+    kept = [(c, t) for c, t in zip(found.candidates, types) if t is not None]
+
+    step(60, "Estimez potrivirea din titlu, durată și descriere")
+    pct = {
+        c.youtube_id: estimate_pct(
+            t,
+            c.title,
+            c.description,
+            c.tags,
+            c.category_id,
+            c.duration_sec,
+            track.title,
+            track.artist,
+            track.duration_sec,
+        )
+        for c, t in kept
+    }
+    kept = [(c, t) for c, t in kept if pct[c.youtube_id] >= MIN_PCT]
+    step(85, "Scot videourile reurcate")
+    views = {c.youtube_id: c.views or 0 for c, _ in kept}
+    groups = reupload_groups([(c.youtube_id, t, c.title, c.duration_sec) for c, t in kept])
+    best = {max(g, key=lambda i: views[i]) for g in groups}
+    kept = [(c, t) for c, t in kept if c.youtube_id in best]
+
+    when = now or datetime.now(UTC)
+    videos = [
+        RadarVideo(
+            id=radar_id(track.id, c.youtube_id),
+            track_id=track.id,
+            youtube_id=c.youtube_id,
+            url=c.url,
+            title=c.title,
+            channel=c.channel,
+            channel_subscribers=c.channel_subscribers,
+            variant_type=t,
+            match_pct=pct[c.youtube_id],
+            views=c.views or 0,
+            found_at=when,
+        )
+        for c, t in kept
+    ]
+    done = f"Gata: {len(videos)} variante neoficiale"
+    if found.skipped:
+        done += f"; cota YouTube s-a terminat, am sărit: {', '.join(found.skipped)}"
+    return finish(redis, job_id, videos, done)
+
+
+def scan(job_id: str, payload: dict) -> None:
+    import redis as redis_lib
+
+    redis = redis_lib.Redis.from_url(os.environ.get("REDIS_URL", "redis://localhost:6379/0"))
+    try:
+        run(job_id, RadarScanJob.model_validate(payload), redis)
+    except Exception as exc:
+        report(redis, job_id, status="failed", progress=0, error=f"Radarul s-a oprit: {exc}")
+        raise

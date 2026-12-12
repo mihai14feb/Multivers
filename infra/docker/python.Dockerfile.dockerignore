@@ -1,0 +1,14 @@
+data
+.git
+.tools
+**/node_modules
+**/.next
+**/__pycache__
+**/.venv
+**/*.wav
+**/*.mp4
+**/*.mov
+**/*.mp3
+**/*.flac
+.env
+.env.*

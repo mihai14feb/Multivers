@@ -1,0 +1,16 @@
+{
+  "kind": "youtube#searchListResponse",
+  "items": [
+    {
+      "kind": "youtube#searchResult",
+      "id": {"kind": "youtube#video", "videoId": "aaaaaaaaaa2"},
+      "snippet": {
+        "publishedAt": "2026-10-20T09:30:00Z",
+        "channelId": "UCnightcore",
+        "title": "Noapte pe A2 &#39;nightcore&#39;",
+        "description": "",
+        "channelTitle": "Nightcore RO"
+      }
+    }
+  ]
+}

@@ -18,6 +18,7 @@ from multivers_contracts import (
     SeparateJob,
     Track,
     TrackCreate,
+    TrackUpdate,
     TrackListItem,
     Variant,
     VariantsRequest,
@@ -98,6 +99,16 @@ def get_track(track_id: str, ctx: Ctx = Depends(get_ctx)):
     return domain.get_track(ctx, track_id)
 
 
+@router.patch("/tracks/{track_id}", response_model=Track)
+def update_track(track_id: str, body: TrackUpdate, ctx: Ctx = Depends(get_ctx)):
+    track = domain.get_track(ctx, track_id)
+    changes = body.model_dump(exclude_unset=True)
+    for field in ("title", "artist"):
+        if field in changes and changes[field] is None:
+            raise ApiProblem(422, "invalid", "Titlul și artistul nu pot rămâne goale.")
+    return domain.update_track(ctx, track, changes)
+
+
 @router.post("/tracks/{track_id}/footage", response_model=Track)
 async def upload_footage(track_id: str, files: list[UploadFile] = File(..., description="Clipurile artistului, MP4 sau MOV"),
                          ctx: Ctx = Depends(get_ctx)):
@@ -148,6 +159,11 @@ def request_approval(track_id: str, ctx: Ctx = Depends(get_ctx)):
     return domain.create_approval(ctx, domain.get_track(ctx, track_id))
 
 
+@router.get("/tracks/{track_id}/approval", response_model=Approval)
+def current_approval(track_id: str, ctx: Ctx = Depends(get_ctx)):
+    return domain.latest_approval(ctx, domain.get_track(ctx, track_id))
+
+
 @router.get("/tracks/{track_id}/release", response_model=Release)
 def get_release(track_id: str, ctx: Ctx = Depends(get_ctx)):
     return domain.build_release(ctx, domain.get_track(ctx, track_id))
@@ -157,9 +173,10 @@ def get_release(track_id: str, ctx: Ctx = Depends(get_ctx)):
 def update_release(track_id: str, body: ReleaseUpdate, ctx: Ctx = Depends(get_ctx)):
     track = domain.get_track(ctx, track_id)
     release = domain.build_release(ctx, track)
+    stored = ctx.store.get("release", release.id, Release)
     changes = body.model_dump(exclude_unset=True)
-    if "items" in changes:
-        changes["items"] = body.items
+    # în items rămân doar alegerile omului (Canvas, Content ID); restul se calculează la fiecare citire
+    changes["items"] = body.items if "items" in changes else (stored.items if stored else [])
     release = release.model_copy(update=changes)
     ctx.store.put("release", release)
     return domain.build_release(ctx, track)

@@ -126,7 +126,10 @@ if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
 }
 $py = Join-Path $Root ".venv\Scripts\python.exe"
 if (-not (Test-Path $py)) { uv venv -p 3.12 (Join-Path $Root ".venv") }
-uv pip install --python $py -q -e packages/contracts -e "apps/api[dev]"
+$pachete = @("-e", "packages/contracts", "-e", "apps/api[dev]")
+# criptarea și semnăturile ML-DSA (Ana), când sunt în repo
+if (Test-Path (Join-Path $Root "packages\pqcrypto\pyproject.toml")) { $pachete += @("-e", "packages/pqcrypto") }
+uv pip install --python $py -q @pachete
 Ok "Pachetele sunt instalate."
 
 Pas "Rulez testele"
@@ -134,6 +137,21 @@ Push-Location (Join-Path $Root "apps\api")
 $teste = Extern { & $py -m pytest -q }
 $teste.Linii | Select-Object -Last 2 | ForEach-Object { "    $_" }
 Pop-Location
+
+if (Test-Path (Join-Path $Root "packages\pqcrypto\pyproject.toml")) {
+    Pas "Verific criptarea post-cuantică pe acest calculator"
+    Push-Location (Join-Path $Root "packages\pqcrypto")
+    $pq = Extern { & $py -m pytest -q -p no:cacheprovider }
+    Pop-Location
+    $pq.Linii | Select-Object -Last 1 | ForEach-Object { "    $_" }
+    if ($pq.Cod -eq 0) {
+        Ok "Fișierele noi se criptează (ML-KEM-768 + X25519), iar aprobările se semnează (ML-DSA-65)."
+    } else {
+        # fără ea, stocarea scrie în clar și aprobările rămân nesemnate, dar demo-ul merge
+        Atentie "Criptarea nu merge pe acest calculator. O scot, ca încărcările să nu eșueze. Spune-i Anei ce scrie mai sus."
+        Extern { uv pip uninstall --python $py multivers-pqcrypto } | Out-Null
+    }
+}
 
 # ----------------------------------------------------------------- 6. API-ul
 Pas "Pornesc API-ul pe http://localhost:8000"

@@ -17,7 +17,7 @@ Multivers face variantele oficiale ale unei piese: sped up, slowed + reverb, bas
 
 - **Format:** 1080 × 1920, 30 fps, 15 secunde, H.264 + AAC.
 - **Imaginea:** în stil UGC, adică arată filmat cu telefonul, nu ca o reclamă. Sursa principală e clipul artistului, iar Pexels doar ca rezervă, cu licența salvată.
-- **Hook-ul:** text mare, alb-cald pe casete închise, în stilul nativ TikTok. Vine de la Claude, prin API, în câmpurile `hook_text`, `caption_cta` și `template_style`.
+- **Hook-ul:** text mare, alb-cald pe casete închise, în stilul nativ TikTok. Vine de la Claude, prin API, în `clip.hooks` (câte un text pe limbă: `[{lang, text}]`), `caption_cta` și `template_style`.
 - **Zonele sigure:** nimic important în primele 9 % de sus, în ultimele 24 % de jos și în coloana de butoane din dreapta (15 % din lățime, între 40 % și 74 % din înălțime).
 - **Sunetul:** varianta oficială, pe cele mai bune 15 secunde (refrenul sau drop-ul).
 
@@ -77,5 +77,5 @@ Lucrezi în repo-ul Multivers. Citește AGENTS.md, docs/echipa/README.md, docs/e
 
 ## Primești și trimiți
 
-- **Primești de la Mihai:** varianta audio din stocare (`get_bytes`) și câmpurile `hook_text`, `caption_cta`, `template_style`.
+- **Primești de la Mihai:** varianta audio din stocare (`get_bytes`) și câmpurile `hooks`, `caption_cta`, `template_style` ale clipului.
 - **Trimiți:** MP4-ul și miniatura în stocare (`put_bytes`), starea clipului după contract. Iustin le afișează în ecranul Clipuri.

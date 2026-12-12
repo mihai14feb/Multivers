@@ -1,4 +1,28 @@
-# Contextul echipei
+# Echipa Multivers · începe aici
+
+Pagina de pornire pentru oameni și pentru agenți. Răspunde la: ce construim, cine ce face, ce s-a schimbat, ce e blocat și cum preiei lucrul altcuiva.
+
+| Vrei să afli | Deschide |
+| --- | --- |
+| Ce construim, unde e codul, cum verifici | [PROIECT.md](PROIECT.md) |
+| Ce reguli se aplică și cine le poate schimba | [DIRECTIVE.md](DIRECTIVE.md) |
+| Cine ce face acum, ce e blocat, ce așteaptă răspuns | [stare/](stare/README.md), câte un fișier pe om |
+| Ce s-a schimbat pentru toți (contract, stocare, reguli) și ce decizii s-au luat | [SCHIMBARI.md](SCHIMBARI.md) |
+| Cum scrii o întrebare, un blocaj, o predare; prompturi pentru agenți | [SABLOANE.md](SABLOANE.md) |
+| Contextul tău și prompturile de început | fișierul tău, din tabelul de mai jos |
+
+**Patru drumuri scurte**
+
+- **Încep lucrul:** `git fetch origin`, citești [SCHIMBARI.md](SCHIMBARI.md) de la ultima ta vizită, apoi [stare/](stare/README.md) pentru oamenii de care depinzi.
+- **Ce s-a schimbat?** `git log --oneline <ultimul commit văzut>..origin/main` pentru tot; [SCHIMBARI.md](SCHIMBARI.md) pentru ce te obligă să faci ceva.
+- **Am nevoie de ajutor:** scrii întrebarea în fișierul tău din `stare/`, cu formatul din [SABLOANE.md](SABLOANE.md), faci push și îi spui omului. Răspunsul îl treci tot acolo.
+- **Predau lucrul:** completezi „Predare” în fișierul tău din `stare/`: ce e gata, ce a fost verificat și unde, ce a rămas, primul pas următor.
+
+Pe site-ul GitHub: deschizi folderul `docs/echipa`, iar pagina aceasta apare sub lista de fișiere. Starea proaspătă a cuiva e pe branch-ul lui (alegi branch-ul din stânga sus), nu neapărat în `main`.
+
+Ce nu face acest folder: nu anunță pe nimeni și nu rezervă fișiere. O notă scrisă doar local nu o vede nimeni până la `git push`.
+
+## Contextul fiecărui om
 
 Câte un fișier pentru fiecare om. Agentul tău (Claude, GPT sau Gemini) îl citește la începutul fiecărei sesiuni, ca să știe cine ești, ce ai de făcut și ce nu are voie să atingă.
 
