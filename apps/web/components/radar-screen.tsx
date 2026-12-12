@@ -44,7 +44,8 @@ export function RadarScreen({ trackId }: { trackId: string | null }) {
   const proof = picked.proof ?? anyProof;
   const filter = useMemo<RadarFilter>(() => ({ ...picked, proof }), [picked, proof]);
   // Scrisul în căutare rămâne fluent și la sute de rânduri: lista vine imediat după.
-  const shown = useDeferredValue(filter);
+  const text = useDeferredValue(filter.text);
+  const shown = useMemo(() => ({ ...filter, text }), [filter, text]);
   const rows = useMemo(() => filterVideos(data ?? [], shown), [data, shown]);
   const summary = useMemo(() => summaryOf(data ?? []), [data]);
   const selected = data?.find((v) => v.id === choice) ?? rows[0];
@@ -111,7 +112,7 @@ export function RadarScreen({ trackId }: { trackId: string | null }) {
               <Headline name={trackId ? (trackOf(trackId)?.title ?? "Piesa aleasă") : "Tot catalogul"} summary={summary} empty={data.length === 0} searching={searching} />
               <RadarDish videos={data} selected={selected?.id} scanning={scans.length > 0} onSelect={select} />
             </Hero>
-            <section className="bt-card" aria-label="Videouri găsite">
+            <section className="bt-card rd-videos" aria-label="Videouri găsite">
               <CardHead icon={ListVideo} title="Videouri găsite" aside={<ClaimAll videos={claimable} onDone={() => void reload()} />} />
               {data.length > 0 && <VideoFilters videos={data} filter={filter} onChange={change} />}
               {rows.length > 0 ? (
@@ -164,12 +165,12 @@ function VideoActions({ video, busy, onAct }: { video: RadarVideo; busy: boolean
   const confirmed = isConfirmed(video);
   return (
     <div className="rd-actions">
+      <Button variant={done || !confirmed ? "secondary" : "primary"} block icon={BadgeCheck} disabled={busy || video.status === "claimed"} onClick={() => onAct("claim")}>Revendică videoul</Button>
       <p className="mv-sub">
         {done ? `Ai hotărât: ${STATUS[video.status].toLowerCase()}. Poți schimba oricând decizia.`
           : confirmed ? "Revendicarea trimite încasările videoului către label, iar videoul rămâne online."
           : "Nu e confirmat după sunet. Ascultă-l pe YouTube înainte să-l revendici."}
       </p>
-      <Button variant={done || !confirmed ? "secondary" : "primary"} block icon={BadgeCheck} disabled={busy || video.status === "claimed"} onClick={() => onAct("claim")}>Revendică videoul</Button>
       <div className="mv-card__actions">
         <Button icon={Handshake} disabled={busy || video.status === "partner"} onClick={() => onAct("partner")}>Invită canalul</Button>
         <Button icon={ShieldX} disabled={busy || video.status === "takedown"} onClick={() => onAct("takedown")}>Cere ștergerea</Button>
