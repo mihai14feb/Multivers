@@ -228,3 +228,19 @@ b { font-weight: 600; }
 .bt-side__mark { background: color-mix(in srgb, var(--accent) 8%, var(--surface-raised)); box-shadow: inset 0 0 0 1px var(--accent-glow), 0 0 24px -6px var(--accent-glow), 0 10px 28px -14px var(--shade); }
 .bt-side__mark::before { background: var(--accent); box-shadow: 0 0 12px 2px var(--accent-glow); }
 .bt-side__mark i { background: radial-gradient(160px 60px at 20% 50%, var(--accent-glow), transparent 75%); box-shadow: 0 0 28px 0 var(--accent-glow), inset 0 0 0 1px var(--accent); }
+
+.bt-hero--radar .bt-dish { box-shadow: inset 0 0 0 1px var(--accent-glow), 0 0 0 4px var(--accent-soft), 0 0 50px -8px var(--accent-glow); }
+.bt-hero--radar .bt-dish__sweep { background: conic-gradient(transparent 0 70%, var(--accent-soft) 85%, var(--accent-glow)); }
+.bt-hero--radar .bt-dish__dot[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--accent), 0 0 16px 2px var(--accent-glow); }
+.bt-hero--radar .bt-dish__dot[aria-pressed="true"]::before { background: var(--accent); }
+.bt-hero--radar .bt-dish__dot:hover { box-shadow: 0 0 12px 1px var(--accent-glow); }
+.mv-radar .mv-table tbody tr td { transition: background-color 0.2s, box-shadow 0.2s, color 0.2s; }
+.mv-radar .mv-table tbody tr:hover td { background: var(--accent-soft); }
+.mv-radar .mv-table tbody tr:hover td:first-child, .mv-radar .mv-table tbody tr.is-selected td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.mv-radar .mv-table tbody tr.is-selected td { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.mv-radar .mv-table tbody tr.is-selected b { color: var(--ink); text-shadow: 0 0 12px var(--accent-glow); }
+.mv-radar .mv-table tbody tr.is-strong .mv-bar > span { background: var(--accent); box-shadow: 0 0 8px var(--accent-glow); }
+.mv-radar .mv-table tbody tr.is-flash td { animation: mv-rowflash 0.8s ease-out; }
+@keyframes mv-rowflash { 0% { background: var(--accent-glow); } 100% { background: color-mix(in srgb, var(--accent) 7%, transparent); } }
+.mv-radar__detail { position: relative; }
+.mv-radar__detail::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--accent), 0 0 32px -4px var(--accent-glow); opacity: 0; pointer-events: none; animation: mv-flash 1.1s ease-out; }

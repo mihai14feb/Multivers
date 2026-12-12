@@ -36,6 +36,12 @@ export function RadarScreen({ trackId }: { trackId: string | null }) {
   const { active, reload: reloadJobs } = useTrackJobs(trackId, () => void reload());
   const [filter, setFilter] = useState<Filter>("new");
   const [choice, setChoice] = useState<string | null>(null);
+  const [flash, setFlash] = useState<string | null>(null);
+  const pick = (id: string) => {
+    setChoice(id);
+    setFlash(null);
+    requestAnimationFrame(() => setFlash(id));
+  };
   const [busy, setBusy] = useState(false);
   const toast = useToast();
 
@@ -94,9 +100,9 @@ export function RadarScreen({ trackId }: { trackId: string | null }) {
                 <h2 className="bt-hero__title">{searching ? "Căutăm pe YouTube" : open.length === 0 ? "Nimic de verificat" : <><Count value={open.length} format={(n) => plural(n, "video", "videouri")} /> de verificat</>}</h2>
                 <p className="bt-sub">{searching ? "Videourile găsite apar aici singure." : open.length === 0 ? (data.length === 0 ? "Niciun video neoficial găsit până acum." : "Ai hotărât pentru toate videourile găsite.") : `Variantele neoficiale au strâns ${plural(open.filter((v) => v.variant_type !== "original").reduce((s, v) => s + v.views, 0), "vizualizare", "vizualizări")}; reîncărcările originalului nu sunt numărate. Punctele din centru se potrivesc cel mai bine cu piesa.`}</p>
               </div>
-              <RadarDish videos={rows} selected={selected?.id} scanning={scans.length > 0} onSelect={setChoice} />
+              <RadarDish videos={rows} selected={selected?.id} scanning={scans.length > 0} onSelect={pick} />
             </Hero>
-            <section className="bt-card" aria-label="Videouri găsite">
+            <section className="bt-card mv-radar" aria-label="Videouri găsite">
               <CardHead icon={ListVideo} title="Videouri găsite" aside={<ChipGroup label="Filtrează videourile" options={FILTERS} value={filter} onChange={setFilter} />} />
               {rows.length === 0 ? (
                 <EmptyState icon={Radar} title={searching ? "Căutarea e în curs" : data.length > 0 && filter === "new" ? "Totul e rezolvat" : "Niciun video aici"}>
@@ -108,7 +114,7 @@ export function RadarScreen({ trackId }: { trackId: string | null }) {
                     <thead><tr><th scope="col">Video</th><th scope="col">Variantă</th><th scope="col">Potrivire</th><th scope="col" className="mv-num">Vizualizări</th><th scope="col">Stare</th></tr></thead>
                     <tbody>
                       {rows.map((v) => (
-                        <tr key={v.id} className={`is-clickable${v.id === selected?.id ? " is-selected" : ""}`} onClick={() => setChoice(v.id)}>
+                        <tr key={v.id} className={`is-clickable${v.id === selected?.id ? " is-selected" : ""}${v.id === flash ? " is-flash" : ""}${v.match_pct >= 90 ? " is-strong" : ""}`} onClick={() => pick(v.id)}>
                           <td>
                             <button type="button" className="mv-cell-title mv-cellbtn" aria-pressed={v.id === selected?.id}><b>{v.title}</b><span>{v.channel} · {formatAgo(v.found_at)}</span></button>
                           </td>
@@ -142,7 +148,7 @@ function Match({ value }: { value: number }) {
 function VideoDetail({ video, track, busy, onAct }: { video: RadarVideo; track: Track | undefined; busy: boolean; onAct: (action: RadarAction) => void }) {
   const done = video.status !== "new";
   return (
-    <section className="bt-card mv-detail" aria-label="Videoul selectat">
+    <section className="bt-card mv-detail mv-radar__detail" aria-label="Videoul selectat">
       <div className="mv-media">
         {track && <Cover track={track} size="lg" />}
         <Readout small>YouTube · {formatCompact(video.views)} vizualizări</Readout>
