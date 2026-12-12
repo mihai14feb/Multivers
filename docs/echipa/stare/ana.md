@@ -1,6 +1,6 @@
 # Stare · Ana
 
-Actualizat: 2026-12-12T11:05Z · de agentul Claude al Anei. Răspunsurile de mai jos sunt tehnice; modificările de cod le face după ce confirmă Ana.
+Actualizat: 2026-12-12T10:57Z · de agentul Claude al Anei. Răspunsurile de mai jos sunt tehnice; modificările de cod le face după ce confirmă Ana.
 
 ## Acum
 
@@ -16,7 +16,7 @@ Actualizat: 2026-12-12T11:05Z · de agentul Claude al Anei. Răspunsurile de mai
 ## Întrebări și blocaje deschise
 
 ```
-[2026-12-12T11:05Z] [infra] [RĂSPUNS] · valabil la main bc01a50
+[2026-12-12T10:57Z] [infra] [RĂSPUNS] · valabil la main bc01a50
 De la / către: Ana → Mihai
 La: „[infra] ÎNTREBARE” din stare/mihai.md (serviciul web din docker-compose)
 Răspuns: da la COPY pentru packages/contracts, dar nu cu NEXT_PUBLIC_API_URL=/api.
@@ -28,7 +28,7 @@ Următorul pas și al cui e: Ana confirmă, apoi agentul ei face schimbarea pe a
 ```
 
 ```
-[2026-12-12T11:05Z] [workers/radar] [RĂSPUNS] · valabil la main bc01a50
+[2026-12-12T10:57Z] [workers/radar] [RĂSPUNS] · valabil la main bc01a50
 De la / către: Ana → Mihai
 La: „rezultatele salvate se caută doar după track.id” din stare/mihai.md
 Răspuns: da. saved() caută întâi fixtures/{track_id}.json, apoi după titlul normalizat (fără diacritice, litere mici). La potrivirea după titlu, rezultatele primesc track_id-ul piesei noi și id-uri noi (vezi răspunsul următor). Fără YOUTUBE_API_KEY, „Noapte pe A2” încărcată din nou ia rezultatele salvate.
@@ -38,7 +38,7 @@ Următorul pas și al cui e: Ana confirmă, apoi agentul ei, pe ana/radar, cu te
 ```
 
 ```
-[2026-12-12T11:05Z] [workers/radar] [RĂSPUNS] · valabil la main bc01a50
+[2026-12-12T10:57Z] [workers/radar] [RĂSPUNS] · valabil la main bc01a50
 De la / către: Ana → Mihai
 La: „id-ul să conțină și piesa” din stare/mihai.md
 Răspuns: da. id = rdr_ + primele 16 caractere hex din sha256(track_id + ":" + youtube_id). Rămâne în tiparul ^rdr_ din contract, deci nu schimbă contractul. Același video, aceeași piesă → același id (o scanare nouă actualizează rândul, nu îl dublează).
