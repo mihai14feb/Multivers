@@ -8,4 +8,5 @@
   - Pe Windows: dublu-click pe `windows/worker-demo.cmd`.
   - Sped up și slowed se aud diferit. Clipurile au hook-ul pe ecran și sunetul variantei când există ffmpeg; altfel, un clip de rezervă „Clip simulat”.
   - Nu-l porni pe aceeași coadă cu un worker real: și-ar împărți job-urile.
+- `verifica.py`: verifică API-ul, Redis, Claude și dacă un worker ia job-uri (pornește o scanare radar pentru piesa demo). Pe Windows: `windows/verifica.cmd`.
 - `windows/porneste.cmd`: instalează Redis 8 și Python, completează `.env` și pornește API-ul.
