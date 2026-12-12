@@ -15,6 +15,10 @@ describe("overviewOf", () => {
     // aceeași piesă: un video revendicat nu le ascunde pe celelalte
     const radar = [{ track_id: "a", views: 100, status: "new", variant_type: "sped_up" }, { track_id: "a", views: 9000, status: "new", variant_type: "original" }, { track_id: "a", views: 50, status: "claimed", variant_type: "sped_up" }, { track_id: "a", views: 7, status: "ignored", variant_type: "slowed_reverb" }] as RadarVideo[];
     expect(overviewOf(tracks, radar)).toEqual({ official: 3, approved: 1, pending: 1, clips: 2, unofficial: 4, lostViews: 100 });
+    // odată ce radarul a ascultat ceva din piesă, intră doar confirmatele după sunet (de la 40 %) sau de al doilea ascultător
+    const heard = [{ track_id: "a", views: 100, status: "new", variant_type: "sped_up", audio_pct: 83 }, { track_id: "a", views: 400, status: "new", variant_type: "slowed_reverb", audio_pct: 22 },
+      { track_id: "a", views: 30, status: "new", variant_type: "bass_boost", audio_pct: 5, audio_judge: "listener" }, { track_id: "a", views: 5000, status: "new", variant_type: "sped_up", audio_pct: null }] as RadarVideo[];
+    expect(overviewOf(tracks, heard).lostViews).toBe(130);
     expect(overviewOf(tracks, undefined).lostViews).toBeUndefined();
   });
 });

@@ -3,16 +3,27 @@ import type { RadarVideo, VariantType } from "./types";
 
 /** De la cât în sus spunem „confirmat după sunet” (pragul din contract, la `audio_pct`). */
 export const CONFIRMED_PCT = 40;
+/** Alias păstrat pentru codul din `main` (același prag ca în `workers/radar`). */
+export const AUDIO_CONFIRMED_PCT = CONFIRMED_PCT;
 /** Sub atât, sunetul nu mai seamănă deloc cu originalul. */
 const WEAK_PCT = 10;
 
 /** Dovada unui video: confirmat după sunet, seamănă puțin, altă înregistrare sau încă neascultat. */
 export type Proof = "confirmed" | "weak" | "different" | "unheard";
 
-export function proofOf(video: Pick<RadarVideo, "audio_pct">): Proof {
+/** Confirmat după sunet: de amprenta audio (≥ 40 %) sau de al doilea ascultător. */
+export const isConfirmed = (video: Pick<RadarVideo, "audio_pct" | "audio_judge">): boolean =>
+  video.audio_judge === "listener" || (video.audio_pct != null && video.audio_pct >= CONFIRMED_PCT);
+
+/** Găsit, dar neascultat încă: candidat, nu intră în cifre. */
+export const isCandidate = (video: Pick<RadarVideo, "audio_pct" | "audio_judge">): boolean =>
+  video.audio_pct == null && video.audio_judge == null;
+
+export function proofOf(video: Pick<RadarVideo, "audio_pct" | "audio_judge">): Proof {
+  if (isConfirmed(video)) return "confirmed";
   const pct = video.audio_pct ?? null; // datele mai vechi nu au câmpul deloc
   if (pct === null) return "unheard";
-  return pct >= CONFIRMED_PCT ? "confirmed" : pct >= WEAK_PCT ? "weak" : "different";
+  return pct >= WEAK_PCT ? "weak" : "different";
 }
 
 export const PROOF_LABEL: Record<Proof, string> = {
@@ -57,9 +68,18 @@ export const tally = (videos: RadarVideo[]): Tally => ({
   channels: new Set(videos.map((v) => v.channel)).size,
 });
 
+/**
+ * Videourile care intră în cifrele arătate: variante (nu reîncărcări ale originalului) confirmate după sunet.
+ * La o piesă din care radarul n-a ascultat încă nimic (calculator fără amprentă audio), intră toate variantele.
+ */
+export function counted(videos: RadarVideo[]): RadarVideo[] {
+  const heard = new Set(videos.filter((v) => !isCandidate(v)).map((v) => v.track_id));
+  return videos.filter((v) => v.variant_type !== "original" && (heard.has(v.track_id) ? isConfirmed(v) : true));
+}
+
 /** Variantele neoficiale dovedite: confirmate după sunet, fără reîncărcările originalului și fără cele ignorate. Doar ele intră în cifre. */
 export const confirmedVariants = (videos: RadarVideo[]): RadarVideo[] =>
-  videos.filter((v) => v.status !== "ignored" && v.variant_type !== "original" && proofOf(v) === "confirmed");
+  videos.filter((v) => v.status !== "ignored" && v.variant_type !== "original" && isConfirmed(v));
 
 export interface RadarSummary {
   /** Variante neoficiale confirmate după sunet. */
@@ -76,8 +96,8 @@ export function summaryOf(videos: RadarVideo[]): RadarSummary {
   const kept = videos.filter((v) => v.status !== "ignored");
   return {
     variants: tally(confirmedVariants(kept)),
-    reuploads: tally(kept.filter((v) => v.variant_type === "original" && proofOf(v) === "confirmed")),
-    candidates: tally(kept.filter((v) => proofOf(v) !== "confirmed")),
+    reuploads: tally(kept.filter((v) => v.variant_type === "original" && isConfirmed(v))),
+    candidates: tally(kept.filter((v) => !isConfirmed(v))),
     unheard: kept.filter((v) => proofOf(v) === "unheard").length,
   };
 }

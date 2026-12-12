@@ -8,7 +8,7 @@ import unicodedata
 from datetime import UTC, datetime
 from pathlib import Path
 
-from multivers_contracts import JobResult, RadarScanJob, RadarVideo, report
+from multivers_contracts import JobResult, RadarScanJob, RadarVideo, VariantType, report
 from multivers_contracts.storage import repo_root
 
 from .audio import Target, confirm, confirmed_by_audio, final_pct, other_recording
@@ -51,6 +51,32 @@ def own_channel(channel: str | None, artist: str) -> bool:
     """Canalul artistului („Minelli”, „Minelli - Topic”, „MinelliVEVO”) publică variante oficiale, nu neoficiale."""
     c, a = norm(channel or "").replace(" ", ""), norm(artist).replace(" ", "")
     return bool(a) and c in (a, f"{a}topic", f"{a}vevo")
+
+
+VERDICTS_DIR = Path("data/radar/verdicte")
+LISTENER_PCT = 90.0  # potrivirea unui video confirmat de al doilea ascultător
+
+
+def load_verdicts(track_id: str) -> dict[str, dict]:
+    """Verdictele celui de-al doilea ascultător pentru o piesă: {youtube_id: {"same": true|false|null, "type": …}}."""
+    path = (VERDICTS_DIR if VERDICTS_DIR.is_absolute() else repo_root() / VERDICTS_DIR) / f"{track_id}.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return {}
+    return {k: v for k, v in data.items() if isinstance(v, dict)} if isinstance(data, dict) else {}
+
+
+def verdict_type(verdict: dict | None, current):
+    """Tipul spus de al doilea ascultător, când e unul din contract; „altceva” scoate videoul (None)."""
+    if not verdict or verdict.get("same") is not True or not verdict.get("type"):
+        return current
+    if verdict["type"] == "altceva":
+        return None
+    try:
+        return VariantType(verdict["type"])
+    except ValueError:
+        return current
 
 
 MEMO_PATH = Path("data/radar/clasificari.json")
@@ -108,7 +134,7 @@ def run(
         if (demo := saved(track)) is None:
             raise
         found = None
-    if found is None or not (found.from_api or found.from_cache):
+    if found is None or not (found.from_api or found.from_cache or getattr(found, "from_ytdlp", None)):
         if (demo := saved(track)) is not None:
             return finish(redis, job_id, demo, f"YouTube nu e disponibil; {len(demo)} variante din rezultatele salvate")
         if found is None:
@@ -116,7 +142,7 @@ def run(
     step(40, "Clasific variantele")
     classifier = classifier or Classifier()
     memo = load_memo() if classifier.client is not None else None
-    types = classifier.classify(track.title, [(c.title, c.description) for c in found.candidates], memo=memo)
+    types = classifier.classify(track.title, [(c.title, c.description) for c in found.candidates], memo=memo, artist=track.artist)
     if memo is not None:
         save_memo(memo)
     kept = [(c, t) for c, t in zip(found.candidates, types) if t is not None and not own_channel(c.channel, track.artist)]
@@ -153,8 +179,16 @@ def run(
     # Sunetul are ultimul cuvânt: confirmă (90-100 %), scade scorul celor care seamănă doar puțin și scoate
     # videourile care nu au nimic din piesă (altă înregistrare cu același titlu, de pildă un remix).
     pct = {i: final_pct(p, heard.get(i)) for i, p in pct.items()}
-    others = sum(other_recording(heard.get(c.youtube_id)) for c, _ in kept)
-    kept = [(c, t) for c, t in kept if pct[c.youtube_id] >= MIN_PCT and not other_recording(heard.get(c.youtube_id))]
+    # Al doilea ascultător (un model care aude audio) are ultimul cuvânt acolo unde s-a pronunțat:
+    # „aceeași înregistrare” ține videoul și îl confirmă, „altă înregistrare” îl scoate.
+    verdicts = load_verdicts(track.id)
+    same = {i for i, v in verdicts.items() if v.get("same") is True}
+    different = {i for i, v in verdicts.items() if v.get("same") is False}
+    pct = {i: max(p, LISTENER_PCT) if i in same else p for i, p in pct.items()}
+    kept = [(c, verdict_type(verdicts.get(c.youtube_id), t)) for c, t in kept]
+    others = sum((other_recording(heard.get(c.youtube_id)) and c.youtube_id not in same) or c.youtube_id in different for c, _ in kept)
+    kept = [(c, t) for c, t in kept if t is not None and c.youtube_id not in different
+            and (c.youtube_id in same or (pct[c.youtube_id] >= MIN_PCT and not other_recording(heard.get(c.youtube_id))))]
 
     when = now or datetime.now(UTC)
     videos = [
@@ -173,7 +207,7 @@ def run(
             duration_sec=c.duration_sec,
             published_at=c.published_at or None,
             audio_pct=None if heard.get(c.youtube_id) is None else round(heard[c.youtube_id], 1),
-            audio_judge="fingerprint" if heard.get(c.youtube_id) is not None else None,
+            audio_judge="listener" if c.youtube_id in same else "fingerprint" if heard.get(c.youtube_id) is not None else None,
         )
         for c, t in kept
     ]
