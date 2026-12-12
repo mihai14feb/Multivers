@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -9,9 +10,24 @@ from multivers_contracts import JobResult, RadarScanJob, RadarVideo, report
 
 from .classify import Classifier
 from .match import Fingerprint, dedupe, fingerprint, match_pct
-from .search import Searcher
+from .search import QuotaExceeded, Searcher, YouTubeError
+
+FIXTURES = Path(__file__).parent.parent / "fixtures"
 
 AudioFor = Callable[[str], Path | None]
+
+
+def saved(track_id: str, fixtures: Path = FIXTURES) -> list[RadarVideo] | None:
+    path = fixtures / f"{track_id}.json"
+    if not path.exists():
+        return None
+    return [RadarVideo.model_validate(r) for r in json.loads(path.read_text(encoding="utf-8"))]
+
+
+def finish(redis, job_id: str, videos: list[RadarVideo], text: str) -> list[RadarVideo]:
+    result = JobResult(kind="radar", data=[v.model_dump(mode="json") for v in videos])
+    report(redis, job_id, status="done", progress=100, step=text, result=result)
+    return videos
 
 
 def run(
@@ -28,8 +44,20 @@ def run(
         report(redis, job_id, status="running", progress=progress, step=text)
 
     track = job.track
+    if searcher is None and not os.environ.get("YOUTUBE_API_KEY") and (demo := saved(track.id)) is not None:
+        return finish(redis, job_id, demo, f"Gata: {len(demo)} variante neoficiale, din rezultatele salvate")
     step(5, "Caut variantele pe YouTube")
-    found = (searcher or Searcher()).search_track(track.title)
+    try:
+        found = (searcher or Searcher()).search_track(track.title)
+    except (QuotaExceeded, YouTubeError):
+        if (demo := saved(track.id)) is None:
+            raise
+        found = None
+    if found is None or not (found.from_api or found.from_cache):
+        if (demo := saved(track.id)) is not None:
+            return finish(redis, job_id, demo, f"YouTube nu e disponibil; {len(demo)} variante din rezultatele salvate")
+        if found is None:
+            raise YouTubeError("YouTube nu e disponibil.")
     step(40, "Clasific variantele")
     types = (classifier or Classifier()).classify(track.title, [(c.title, c.description) for c in found.candidates])
     kept = [(c, t) for c, t in zip(found.candidates, types) if t is not None]
@@ -66,15 +94,7 @@ def run(
     done = f"Gata: {len(videos)} variante neoficiale"
     if found.skipped:
         done += f"; cota YouTube s-a terminat, am sărit: {', '.join(found.skipped)}"
-    report(
-        redis,
-        job_id,
-        status="done",
-        progress=100,
-        step=done,
-        result=JobResult(kind="radar", data=[v.model_dump(mode="json") for v in videos]),
-    )
-    return videos
+    return finish(redis, job_id, videos, done)
 
 
 def scan(job_id: str, payload: dict) -> None:

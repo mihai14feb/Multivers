@@ -108,3 +108,37 @@ def test_scan_raporteaza_eroarea(monkeypatch):
         worker.scan("job_2", RadarScanJob(track=TRACK).model_dump(mode="json"))
     state = parse_state(redis.hashes["job:job_2"])
     assert state["status"] == "failed" and "YouTube nu răspunde" in state["error"]
+
+
+def test_fara_cheie_youtube_foloseste_rezultatele_salvate(monkeypatch):
+    monkeypatch.delenv("YOUTUBE_API_KEY", raising=False)
+    redis = FakeRedis()
+    out = worker.run("job_3", RadarScanJob(track=TRACK), redis)
+    assert len(out) == 4 and all(v.track_id == TRACK.id for v in out)
+    assert {v.variant_type for v in out} >= {"sped_up", "slowed_reverb", "bass_boost"}
+    state = parse_state(redis.hashes["job:job_3"])
+    assert state["status"] == "done" and len(state["result"]["data"]) == 4
+
+
+def test_cota_terminata_trece_pe_rezultatele_salvate():
+    searcher = FakeSearcher([], ["sped up", "slowed"])
+    searcher.report.from_api.clear()
+    out = worker.run("job_4", RadarScanJob(track=TRACK), FakeRedis(), searcher, Classifier(client=None))
+    assert len(out) == 4
+
+
+def test_youtube_cazut_fara_rezultate_salvate_e_eroare(tmp_path, monkeypatch):
+    monkeypatch.setattr(worker, "FIXTURES", tmp_path)
+    monkeypatch.setattr(worker, "saved", lambda track_id: None)
+
+    class Broken:
+        def search_track(self, title):
+            raise worker.YouTubeError("Lipsește YOUTUBE_API_KEY.")
+
+    with pytest.raises(worker.YouTubeError):
+        worker.run("job_5", RadarScanJob(track=TRACK), FakeRedis(), Broken(), Classifier(client=None))
+
+
+def test_rezultatele_salvate_respecta_contractul():
+    for path in worker.FIXTURES.glob("*.json"):
+        assert worker.saved(path.stem)

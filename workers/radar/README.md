@@ -56,7 +56,8 @@ cd workers/radar && uv run --with pytest --with-editable ../../packages/contract
 ## worker.py
 
 - `multivers_radar.worker.scan(job_id, payload)` pentru coada `radar`: caută, clasifică, apoi trimite `JobResult(kind="radar", data=[RadarVideo...])`. Progresul (5, 40, 60, 85, 100) merge în Redis prin `report`.
-- `match_pct` și deduplicarea rulează doar dacă worker-ul primește audio pentru videouri (`audio_for`). Fără el, `match_pct` rămâne 0.
+- Nu descărcăm audio de pe YouTube: ar încălca termenii YouTube. `match_pct` și deduplicarea rulează doar pe audio primit pe o cale permisă (`audio_for`); altfel `match_pct` rămâne 0.
+- **Rezultatele salvate** (`fixtures/{track_id}.json`, liste de `RadarVideo`): worker-ul le întoarce când `YOUTUBE_API_KEY` lipsește, iar dacă YouTube cade sau cota e terminată, trece pe ele. Pentru demo: lași `YOUTUBE_API_KEY` gol și radarul întoarce videourile salvate pentru „Noapte pe A2” (`trk_noapte`), fără niciun apel YouTube.
 
 ## Biblioteci
 
