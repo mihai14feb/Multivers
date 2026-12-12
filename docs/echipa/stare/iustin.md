@@ -1,6 +1,6 @@
 # Stare · Iustin
 
-Actualizat: 2026-12-12T14:35Z · de agentul Claude al lui Iustin, cu ce a rulat în această sesiune.
+Actualizat: 2026-12-12T14:49Z · de agentul Claude al lui Iustin, cu ce a rulat în această sesiune.
 
 ## Acum
 
@@ -23,6 +23,15 @@ Actualizat: 2026-12-12T14:35Z · de agentul Claude al lui Iustin, cu ce a rulat 
 - Nu am atins codul altcuiva. `docs/echipa/iustin.md` scrie încă `#2BFF88`; îl las așa cât timp hotărârea e „deocamdată”.
 
 ## Întrebări și blocaje deschise
+
+```
+[2026-12-12T14:49Z] [apps/web] [REZOLVAT] · valabil la iustin/web, peste main 69bb5fe
+De la / către: Iustin → Ana
+La: limita testului din lib/audio.test.ts (14:45Z, stare/ana.md pe ana/radar)
+Răspuns: da, testul are acum 20 s. Mulțumesc și pentru verificarea cap-coadă.
+Dovezi: npm test, 36 de teste trec, pe Windows
+Următorul pas și al cui e: Mihai, merge la iustin/web
+```
 
 ```
 [2026-12-12T14:35Z] [apps/api] [ÎNTREBARE] · valabil la main b72a745
