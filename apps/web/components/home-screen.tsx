@@ -17,6 +17,7 @@ import { variantStream } from "@/lib/demo-audio";
 import { formatCompact, formatDate, formatTime, plural } from "@/lib/format";
 import { useQuery } from "@/lib/hooks";
 import { beatLevel } from "@/lib/motion";
+import { counted } from "@/lib/radar";
 import { daysFrom, heatStep, latestPlayable, overviewOf, variantToHear, type Overview } from "@/lib/overview";
 import { loadReleases, type TrackRelease } from "@/lib/releases";
 import type { GoldmineItem, RadarVideo, TrackListItem } from "@/lib/types";
@@ -70,8 +71,8 @@ export function HomeScreen() {
 function Lost({ facts, radar }: { facts: Overview; radar: RadarVideo[] | undefined }) {
   return (
     <Stat
-      icon={Eye} title="Neoficiale" value={facts.lostViews} format={formatCompact} span={4} amber href="/radar" bars={radar?.filter((v) => v.status === "new" && v.variant_type !== "original").map((v) => v.views).sort((a, b) => b - a).slice(0, 8)}
-      text={`vizualizări pe variante neoficiale, nerevendicate. ${facts.unofficial ? `Radarul are ${plural(facts.unofficial, "video", "videouri")} de verificat.` : "Nimic nou în radar."}`}
+      icon={Eye} title="Neoficiale" value={facts.lostViews} format={formatCompact} span={4} amber href="/radar" bars={radar && counted(radar).filter((v) => v.status === "new").map((v) => v.views).sort((a, b) => b - a).slice(0, 8)}
+      text={`vizualizări pe variante confirmate după sunet, nerevendicate. ${facts.unofficial ? `Radarul are ${plural(facts.unofficial, "video", "videouri")} de verificat.` : "Nimic nou în radar."}`}
     />
   );
 }

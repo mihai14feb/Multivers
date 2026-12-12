@@ -232,3 +232,44 @@ def test_memoria_sta_in_radacina_repo_ului(monkeypatch, tmp_path):
     cache = Cache()
     assert (tmp_path / "data" / "radar" / "youtube_cache.sqlite").exists()
     cache.db.close()
+
+
+class PagedYouTube:
+    """Dă câte o pagină cu id-uri unice pe interogare și pagină; prima pagină are nextPageToken."""
+
+    def __init__(self):
+        self.calls: list[tuple[str, dict]] = []
+
+    def __call__(self, endpoint: str, params: dict) -> dict:
+        self.calls.append((endpoint, dict(params)))
+        if endpoint == "search":
+            page = 2 if params.get("pageToken") else 1
+            q = params["q"]
+            items = [{"id": {"videoId": f"{abs(hash((q, page, i))) % 10**11:011d}"},
+                      "snippet": {"title": f"{q} {i}", "description": "", "channelTitle": f"canal {i}", "channelId": f"UC{i}",
+                                  "publishedAt": ""}} for i in range(3)]
+            return {"items": items, **({"nextPageToken": "p2"} if page == 1 else {})}
+        return {"items": []}
+
+
+def test_cautarea_adanca_cauta_si_cu_artistul_si_pe_doua_pagini(clock):
+    yt = PagedYouTube()
+    s = Searcher(Cache(":memory:"), fetch=yt, clock=clock)
+    report = s.search_deep("Rampampam", "Minelli")
+    queries = [p["q"] for e, p in yt.calls if e == "search"]
+    assert "Minelli Rampampam sped up" in queries and "Rampampam lyrics" in queries
+    assert queries.count("Rampampam sped up") == 2  # două pagini
+    assert all(p["maxResults"] == "50" for e, p in yt.calls if e == "search")
+    assert len(queries) == sum(pages for _, _, pages in search.DEEP_QUERIES)
+    assert len(report.candidates) == 3 * len(queries)
+    # a doua oară totul vine din memorie, fără cotă
+    yt.calls.clear()
+    again = s.search_deep("Rampampam", "Minelli")
+    assert [e for e, _ in yt.calls if e == "search"] == [] and not again.from_api
+
+
+def test_cautarea_adanca_se_opreste_cand_se_termina_cota(clock):
+    yt = PagedYouTube()
+    s = Searcher(Cache(":memory:"), fetch=yt, clock=clock, daily_units=500)
+    report = s.search_deep("Rampampam", "Minelli")
+    assert len(report.from_api) == 5 and report.skipped

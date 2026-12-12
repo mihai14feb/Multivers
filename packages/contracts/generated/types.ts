@@ -298,6 +298,18 @@ export interface GoldmineItem {
   channels_count: number;
   demand: DemandBar[];
   content_id_claimed: boolean;
+  /**
+   * Câte reîncărcări ale originalului a confirmat radarul după sunet.
+   */
+  reuploads_count: number;
+  /**
+   * Vizualizările acelor reîncărcări. Nu intră în unofficial_views.
+   */
+  reuploads_views: number;
+  /**
+   * Câte videouri găsite n-au fost ascultate încă. Nu intră în nicio cifră.
+   */
+  candidates_count: number;
 }
 /**
  * Progresul îl scrie worker-ul în Redis: hash job:{id} (status, step, progress, error), canal jobs:{id}.
@@ -390,6 +402,34 @@ export interface RadarVideo {
   views: number;
   found_at: string;
   status: RadarStatus;
+  /**
+   * Durata videoului.
+   */
+  duration_sec: number | null;
+  /**
+   * Când a fost urcat videoul.
+   */
+  published_at: string | null;
+  /**
+   * Cât seamănă sunetul videoului cu masterul, pe o bucată de 30 s (amprenta audio). Gol: videoul n-a fost ascultat încă. De la 40 în sus e confirmat după sunet.
+   */
+  audio_pct: number | null;
+  /**
+   * Tempo-ul găsit față de original: 1.25 = cu 25 % mai repede, 0.8 = cu 20 % mai încet.
+   */
+  audio_speed: number | null;
+  /**
+   * Înălțimea găsită față de original, ca raport de frecvență: 1.06 ≈ un semiton mai sus.
+   */
+  audio_pitch: number | null;
+  /**
+   * Cine a confirmat sunetul: „fingerprint” (amprenta Chromaprint) sau „listener” (al doilea ascultător, un model care aude audio).
+   */
+  audio_judge: string | null;
+  /**
+   * Bucata de 30 s ascultată de radar se poate reda: GET /radar/{id}/clip.
+   */
+  has_clip: boolean;
 }
 /**
  * This interface was referenced by `Multivers`'s JSON-Schema

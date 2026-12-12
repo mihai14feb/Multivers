@@ -70,3 +70,18 @@ def test_mina_de_aur_din_radar_cand_nu_mai_sunt_date_demo(empty):
     assert g["title"] == "Rampampam" and g["unofficial_views"] == 1_210_000 and g["videos_count"] == 3 and g["channels_count"] == 2
     assert g["top_variant"] == "sped_up" and g["trend_pct"] == 0
     assert [d["variant_type"] for d in g["demand"]] == ["sped_up", "slowed_reverb"]
+
+
+def test_mina_de_aur_numara_doar_ce_e_confirmat_dupa_sunet(empty):
+    client, ctx, _ = empty
+    real = upload(client, "Rampampam")
+    rows = [("sped_up", 1_000, 83.0, None), ("slowed_reverb", 500, 22.0, None), ("bass_boost", 70, 5.0, "listener"),
+            ("original", 9_000_000, 86.0, None),  # un video cu versuri: reîncărcare a originalului, numărată separat
+            ("sped_up", 21_000_000, None, None)]  # ultimul: altă piesă cu titlu asemănător, neascultată încă
+    for i, (vt, views, pct, judge) in enumerate(rows):
+        ctx.store.put("radar", RadarVideo(id=f"rdr_{i}", track_id=real["id"], youtube_id=f"v{i}", url=f"https://youtu.be/v{i}",
+                                          title=f"Rampampam {vt}", channel=f"canal{i}", variant_type=vt, match_pct=95,
+                                          views=views, found_at="2026-12-12T00:00:00Z", audio_pct=pct, audio_judge=judge))
+    [g] = client.get("/goldmine").json()
+    assert g["unofficial_views"] == 1_070 and g["videos_count"] == 2 and g["top_variant"] == "sped_up"
+    assert (g["reuploads_count"], g["reuploads_views"], g["candidates_count"]) == (1, 9_000_000, 1)

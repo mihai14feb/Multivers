@@ -77,6 +77,24 @@ Decizia lui Mihai (stare/mihai.md, 14:45Z): radarul confirmă variantele după s
 - Dacă lipsește yt-dlp sau Chromaprint, masterul nu se poate citi sau descărcarea pică, scanarea se termină normal, pe metadate.
 - Testele nu ating rețeaua: descărcarea e simulată (`tests/conftest.py` o blochează în toate testele, în afară de cele marcate `descarcari`).
 
+## asculta.py · ascultătorul continuu
+
+```
+python -m multivers_radar.asculta trk_2d80dc925ac6
+python -m multivers_radar.asculta trk_2d80dc925ac6 --fire 6 --la-fiecare 20 --cel-mult 50
+```
+
+- Ia piesa și lista din API (`GET /tracks/{id}`, `GET /radar?track_id=…`; adresa din `MULTIVERS_API_URL`, altfel `NEXT_PUBLIC_API_URL`, altfel `http://localhost:8000`) și ascultă toate videourile neascultate, fără limita de 60 s a scanării: întâi ce e deja descărcat, apoi după potrivire și vizualizări.
+- `--fire` videouri deodată (implicit `MULTIVERS_RADAR_FIRE`, 6). Fiecare scor se scrie pe loc în `scoruri.json`, deci oprit cu Ctrl+C se reia de unde a rămas. La fiecare `--la-fiecare` videouri ascultate cere o scanare nouă (`POST /tracks/{id}/radar/scan`): scanarea citește scorurile și interfața vede progresul.
+- Același fel de a asculta ca scanarea (`audio.confirm_one`), deci scorurile se potrivesc.
+
+### Dovada, referințele, a doua bucată (în `audio.py`, folosite și de scanare)
+
+- **Viteza și înălțimea:** perechea găsită de `speed.best_match` ajunge în `audio_speed` (tempo) și `audio_pitch` (înălțime), ca rapoarte față de original. În `scoruri.json`, lângă scor: `"<youtube_id>:<etichetă>": 61.2` rămâne număr, iar `"<youtube_id>:<etichetă>:dovada": {"pitch", "tempo", "ref", "bucata"}`. Scorurile vechi, fără dovadă, se refac de ascultător din bucata deja descărcată.
+- **Mai multe înregistrări de referință:** masterul, plus fiecare fișier audio din `data/radar/referinte/<track_id>/` (remixurile oficiale). Un video se compară cu toate și se leagă de cea cu care seamănă (`ref` în dovadă). Eticheta scorurilor se face din toate referințele: când adaugi un remix, toate videourile se ascultă din nou (din bucățile de pe disc, fără descărcări).
+- **A doua bucată:** un scor între 10 și 40 (nesigur) cere încă 30 s din alt loc al videoului (pe la 55 % din durată, fără să se suprapună cu prima), în `data/radar/audio/a-doua/`; rămâne scorul mai bun. Pragurile nu s-au schimbat.
+- Verificat în cloud (Linux, Python 3.12): testele (`tests/test_asculta.py`), plus o probă cu API-ul real, Redis și cele 235 de videouri din `scripts/radar_date_reale.py`, cu un master sintetic și descărcarea simulată (YouTube nu se poate descărca din cloud). Neverificat: descărcări reale și timpul pe laptopul de demo (ținta: 170 de videouri în sub o oră).
+
 ## classify.py
 
 - `Classifier().classify(titlu_piesă, [(titlu, descriere), ...])` întoarce `VariantType` sau `None` pentru fiecare video.

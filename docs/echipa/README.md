@@ -4,6 +4,7 @@ Pagina de pornire pentru oameni și pentru agenți. Răspunde la: ce construim, 
 
 | Vrei să afli | Deschide |
 | --- | --- |
+| **Acum, până la jurizare: radarul. Cine ce face** | **[RADAR.md](RADAR.md)** |
 | Ce construim, unde e codul, cum verifici | [PROIECT.md](PROIECT.md) |
 | Ce reguli se aplică și cine le poate schimba | [DIRECTIVE.md](DIRECTIVE.md) |
 | Cine ce face acum, ce e blocat, ce așteaptă răspuns | [stare/](stare/README.md), câte un fișier pe om |

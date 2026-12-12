@@ -1,6 +1,9 @@
 """Aprobarea artistului, radarul, mina de aur și mashup-ul."""
 
+from pathlib import Path
+
 from fastapi import APIRouter, Depends, Query
+from fastapi.responses import FileResponse
 from multivers_contracts import (
     Approval,
     ApprovalSubmit,
@@ -18,6 +21,8 @@ from multivers_contracts import (
     Variant,
     VariantParams,
 )
+
+from multivers_contracts.storage import repo_root
 
 from .. import domain
 from ..context import Ctx, get_ctx
@@ -41,12 +46,42 @@ def submit_approval(token: str, body: ApprovalSubmit, ctx: Ctx = Depends(get_ctx
     return domain.submit_approval(ctx, token, body)
 
 
+RADAR_AUDIO = Path("data/radar/audio")  # aici pune radarul bucățile de 30 s pe care le ascultă
+CLIP_TYPES = {".webm": "audio/webm", ".m4a": "audio/mp4", ".opus": "audio/ogg", ".ogg": "audio/ogg", ".mp3": "audio/mpeg", ".wav": "audio/wav"}
+
+
+def radar_audio_dir() -> Path:
+    return RADAR_AUDIO if RADAR_AUDIO.is_absolute() else repo_root() / RADAR_AUDIO
+
+
+def radar_clips() -> dict[str, Path]:
+    """Bucățile de pe disc, după id-ul YouTube. O singură citire a folderului pentru toată lista."""
+    try:
+        return {p.stem: p for p in radar_audio_dir().iterdir() if p.suffix in CLIP_TYPES and p.stat().st_size > 0}
+    except OSError:
+        return {}
+
+
 @router.get("/radar", response_model=list[RadarVideo])
 def list_radar(track_id: str | None = None, status: RadarStatus | None = None, ctx: Ctx = Depends(get_ctx)):
     videos = ctx.store.list("radar", RadarVideo, track_id=track_id)
     if status:
         videos = [v for v in videos if v.status == status]
+    clips = radar_clips()
+    videos = [v.model_copy(update={"has_clip": v.youtube_id in clips}) for v in videos]
     return sorted(videos, key=lambda v: v.found_at, reverse=True)
+
+
+@router.get("/radar/{video_id}/clip")
+def radar_clip(video_id: str, ctx: Ctx = Depends(get_ctx)):
+    """Bucata de 30 s din video pe care a ascultat-o radarul, ca omul s-o poată compara cu originalul."""
+    video = ctx.store.get("radar", video_id, RadarVideo)
+    if video is None:
+        raise not_found("videoul", video_id)
+    path = radar_clips().get(video.youtube_id)
+    if path is None:
+        raise ApiProblem(404, "not_found", "Radarul n-a ascultat încă acest video. Scanează piesa din nou și revino.")
+    return FileResponse(path, media_type=CLIP_TYPES[path.suffix])
 
 
 @router.post("/radar/{video_id}/action", response_model=RadarVideo)

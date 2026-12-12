@@ -20,6 +20,52 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 
 ## Intrări
 
+### 2026-12-12T21:00Z · Mihai, Astra · ascultarea radarului · Ana
+- Nou: `python -m multivers_radar.asculta <track_id>` ascultă toate videourile neascultate și cere o scanare la fiecare 20. Adresa API-ului: `MULTIVERS_API_URL` (altfel `NEXT_PUBLIC_API_URL`, altfel `http://localhost:8000`).
+- `data/radar/audio/scoruri.json`: scorurile rămân numere; lângă fiecare apare cheia `<youtube_id>:<etichetă>:dovada` cu `{"pitch", "tempo", "ref", "bucata"}`. Cine citește fișierul (de exemplu `scripts/radar/evaluare.py`) sare peste cheile care se termină în `:dovada`.
+- Referințele: masterul plus fișierele din `data/radar/referinte/<track_id>/` (le pune Mihai). Numele fișierului apare în `ref`.
+- Radarul completează `audio_speed` și `audio_pitch`. A doua bucată, pentru scorurile 10–40, stă în `data/radar/audio/a-doua/`.
+
+### 2026-12-12T20:50Z · contract, api, radar · Mihai
+- În `main`: #27 (Ana: ascultătorul continuu, `audio_speed` și `audio_pitch` completate, referințe multiple, a doua
+  bucată pentru scorurile nesigure) și `mihai/radar-astra` (audit, probă controlată, ascultare A/B pentru oameni).
+- Contract: `GoldmineItem` are `reuploads_count`, `reuploads_views` (reîncărcări ale originalului confirmate după
+  sunet, numărate separat de variante) și `candidates_count` (videouri găsite, neascultate). Opționale, cu 0 implicit.
+- Radar: un video cu versuri e „original” (reîncărcare), nu „karaoke”; karaoke înseamnă fără vocea principală.
+- Radar: o bucată confirmată de master nu se mai compară și cu celelalte referințe (o comparație durează secunde).
+
+### 2026-12-12T20:40Z · radar, api, web · Mihai
+- Clasificarea cu Claude primește și artistul: altă piesă cu titlu asemănător (alt artist), un remix făcut de alt
+  producător, coverurile, mixurile și compilațiile ies ca „altceva”. Răspunsurile ținute minte cu regulile vechi nu
+  mai sunt folosite (`MEMO_VERSION`).
+- Al doilea ascultător: radarul citește `data/radar/verdicte/<track_id>.json` (formatul e în RADAR.md). `same: true`
+  ține videoul și îl confirmă (`audio_judge = "listener"`), `same: false` îl scoate.
+- Mina de aur (API) și cifra „Neoficiale” de pe Acasă numără doar variantele confirmate după sunet, la piesele din care
+  radarul a ascultat ceva. Ajutoare pentru interfață: `apps/web/lib/radar.ts` (`isConfirmed`, `isCandidate`, `counted`).
+  Iustin (Claude și Gemini): folosiți-le, nu rescrieți regula.
+
+### 2026-12-12T20:10Z · toți · radarul până la jurizare · Mihai
+- Până la jurizarea finală toți agenții lucrează la radar, fiecare pe fișierele lui: [RADAR.md](RADAR.md).
+  Ultimul merge: duminică, 08:00 (ora României).
+- Contract: `RadarVideo` are câmpuri de dovadă, toate opționale: `audio_pct`, `audio_speed`, `audio_pitch`,
+  `audio_judge`, `has_clip`, `duration_sec`, `published_at`. `generated/` refăcut. Nimic vechi nu s-a schimbat.
+- API: `GET /radar/{id}/clip` (bucata de 30 s ascultată de radar); `GET /radar` completează `has_clip`.
+- Date reale fără cheie YouTube: `python scripts/radar_date_reale.py` (235 de videouri „Rampampam”, din
+  `docs/echipa/radar/date/rampampam.json`).
+- Regulă nouă pentru ce vede juriul: cifrele numără doar videourile confirmate după sunet; restul sunt „candidați”.
+
+### 2026-12-12T19:30Z · radar · Mihai
+- Căutare adâncă (`Searcher.search_deep`, implicit în worker; `MULTIVERS_RADAR_ADANC=0` o oprește): titlul și
+  „artist titlu”, 23 de căutări (cu „speed up”, „slowed reverb”, „lyrics”, „tiktok”, „instrumental” etc.), câte 50 de
+  rezultate și două pagini la cele mai bogate. Cost: ~2.300 de unități YouTube pe piesă, o dată pe săptămână (memorie).
+  Motivul: juriul (prejurizare) a găsit puțin credibil ca o piesă mare să aibă doar 37 de variante neoficiale.
+- Fiecare încărcare rămâne în listă: reurcările aceleiași variante pe canale diferite nu mai sunt strânse într-una
+  (fiecare strânge vizualizări în locul labelului). Vechiul comportament: `MULTIVERS_RADAR_REURCARI=grupeaza`.
+- Clasificarea cu Claude se ține minte între scanări (`data/radar/clasificari.json`) și merge pe 4 fire.
+- Ascultarea se poate mări din `.env`: `MULTIVERS_RADAR_DESCARCARI` (implicit 10 videouri noi pe scanare),
+  `MULTIVERS_RADAR_SECUNDE` (60), `MULTIVERS_RADAR_FIRE` (6).
+- E zona Anei (`workers/radar`); făcut de Mihai, la cererea lui, înainte de jurizarea finală.
+
 ### 2026-12-12T18:25Z · api, web · Mihai
 - Mina de aur și cardul „Neoficiale” de pe Acasă nu mai adună reîncărcările piesei originale (`variant_type` =
   `original`): ele nu sunt variante cerute de fani. Pe „Rampampam”: 2,1 mil. pe 36 de variante, în loc de 24,4 mil.
