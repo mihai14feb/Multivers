@@ -1,0 +1,178 @@
+[
+ {
+  "id": "clp_59bf28a40d61",
+  "track_id": "trk_27f7f989abda",
+  "variant_id": "var_bfc8ebf5a47e",
+  "template_style": "versuri_pe_ecran",
+  "hooks": [
+   {
+    "lang": "ro",
+    "text": "când ți se strică ziua și dai piesa mai repede"
+   }
+  ],
+  "caption_cta": "varianta sped up e aici · link în bio",
+  "source": "pexels",
+  "source_file": "pixabay_6376_large.mp4",
+  "license": {
+   "provider": "pixabay",
+   "author": "Coverr-Free-Footage",
+   "url": "https://pixabay.com/videos/id-6376/"
+  },
+  "start_sec": 85.031,
+  "duration_sec": 15.0,
+  "status": "ready",
+  "approval": "pending",
+  "video_key": "tracks/trk_27f7f989abda/clips/clp_59bf28a40d61.mp4",
+  "thumb_key": "tracks/trk_27f7f989abda/clips/clp_59bf28a40d61.jpg"
+ },
+ {
+  "id": "clp_2c12e737a518",
+  "track_id": "trk_2d80dc925ac6",
+  "variant_id": "var_a96f501a346d",
+  "template_style": "versuri_pe_ecran",
+  "hooks": [
+   {
+    "lang": "ro",
+    "text": "când ți-e dor de ea și dai piesa mai tare"
+   },
+   {
+    "lang": "en",
+    "text": "when you play it faster to feel something"
+   }
+  ],
+  "caption_cta": "varianta sped up e aici · link în bio",
+  "source": "pexels",
+  "source_file": "pixabay_6376_large.mp4",
+  "license": {
+   "provider": "pixabay",
+   "author": "Coverr-Free-Footage",
+   "url": "https://pixabay.com/videos/id-6376/"
+  },
+  "start_sec": 142.687,
+  "duration_sec": 15.0,
+  "status": "ready",
+  "approval": "pending",
+  "video_key": "tracks/trk_2d80dc925ac6/clips/clp_2c12e737a518.mp4",
+  "thumb_key": "tracks/trk_2d80dc925ac6/clips/clp_2c12e737a518.jpg"
+ },
+ {
+  "id": "clp_791b1b18fd13",
+  "track_id": "trk_2d80dc925ac6",
+  "variant_id": "var_20100e8369d0",
+  "template_style": "inainte_dupa",
+  "hooks": [
+   {
+    "lang": "ro",
+    "text": "așa sună vocea fără nimic în jur"
+   },
+   {
+    "lang": "en",
+    "text": "just the voice, nothing else, hits different"
+   }
+  ],
+  "caption_cta": "varianta acapella e aici · link în bio",
+  "source": "pexels",
+  "source_file": null,
+  "license": {
+   "provider": "pexels",
+   "author": null,
+   "url": null
+  },
+  "start_sec": 149.165,
+  "duration_sec": 15.0,
+  "status": "ready",
+  "approval": "pending",
+  "video_key": "tracks/trk_2d80dc925ac6/clips/clp_791b1b18fd13.mp4",
+  "thumb_key": "tracks/trk_2d80dc925ac6/clips/clp_791b1b18fd13.jpg"
+ },
+ {
+  "id": "clp_7dcd84c9c97e",
+  "track_id": "trk_2d80dc925ac6",
+  "variant_id": "var_62acfda3a9d9",
+  "template_style": "hook_mare",
+  "hooks": [
+   {
+    "lang": "ro",
+    "text": "când treci pe lângă o mașină cu bassul dat la maxim"
+   },
+   {
+    "lang": "en",
+    "text": "when the car next to you drops the bass"
+   }
+  ],
+  "caption_cta": "varianta bass boost e aici · link în bio",
+  "source": "pexels",
+  "source_file": null,
+  "license": {
+   "provider": "pexels",
+   "author": null,
+   "url": null
+  },
+  "start_sec": 131.634,
+  "duration_sec": 15.0,
+  "status": "ready",
+  "approval": "pending",
+  "video_key": "tracks/trk_2d80dc925ac6/clips/clp_7dcd84c9c97e.mp4",
+  "thumb_key": "tracks/trk_2d80dc925ac6/clips/clp_7dcd84c9c97e.jpg"
+ },
+ {
+  "id": "clp_907d423a4300",
+  "track_id": "trk_2d80dc925ac6",
+  "variant_id": "var_d8e6265bf54f",
+  "template_style": "versuri_pe_ecran",
+  "hooks": [
+   {
+    "lang": "ro",
+    "text": "când ști toate versurile, dar nu ai cu cine cânta"
+   },
+   {
+    "lang": "en",
+    "text": "you know every word, now sing it yourself"
+   }
+  ],
+  "caption_cta": "varianta karaoke e aici · link în bio",
+  "source": "pexels",
+  "source_file": null,
+  "license": {
+   "provider": "pexels",
+   "author": null,
+   "url": null
+  },
+  "start_sec": 131.634,
+  "duration_sec": 15.0,
+  "status": "ready",
+  "approval": "pending",
+  "video_key": "tracks/trk_2d80dc925ac6/clips/clp_907d423a4300.mp4",
+  "thumb_key": "tracks/trk_2d80dc925ac6/clips/clp_907d423a4300.jpg"
+ },
+ {
+  "id": "clp_af1da3b298ae",
+  "track_id": "trk_2d80dc925ac6",
+  "variant_id": "var_4e58e20a9295",
+  "template_style": "hook_mare",
+  "hooks": [
+   {
+    "lang": "ro",
+    "text": "când pui piesa pe repeat la 3 noaptea"
+   },
+   {
+    "lang": "en",
+    "text": "3am, headphones on, this on repeat"
+   }
+  ],
+  "caption_cta": "varianta slowed + reverb e aici · link în bio",
+  "source": "pexels",
+  "source_file": null,
+  "license": {
+   "provider": "pexels",
+   "author": null,
+   "url": null
+  },
+  "start_sec": 220.636,
+  "duration_sec": 15.0,
+  "status": "ready",
+  "approval": "pending",
+  "video_key": "tracks/trk_2d80dc925ac6/clips/clp_af1da3b298ae.mp4",
+  "thumb_key": "tracks/trk_2d80dc925ac6/clips/clp_af1da3b298ae.jpg"
+ }
+]

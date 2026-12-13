@@ -1,0 +1,89 @@
+{
+ "id": "rel_2d80dc925ac6",
+ "track_id": "trk_2d80dc925ac6",
+ "items": [
+  {
+   "variant_id": "var_a96f501a346d",
+   "variant_type": "sped_up",
+   "title_at_distributor": "Rampampam (Sped Up)",
+   "isrc": "RO-A12-21-00002",
+   "content_id": true,
+   "canvas_clip_id": "clp_2c12e737a518",
+   "approval": "pending"
+  },
+  {
+   "variant_id": "var_4e58e20a9295",
+   "variant_type": "slowed_reverb",
+   "title_at_distributor": "Rampampam (Slowed + Reverb)",
+   "isrc": "RO-A12-21-00003",
+   "content_id": true,
+   "canvas_clip_id": "clp_af1da3b298ae",
+   "approval": "pending"
+  },
+  {
+   "variant_id": "var_62acfda3a9d9",
+   "variant_type": "bass_boost",
+   "title_at_distributor": "Rampampam (Bass Boosted)",
+   "isrc": "RO-A12-21-00004",
+   "content_id": true,
+   "canvas_clip_id": "clp_7dcd84c9c97e",
+   "approval": "pending"
+  },
+  {
+   "variant_id": "var_20100e8369d0",
+   "variant_type": "acapella",
+   "title_at_distributor": "Rampampam (Acapella)",
+   "isrc": "RO-A12-21-00005",
+   "content_id": false,
+   "canvas_clip_id": "clp_791b1b18fd13",
+   "approval": "pending"
+  },
+  {
+   "variant_id": "var_d8e6265bf54f",
+   "variant_type": "karaoke",
+   "title_at_distributor": "Rampampam (Karaoke)",
+   "isrc": "RO-A12-21-00006",
+   "content_id": true,
+   "canvas_clip_id": "clp_907d423a4300",
+   "approval": "pending"
+  }
+ ],
+ "release_date": null,
+ "release_time": null,
+ "distributor": null,
+ "checklist": [
+  {
+   "key": "isrc",
+   "label": "ISRC pentru fiecare variantă",
+   "done": true,
+   "detail": "5 / 5"
+  },
+  {
+   "key": "canvas",
+   "label": "Spotify Canvas din clipuri",
+   "done": true,
+   "detail": "5 clipuri"
+  },
+  {
+   "key": "content_id",
+   "label": "Content ID pornit",
+   "done": true,
+   "detail": "4 / 5"
+  },
+  {
+   "key": "approval",
+   "label": "Aprobarea artistului",
+   "done": false,
+   "detail": "0 / 5"
+  },
+  {
+   "key": "manifest",
+   "label": "Manifest semnat (ML-DSA)",
+   "done": false,
+   "detail": "după aprobare"
+  }
+ ],
+ "status": "draft",
+ "manifest_signature": null,
+ "package_key": null
+}

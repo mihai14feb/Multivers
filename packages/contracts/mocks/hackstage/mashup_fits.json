@@ -1,0 +1,62 @@
+[
+ {
+  "track_a_id": "trk_27f7f989abda",
+  "track_b_id": "trk_75aab6ee16a0",
+  "score_pct": 63.0,
+  "target_bpm": 105.0,
+  "b_tempo_change_pct": -3.7,
+  "key_a": "Sol minor",
+  "key_b": "La minor",
+  "keys_compatible": false
+ },
+ {
+  "track_a_id": "trk_27f7f989abda",
+  "track_b_id": "trk_2d80dc925ac6",
+  "score_pct": 46.0,
+  "target_bpm": 105.0,
+  "b_tempo_change_pct": -11.0,
+  "key_a": "Sol minor",
+  "key_b": "Sol# minor",
+  "keys_compatible": false
+ },
+ {
+  "track_a_id": "trk_75aab6ee16a0",
+  "track_b_id": "trk_27f7f989abda",
+  "score_pct": 62.0,
+  "target_bpm": 109.0,
+  "b_tempo_change_pct": 3.8,
+  "key_a": "La minor",
+  "key_b": "Sol minor",
+  "keys_compatible": false
+ },
+ {
+  "track_a_id": "trk_75aab6ee16a0",
+  "track_b_id": "trk_2d80dc925ac6",
+  "score_pct": 54.0,
+  "target_bpm": 109.0,
+  "b_tempo_change_pct": -7.6,
+  "key_a": "La minor",
+  "key_b": "Sol# minor",
+  "keys_compatible": false
+ },
+ {
+  "track_a_id": "trk_2d80dc925ac6",
+  "track_b_id": "trk_75aab6ee16a0",
+  "score_pct": 52.0,
+  "target_bpm": 118.0,
+  "b_tempo_change_pct": 8.3,
+  "key_a": "Sol# minor",
+  "key_b": "La minor",
+  "keys_compatible": false
+ },
+ {
+  "track_a_id": "trk_2d80dc925ac6",
+  "track_b_id": "trk_27f7f989abda",
+  "score_pct": 43.0,
+  "target_bpm": 118.0,
+  "b_tempo_change_pct": 12.4,
+  "key_a": "Sol# minor",
+  "key_b": "Sol minor",
+  "keys_compatible": false
+ }
+]

@@ -1,0 +1,43 @@
+{
+ "token": "apv_c5b4305f2721077987d54449ebf8f13c",
+ "track_id": "trk_2d80dc925ac6",
+ "track_title": "Rampampam",
+ "requested_by": "Manager label",
+ "items": [
+  {
+   "variant_id": "var_a96f501a346d",
+   "variant_type": "sped_up",
+   "decision": "pending",
+   "decided_at": null
+  },
+  {
+   "variant_id": "var_4e58e20a9295",
+   "variant_type": "slowed_reverb",
+   "decision": "pending",
+   "decided_at": null
+  },
+  {
+   "variant_id": "var_62acfda3a9d9",
+   "variant_type": "bass_boost",
+   "decision": "pending",
+   "decided_at": null
+  },
+  {
+   "variant_id": "var_20100e8369d0",
+   "variant_type": "acapella",
+   "decision": "pending",
+   "decided_at": null
+  },
+  {
+   "variant_id": "var_d8e6265bf54f",
+   "variant_type": "karaoke",
+   "decision": "pending",
+   "decided_at": null
+  }
+ ],
+ "requested_at": "2026-12-13T02:20:25.811518Z",
+ "expires_at": "2026-12-20T02:20:25.811518Z",
+ "submitted_at": null,
+ "signature": null,
+ "signer_key_id": null
+}

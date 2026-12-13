@@ -70,3 +70,30 @@ def test_isrc_formats():
     mc.TrackCreate(title="A", artist="B", isrc="ROA122600417")
     with pytest.raises(ValidationError):
         mc.TrackCreate(title="A", artist="B", isrc="RO-A12-26-0041")
+
+
+# Datele reale ale prototipului public (apps/web cu NEXT_PUBLIC_DEMO_DATA=hackstage), exportate din API pe 13 dec.
+HACKSTAGE = {
+    "tracks.json": list[mc.TrackListItem],
+    "variants.json": list[mc.Variant],
+    "clips.json": list[mc.Clip],
+    "radar.json": list[mc.RadarVideo],
+    "goldmine.json": list[mc.GoldmineItem],
+    "approval.json": mc.Approval,
+    "release.json": mc.Release,
+    "mashup_fits.json": list[mc.MashupFit],
+}
+
+
+@pytest.mark.parametrize("name,shape", HACKSTAGE.items())
+def test_hackstage_snapshot_respects_contract(name, shape):
+    data = json.loads((MOCKS / "hackstage" / name).read_text(encoding="utf-8"))
+    TypeAdapter(shape).validate_python(data)
+
+
+def test_hackstage_snapshot_is_complete():
+    assert {p.name for p in (MOCKS / "hackstage").glob("*.json")} == set(HACKSTAGE)
+    radar = json.loads((MOCKS / "hackstage" / "radar.json").read_text(encoding="utf-8"))
+    assert len(radar) == 717
+    # Bucățile ascultate de pe YouTube nu se publică.
+    assert not any(v["has_clip"] for v in radar)

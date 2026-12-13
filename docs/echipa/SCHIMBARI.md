@@ -20,6 +20,15 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 
 ## Intrări
 
+### 2026-12-13T02:40Z · web, contract · prototipul public pe Vercel · Mihai
+
+- **Ce s-a schimbat:** `packages/contracts/mocks/hackstage/` are datele reale de pe laptopul de demo (3 piese, 717 videouri de radar, variante, clipuri, Mina de aur, o cerere de aprobare), exportate din API. În `apps/web`, cu `NEXT_PUBLIC_DEMO_DATA=hackstage` și fără `NEXT_PUBLIC_API_URL`, serverul de test încorporat (`/mock-api`) pornește pe aceste date în loc de datele de test. Fără variabilă, totul e ca înainte.
+- **De ce:** juriul vrea un prototip deschis din browser. Proiectul Vercel `hackstage-multivers` construiește `apps/web` în acest mod.
+- **Pe cine afectează:** Iustin (am atins `lib/mocks.ts`, `lib/mock-server.ts`, `components/shell/side.tsx`, la cererea lui Mihai). Fără efect pe laptopul de demo, care rulează cu API-ul.
+- **Ce nu conține:** niciun fișier audio sau video. Piesele artiștilor și bucățile ascultate de pe YouTube nu se publică: playerul folosește audio demo, iar dovada din radar arată scorul, viteza și înălțimea, fără bucata ascultată.
+- **Cum a fost verificat:** `next build` cu variabila, toate ecranele deschise local (fără erori în consolă), testele web (74) și cele de contract (47, cu forma datelor reale).
+- **Cum se întoarce:** se șterge variabila din proiectul Vercel sau proiectul.
+
 ### 2026-12-13T02:20Z · toți · repo-ul devine public pentru predare · Mihai
 
 - **Ce s-a schimbat:** `README.md` e rescris pentru juriu (ce face, cifre reale, cum am lucrat, limite). Folder nou, `docs/predare/`: prezentarea PDF, extrasul din conversația cu AI (`istoric-ai.md`) și capturile. Repo-ul `mihai14feb/Multivers` trece pe **public**, cum cer organizatorii.

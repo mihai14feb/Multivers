@@ -1,0 +1,91 @@
+[
+ {
+  "track": {
+   "id": "trk_27f7f989abda",
+   "title": "Flashbacks",
+   "artist": "INNA",
+   "isrc": null,
+   "released_on": "2020-11-27",
+   "bpm": 105.0,
+   "key": "Sol minor",
+   "duration_sec": 181.65,
+   "master_key": "tracks/trk_27f7f989abda/master.flac",
+   "footage_keys": [],
+   "created_at": "2026-12-12T20:39:18.405034Z",
+   "updated_at": "2026-12-12T20:39:18.405034Z"
+  },
+  "variants": [
+   {
+    "type": "sped_up",
+    "status": "ready",
+    "approval": "pending"
+   }
+  ],
+  "clips_count": 1,
+  "unofficial_count": 226
+ },
+ {
+  "track": {
+   "id": "trk_75aab6ee16a0",
+   "title": "Sub pielea mea",
+   "artist": "Carla's Dreams",
+   "isrc": null,
+   "released_on": "2016-01-20",
+   "bpm": 109.0,
+   "key": "La minor",
+   "duration_sec": 225.05,
+   "master_key": "tracks/trk_75aab6ee16a0/master.flac",
+   "footage_keys": [],
+   "created_at": "2026-12-12T20:38:56.647156Z",
+   "updated_at": "2026-12-12T20:38:56.647156Z"
+  },
+  "variants": [],
+  "clips_count": 0,
+  "unofficial_count": 120
+ },
+ {
+  "track": {
+   "id": "trk_2d80dc925ac6",
+   "title": "Rampampam",
+   "artist": "Minelli",
+   "isrc": "RO-A12-21-00001",
+   "released_on": "2021-03-18",
+   "bpm": 118.0,
+   "key": "Sol# minor",
+   "duration_sec": 200.2,
+   "master_key": "tracks/trk_2d80dc925ac6/master.flac",
+   "footage_keys": [],
+   "created_at": "2026-12-12T14:46:11.555166Z",
+   "updated_at": "2026-12-12T17:42:35.484303Z"
+  },
+  "variants": [
+   {
+    "type": "sped_up",
+    "status": "ready",
+    "approval": "pending"
+   },
+   {
+    "type": "slowed_reverb",
+    "status": "ready",
+    "approval": "pending"
+   },
+   {
+    "type": "bass_boost",
+    "status": "ready",
+    "approval": "pending"
+   },
+   {
+    "type": "acapella",
+    "status": "ready",
+    "approval": "pending"
+   },
+   {
+    "type": "karaoke",
+    "status": "ready",
+    "approval": "pending"
+   }
+  ],
+  "clips_count": 5,
+  "unofficial_count": 371
+ }
+]

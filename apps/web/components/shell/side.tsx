@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Cover } from "@/components/ui/cover";
 import { Icon } from "@/components/ui/icon";
 import { USES_MOCKS } from "@/lib/api";
+import { SNAPSHOT } from "@/lib/mocks";
 import type { TrackListItem } from "@/lib/types";
 
 interface Entry {
@@ -64,7 +65,7 @@ export function Side({ tracks }: { tracks: TrackListItem[] | undefined }) {
         </div>
       )}
       <div className="bt-side__foot">
-        {USES_MOCKS && <p className="bt-side__note">Rulează pe datele de test</p>}
+        {USES_MOCKS && <p className="bt-side__note">{SNAPSHOT ? "Prototip pe datele reale din 13 decembrie; audio demo" : "Rulează pe datele de test"}</p>}
         {/* Catalogul are butonul lui, iar pe pagina de încărcare ești deja. */}
         {pathname !== "/piese" && pathname !== "/piese/noua" && <Link href="/piese/noua" className={`bt-cta${pathname === "/" ? " is-main" : ""}`}><Icon as={Plus} />Încarcă piesă</Link>}
       </div>

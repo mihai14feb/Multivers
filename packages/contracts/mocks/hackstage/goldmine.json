@@ -1,0 +1,97 @@
+[
+ {
+  "track_id": "trk_2d80dc925ac6",
+  "title": "Rampampam",
+  "subtitle": "single · 2021",
+  "unofficial_views": 2320585,
+  "trend_pct": 0.0,
+  "top_variant": "sped_up",
+  "official_variants": 5,
+  "videos_count": 108,
+  "channels_count": 105,
+  "demand": [
+   {
+    "variant_type": "sped_up",
+    "views": 1788327
+   },
+   {
+    "variant_type": "bass_boost",
+    "views": 354114
+   },
+   {
+    "variant_type": "slowed_reverb",
+    "views": 178144
+   }
+  ],
+  "content_id_claimed": false,
+  "reuploads_count": 98,
+  "reuploads_views": 41438079,
+  "candidates_count": 119
+ },
+ {
+  "track_id": "trk_75aab6ee16a0",
+  "title": "Sub pielea mea",
+  "subtitle": "single · 2016",
+  "unofficial_views": 305861,
+  "trend_pct": 0.0,
+  "top_variant": "slowed_reverb",
+  "official_variants": 0,
+  "videos_count": 31,
+  "channels_count": 30,
+  "demand": [
+   {
+    "variant_type": "slowed_reverb",
+    "views": 270187
+   },
+   {
+    "variant_type": "sped_up",
+    "views": 32989
+   },
+   {
+    "variant_type": "bass_boost",
+    "views": 2443
+   },
+   {
+    "variant_type": "karaoke",
+    "views": 242
+   }
+  ],
+  "content_id_claimed": false,
+  "reuploads_count": 53,
+  "reuploads_views": 27083241,
+  "candidates_count": 33
+ },
+ {
+  "track_id": "trk_27f7f989abda",
+  "title": "Flashbacks",
+  "subtitle": "single · 2020",
+  "unofficial_views": 298920,
+  "trend_pct": 0.0,
+  "top_variant": "slowed_reverb",
+  "official_variants": 1,
+  "videos_count": 64,
+  "channels_count": 60,
+  "demand": [
+   {
+    "variant_type": "slowed_reverb",
+    "views": 176706
+   },
+   {
+    "variant_type": "sped_up",
+    "views": 64231
+   },
+   {
+    "variant_type": "bass_boost",
+    "views": 57646
+   },
+   {
+    "variant_type": "mashup",
+    "views": 337
+   }
+  ],
+  "content_id_claimed": false,
+  "reuploads_count": 79,
+  "reuploads_views": 2778094,
+  "candidates_count": 68
+ }
+]

@@ -1,0 +1,122 @@
+[
+ {
+  "id": "var_bfc8ebf5a47e",
+  "track_id": "trk_27f7f989abda",
+  "type": "sped_up",
+  "params": {
+   "tempo_pct": 20.0,
+   "reverb_mix_pct": 0.0,
+   "pitch_st": 0.0,
+   "bass_db": 0.0
+  },
+  "status": "ready",
+  "approval": "pending",
+  "isrc": null,
+  "title_at_distributor": "Flashbacks (Sped Up)",
+  "audio_key": "tracks/trk_27f7f989abda/variants/sped_up.wav",
+  "bpm": 126.0,
+  "lufs": -14.0,
+  "duration_sec": 151.37,
+  "created_at": "2026-12-12T21:46:15.019005Z"
+ },
+ {
+  "id": "var_a96f501a346d",
+  "track_id": "trk_2d80dc925ac6",
+  "type": "sped_up",
+  "params": {
+   "tempo_pct": 20.0,
+   "reverb_mix_pct": 0.0,
+   "pitch_st": 0.0,
+   "bass_db": 0.0
+  },
+  "status": "ready",
+  "approval": "pending",
+  "isrc": "RO-A12-21-00002",
+  "title_at_distributor": "Rampampam (Sped Up)",
+  "audio_key": "tracks/trk_2d80dc925ac6/variants/sped_up.wav",
+  "bpm": 141.6,
+  "lufs": -14.0,
+  "duration_sec": 166.84,
+  "created_at": "2026-12-13T01:22:28.531448Z"
+ },
+ {
+  "id": "var_4e58e20a9295",
+  "track_id": "trk_2d80dc925ac6",
+  "type": "slowed_reverb",
+  "params": {
+   "tempo_pct": -18.0,
+   "reverb_mix_pct": 35.0,
+   "pitch_st": -2.0,
+   "bass_db": 0.0
+  },
+  "status": "ready",
+  "approval": "pending",
+  "isrc": "RO-A12-21-00003",
+  "title_at_distributor": "Rampampam (Slowed + Reverb)",
+  "audio_key": "tracks/trk_2d80dc925ac6/variants/slowed_reverb.wav",
+  "bpm": 96.8,
+  "lufs": -14.0,
+  "duration_sec": 244.15,
+  "created_at": "2026-12-12T14:55:28.252457Z"
+ },
+ {
+  "id": "var_62acfda3a9d9",
+  "track_id": "trk_2d80dc925ac6",
+  "type": "bass_boost",
+  "params": {
+   "tempo_pct": 0.0,
+   "reverb_mix_pct": 0.0,
+   "pitch_st": 0.0,
+   "bass_db": 6.0
+  },
+  "status": "ready",
+  "approval": "pending",
+  "isrc": "RO-A12-21-00004",
+  "title_at_distributor": "Rampampam (Bass Boosted)",
+  "audio_key": "tracks/trk_2d80dc925ac6/variants/bass_boost.wav",
+  "bpm": 118.0,
+  "lufs": -14.0,
+  "duration_sec": 200.2,
+  "created_at": "2026-12-12T14:55:28.314898Z"
+ },
+ {
+  "id": "var_20100e8369d0",
+  "track_id": "trk_2d80dc925ac6",
+  "type": "acapella",
+  "params": {
+   "tempo_pct": 0.0,
+   "reverb_mix_pct": 0.0,
+   "pitch_st": 0.0,
+   "bass_db": 0.0
+  },
+  "status": "ready",
+  "approval": "pending",
+  "isrc": "RO-A12-21-00005",
+  "title_at_distributor": "Rampampam (Acapella)",
+  "audio_key": "tracks/trk_2d80dc925ac6/variants/acapella.wav",
+  "bpm": 118.0,
+  "lufs": -14.0,
+  "duration_sec": 200.2,
+  "created_at": "2026-12-12T14:55:28.372838Z"
+ },
+ {
+  "id": "var_d8e6265bf54f",
+  "track_id": "trk_2d80dc925ac6",
+  "type": "karaoke",
+  "params": {
+   "tempo_pct": 0.0,
+   "reverb_mix_pct": 0.0,
+   "pitch_st": 0.0,
+   "bass_db": 0.0
+  },
+  "status": "ready",
+  "approval": "pending",
+  "isrc": "RO-A12-21-00006",
+  "title_at_distributor": "Rampampam (Karaoke)",
+  "audio_key": "tracks/trk_2d80dc925ac6/variants/karaoke.wav",
+  "bpm": 118.0,
+  "lufs": -14.0,
+  "duration_sec": 200.2,
+  "created_at": "2026-12-12T14:55:28.506839Z"
+ }
+]

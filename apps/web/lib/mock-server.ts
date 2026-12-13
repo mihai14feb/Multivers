@@ -4,7 +4,7 @@
  * Se folosește doar când `NEXT_PUBLIC_API_URL` lipsește. Worker-ele sunt simulate: job-urile avansează cu timpul.
  */
 import { mashupFit } from "./harmony";
-import { loadMocks } from "./mocks";
+import { loadMocks, MOCKS_TAKEN_AT } from "./mocks";
 import { COPY, DEFAULT_COPY } from "./mock-copy";
 import type {
   Approval, ApprovalSubmit, Clip, ClipUpdate, GoldmineItem, Hook, Job, JobKind, Lang, MashupFit, MashupRequest, RadarAction, RadarStatus,
@@ -72,7 +72,7 @@ function newId(db: Db, prefix: string, now: number): string {
 /* ---------- pornire ---------- */
 
 /** Datele de test sunt înghețate la momentul ăsta. La pornire le aducem la „acum”, ca „azi” și „acum 12 minute” să fie adevărate. */
-const MOCKS_NOW = Date.parse("2026-12-12T14:20:00Z");
+const MOCKS_NOW = Date.parse(MOCKS_TAKEN_AT);
 
 export function createDb(now: number = Date.now()): Db {
   const m = loadMocks();
