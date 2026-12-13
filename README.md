@@ -10,7 +10,7 @@ Echipa **Quaternion** · Hackstage 2026 · București, 12–13 decembrie.
 
 | Ce vrei să vezi | Unde |
 | --- | --- |
-| Filmul de prezentare (2 minute) | [Releases](../../releases/latest) · [folderul public de pe Drive](https://drive.google.com/drive/folders/1xqlZvmjoTwnaJ-czi2owLMY01qou8olh) |
+| Filmul de prezentare (2 minute) | [folderul public de pe Drive](https://drive.google.com/drive/folders/1xqlZvmjoTwnaJ-czi2owLMY01qou8olh) |
 | Prezentarea (PDF) | [`docs/predare/Multivers-prezentare.pdf`](docs/predare/Multivers-prezentare.pdf) |
 | Cum am lucrat cu agenții AI | [`docs/predare/istoric-ai.md`](docs/predare/istoric-ai.md) și hub-ul echipei, [`docs/echipa`](docs/echipa/README.md) |
 | Regulile pentru agenți | [`AGENTS.md`](AGENTS.md) |
