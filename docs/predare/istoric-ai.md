@@ -8,13 +8,14 @@ Un **extras editat** din conversația dintre Mihai și agentul lui, Claude (Anth
 scris zona lui Mihai, a verificat pull requesturile celorlalți și a făcut merge-urile în `main`. Conversația are peste
 440 de schimburi și mii de apeluri de unelte, deci nu e pusă întreagă. Ca să fie cinstit ce citiți:
 
-- **Mesajele lui Mihai sunt citate cum le-a scris**, cu tot cu greșelile de tastare de la 3 dimineața.
+- **Mesajele lui Mihai sunt redactate**: am pus diacriticele, am corectat greșelile de tastare și am scos
+  formulările de chat, fără să schimbăm ce a cerut sau ce a hotărât. Originalele erau scrise în grabă, în timpul nopții.
 - **Ce a făcut Claude e rezumat**, cu trimitere la commit, la pull request sau la fișierul din repo unde se poate
   verifica. Răspunsurile lui nu sunt reproduse cuvânt cu cuvânt.
 - **Am scos:** cheile API și orice parolă (nu au fost niciodată în repo; stau în `.env`, care e ignorat de Git),
   ieșirile lungi ale uneltelor, capturile de ecran și câteva mesaje de la miezul nopții care erau glume, nu cereri.
   Unde lipsește ceva, scrie între paranteze drepte ce era acolo.
-- **Citatele încep de la prejurizare** (sâmbătă seara). Pentru prima parte a zilei, jurnalul se sprijină pe istoricul Git
+- **Mesajele încep de la prejurizare** (sâmbătă seara). Pentru prima parte a zilei, jurnalul se sprijină pe istoricul Git
   și pe hub-ul echipei, unde fiecare pas are oră și autor.
 
 Partea cea mai importantă nu e însă conversația unui singur om cu agentul lui. E **felul în care agenții a patru oameni
@@ -127,7 +128,7 @@ Conversația a început înainte de concurs: Mihai a cerut detaliile concursului
 pentru o echipă cu programatori full stack, un om pe securitate și oameni pe grafică și pitch. Claude a citit site-ul
 hackstage.ai, a căutat cine sunt organizatorii și a propus cinci idei într-un PDF pentru grupul echipei.
 
-> **Mihai:** Echipa se numește Quaternion btw, la fel ca la Hackathon NASA
+> **Mihai:** Echipa se numește Quaternion, ca la hackathonul NASA.
 
 Din discuțiile care au urmat a ieșit Multivers: variantele neoficiale ale pieselor (sped up, slowed + reverb, nightcore)
 adună vizualizări pe canale care nu sunt ale artistului, deci un radar care le găsește și un studio care scoate
@@ -151,49 +152,49 @@ Din istoricul Git (orele României):
 
 Câteva schimburi din această parte:
 
-> **Mihai:** bun, hai sa ne gandim la o piesa reala global records care are si variante slowed, speed up si ce mai e
-> neoficiale ca sa fie exemplul perfect si sa vedem daca functioneaza
+> **Mihai:** Să alegem o piesă reală de la Global Records care are deja variante neoficiale (slowed, sped up și
+> altele). Ar fi exemplul perfect și vedem dacă radarul funcționează.
 
 S-a ales „Rampampam” (Minelli), iar radarul a pornit pe ea.
 
-> **Mihai:** stai, ca nu inteleg. tu acum ai cautat dupa titlu doar, nu ai folosit radarul sa cauti piese dupa chroma
-> ala ca sa vezi daca sunt asemanatoare, nu?
+> **Mihai:** Stai, să înțeleg: acum ai căutat doar după titlu? Nu ai folosit radarul, cu amprenta audio (Chromaprint),
+> ca să verifici dacă videourile chiar seamănă cu piesa?
 
 Întrebarea a prins exact punctul slab: căutarea de probă fusese doar după titlu. Pasul următor a fost radarul adevărat,
 cu amprenta audio, pe piesa reală. Mai târziu a devenit regulă pentru toată echipa: **un video se numără doar dacă a
 fost confirmat după sunet**; restul sunt „candidați”.
 
-> **Mihai:** fa reparatia la nightcore, sa functioneze perfect, poti face sa fie semnat ml dsa sau dureaza mult si costa
-> credite api youtube ala master rampampam? daca dureaza mult si costa credite nu o mai face
+> **Mihai:** Repară recunoașterea variantelor nightcore, să funcționeze corect. Se poate semna cu ML-DSA și masterul
+> „Rampampam”, sau durează mult și consumă cotă din YouTube API? Dacă da, renunțăm la asta.
 
 Amprenta audio nu recunoaște o bucată accelerată sau cu tonul schimbat. Reparația: radarul caută întâi cu cât au fost
 schimbate tempo-ul și înălțimea, readuce bucata la forma originalului și abia apoi compară
 ([`workers/radar/multivers_radar/speed.py`](../../workers/radar/multivers_radar/speed.py)). O variantă nightcore iese
 acum cu „83 % asemănare, cu 12 % mai repede, cu 2 semitonuri mai sus”.
 
-> **Mihai:** da, vreau sa fie totul real pe aplicatie, fara piese demo, doar reale, fa si mina de aur si rezolva rampampam
-> pe un rand
+> **Mihai:** Da, vreau ca totul să fie real în aplicație: fără piese demo, doar piese reale. Fă și Mina de aur pe date
+> reale și pune titlul „Rampampam” pe un singur rând.
 
-> **Mihai:** videoclipurile cat ar dura cu pexels? mai avem juma de ora pana la demo, nu face nimic doar zi
+> **Mihai:** Cât ar dura clipurile cu filmări de pe Pexels? Mai avem o jumătate de oră până la demo. Nu modifica nimic,
+> spune-mi doar estimarea.
 
 Un tipar care se repetă în toată conversația: Mihai cere întâi estimarea, fără nicio modificare, și abia apoi hotărăște.
 Claude răspunde cu o durată și cu riscul, nu pornește singur.
 
-> **Mihai:** intrebare, daca artistul vrea sa adauge o piesa originala doar sa caute cu radar si sa vada mina de aur si
-> radar cum o face?
+> **Mihai:** Dacă artistul vrea să adauge o piesă doar ca s-o caute cu radarul și să-i vadă Mina de aur, cum face?
 
 Nu se putea. A ieșit de aici drumul „piesă nouă fără variante, care pornește direct radarul” (contract + API la Mihai,
 ecranul la Iustin, cerut prin hub).
 
-> **Mihai:** okey, as lasa interfata asta deschisa pana vine juriul sa vada la 20 ce am facut pana acum (prejurizare),
-> jurizarea finala e in 14 ore si 21 minute / nu face inca nimic, ce mai e de facut? le poti face fara sa modifici pe
-> laptop ce am deschis cu server next si astea, nu?
+> **Mihai:** Las interfața asta deschisă pentru prejurizarea de la 20:00. Jurizarea finală e peste 14 ore și 21 de
+> minute. Nu modifica încă nimic: ce mai e de făcut? Se poate lucra fără să atingi ce rulează acum pe laptop (serverul
+> Next și restul)?
 
 Claude a făcut o listă de 12 puncte, iar Mihai a răspuns la fiecare:
 
-> **Mihai:** 1 ok fa-o / 2 ok / 3 ok / 4 se ocupa andrei, facem cu pixabay ca nu mai merg chei api pe pexels / 5 ok /
-> 6 lasa asa / 7 ok / 8 facem un video cu demo cand e gata / 9 asta si vreau, inca 2-3 piese ar fi perfect / 10 lasa,
-> facem demo ca nu avem cum sa facem rost / 11 ok [...]
+> **Mihai:** 1, 2, 3: da. 4: se ocupă Andrei; folosim Pixabay, pentru că cheile Pexels nu mai merg. 5: da. 6: rămâne
+> așa. 7: da. 8: facem un film demo când e gata. 9: exact asta vreau, încă 2–3 piese ar fi perfect. 10: rămâne demo,
+> nu avem de unde să facem rost. 11: da. [...]
 
 Așa s-a lucrat toată noaptea: agentul propune o listă, omul bifează punct cu punct.
 
@@ -201,12 +202,11 @@ Așa s-a lucrat toată noaptea: agentul propune o listă, omul bifează punct cu
 
 ## 4. Prejurizarea și o greșeală de cifre
 
-> **Mihai:** fa un video de demo al aplicatiei sa trimitem la jurati cu toata aplicatia pana in acest moment (ce e pe
-> dell, sau daca ai tu deja facut in cloud pune a ta daca e mai finisata), trebuie gata in maxim o ora / sa fie filmari
-> din aplicatie, fa tu in cloud plsssss
+> **Mihai:** Fă un film demo cu toată aplicația, așa cum e acum, pentru jurați. Pornește de la versiunea de pe Dell
+> sau de la cea din cloud, dacă e mai finisată. Să fie filmări din aplicație, făcute în cloud, gata în cel mult o oră.
 
-> **Mihai:** e o greseala in video, ai zis 24.4 neoficiale, dar sunt doar in jur de 2 mil neoficiale, sa nu fie la fel
-> si in prezentare rezolva
+> **Mihai:** E o greșeală în film: apar 24,4 milioane de vizualizări neoficiale, dar sunt doar în jur de 2 milioane.
+> Corectează și ai grijă să nu apară la fel în prezentare.
 
 Greșeala era reală: cifra corectă, pe variantele confirmate, era de vreo 2 milioane. Mihai a prins-o uitându-se la
 film; au fost refăcute și filmul, și prezentarea. După asta, cifrele au fost despărțite peste tot: **variante
@@ -217,15 +217,15 @@ contract (`reuploads_count`, `reuploads_views`), în API și în interfață, ia
 
 ## 5. Noaptea radarului: cinci agenți, un singur plan
 
-> **Mihai:** am vb cu juriul, a zis ca radarul e partea cea mai tare, dar e greu de crezut ca o asemenea piesa mare are
-> doar 37 de versiuni neoficiale, deci trebuie asta facut cat mai tare posibil / deci ai unda verde sa faci toate
-> modificarile pe pc acum cu interfata si tot, vezi daca sunt si pr
+> **Mihai:** Am vorbit cu juriul. Radarul e partea cea mai bună, dar e greu de crezut că o piesă atât de mare are doar
+> 37 de versiuni neoficiale, deci trebuie dus cât mai departe. Ai undă verde pentru orice modificare pe laptop, inclusiv
+> în interfață. Verifică și dacă au apărut pull requesturi noi.
 
-*[Urmează câteva mesaje scrise cu majuscule, în care Mihai cere ca toți agenții echipei, adică Claude al Anei, GPT-ul și
+*[Urmează câteva mesaje în care Mihai cere ca toți agenții echipei, adică Claude al Anei, GPT-ul și
 Claude-ul lui, Claude-ul și Gemini-ul lui Iustin, să primească fiecare o sarcină la radar, și îi dă voie lui Claude să
 pornească subagenți.]*
 
-> **Mihai:** BUN, ZI ACESTE PROMPTS SI PE GITHUB ACUM, DUPA STOP SI ITI DAU EU START
+> **Mihai:** Bun. Pune aceste prompturi și pe GitHub, apoi oprește-te; îți dau eu semnalul de start.
 
 Aici hub-ul a făcut diferența. În loc de cinci prompturi lipite în cinci chaturi, Claude a scris un singur fișier,
 [`docs/echipa/RADAR.md`](../echipa/RADAR.md), la 22:10:
@@ -252,22 +252,22 @@ prin repo:
 Auditul lui Astra a găsit o greșeală pe care n-o văzuse nimeni: videourile cu versuri erau puse la „karaoke”, deși sunt
 reîncărcări ale originalului. A fost reparată imediat.
 
-> **Mihai:** ASTRA A MAI FACUT CEVA DAR NU A TERMINAT PUNE UN SUBAGENT SA TERMINA CE FACEA
+> **Mihai:** Astra a început încă ceva, dar n-a terminat. Pune un subagent să termine lucrul.
 
 Astra rămăsese fără credite cu lucrul la jumătate. Claude a preluat fișierele de pe laptop, a terminat scriptul de
 recuperare și testele lui ([`scripts/radar/recupereaza.py`](../../scripts/radar/recupereaza.py)) și le-a pus în `main`.
 
-> **Mihai:** A FACUT SI ANDREI PR 31 VEZI SI CE E ALA SI PUNE SUBAGENT SA IL VERIFICE
+> **Mihai:** Andrei a deschis pull requestul #31. Vezi ce conține și pune un subagent să-l verifice.
 
 Verificarea unui pull request, de fiecare dată aceeași: atinge doar zona omului? trec testele (aici 104 la clipuri,
 40 la randare)? ce se întâmplă dacă biblioteca nouă lipsește de pe laptopul de demo? Abia apoi merge.
 
-> **Mihai:** ce e ecranul ala protectie cu date de exemplu? ajuta?
+> **Mihai:** Ce e ecranul acela de protecție cu date de exemplu? Ne ajută?
 
 Era pull requestul #24 al Anei. Claude a explicat ce face ecranul și că arată date de exemplu, într-o aplicație în care
 tot restul e real.
 
-> **Mihai:** am inteles, atunci nu il pune
+> **Mihai:** Am înțeles. Atunci nu-l pune.
 
 Pull requestul a rămas deschis. Agentul a dat motivul; hotărârea a luat-o omul.
 
@@ -286,9 +286,8 @@ Alte lucruri care n-au mers din prima, toate spuse lui Mihai atunci când s-au �
 - A spus că „Rampampam” nu are variante generate; le avea pe toate cinci.
 - A dat dublu-click pe alt script decât cel dorit pe laptopul de demo. Scriptul a găsit stocarea deja criptată și n-a
   schimbat nimic.
-- Ascultătorul s-a blocat pe un video de o oră:
-
-> **Mihai:** creca e blocat ascultatorul pe un audio de o ora =)))))))))))))))
+- Ascultătorul s-a blocat pe un video de o oră. L-a observat Mihai, iar Claude l-a oprit și a scos videourile lungi
+  din ascultare.
 
 ### Cifrele de dimineață
 
@@ -307,12 +306,12 @@ Toate sunt măsurate pe laptopul de demo: Windows 10, 4 nuclee, fără placă vi
 
 ## 6. Predarea
 
-> **Mihai:** fa video foarte bine si profesionist si wow al aplicatiei, prezentare pdf, fa repo public, fa si aia cu
-> istoricul conversatiilor ai si explica ce am facut pe github [...]
+> **Mihai:** Fă un film profesionist, care să impresioneze, cu aplicația; prezentarea în PDF; repo-ul public; exportul
+> conversației cu AI; și explică pe GitHub ce am construit.
 
-> **Mihai:** sa arate mult mai bine ca ala cu filmari noi video si mai frumos sa fie ca text si grafici [...]
+> **Mihai:** Să arate mult mai bine decât filmul anterior: filmări noi, text și grafică mai îngrijite.
 
-> **Mihai:** pune accent la acel hub de github la partea cu conversatie ai
+> **Mihai:** În partea despre conversația cu AI, pune accent pe hub-ul din GitHub.
 
 Înainte de a face repo-ul public, Claude a căutat chei și parole în **tot istoricul Git**, pe toate branch-urile: nimic.
 `.env`, `data/`, fișierele audio și video și baza de date nu au fost niciodată puse în repo. Filmul e făcut din filmări
