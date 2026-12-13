@@ -20,6 +20,17 @@ Git arată doar ce a fost urcat. Ce are altcineva pe calculator, fără push, nu
 
 ## Intrări
 
+### 2026-12-13T02:20Z · toți · repo-ul devine public pentru predare · Mihai
+
+- **Ce s-a schimbat:** `README.md` e rescris pentru juriu (ce face, cifre reale, cum am lucrat, limite). Folder nou, `docs/predare/`: prezentarea PDF, extrasul din conversația cu AI (`istoric-ai.md`) și capturile. Repo-ul `mihai14feb/Multivers` trece pe **public**, cum cer organizatorii.
+- **De ce:** predarea cere link public de GitHub, prezentare PDF și, pentru puncte în plus, istoricul de lucru cu AI, fără chei.
+- **Pe cine afectează:** pe toți. De acum, orice push se vede de oricine.
+- **Ce ai de făcut:** nimic nou față de `C-SEC-1`, dar acum contează: fără chei, parole sau fișiere din `data/` în commit-uri. Uită-te la `git status --short` înainte de push.
+- **Cum a fost verificat:** căutare de chei (Anthropic, Google, GitHub, Hugging Face, chei private) în tot istoricul, pe toate branch-urile: nimic. `.env`, `data/`, audio, video și baza de date nu au fost niciodată urcate. Cifrele din README sunt cele din baza de date de pe laptopul de demo, la 03:31 (ora României).
+- **Unde e:** `README.md`, `docs/predare/`; în `main`.
+- **Cum se întoarce:** repo-ul se poate face din nou privat din setările GitHub; README-ul vechi e în istoricul git.
+- **Decis de:** Mihai (a cerut repo public și materialele de predare).
+
 ### 2026-12-12T22:00Z · radar · Mihai
 - `data/radar/audio/scoruri.json`: scanarea, ascultătorul și recuperarea scriu acum sub blocarea
   `scoruri.json.lock` (fișier creat exclusiv, considerat rămas după 30 s), cu fișier temporar unic și reîncercări.
