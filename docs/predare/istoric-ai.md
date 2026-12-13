@@ -286,8 +286,8 @@ Alte lucruri care n-au mers din prima, toate spuse lui Mihai atunci când s-au �
 - A spus că „Rampampam” nu are variante generate; le avea pe toate cinci.
 - A dat dublu-click pe alt script decât cel dorit pe laptopul de demo. Scriptul a găsit stocarea deja criptată și n-a
   schimbat nimic.
-- Ascultătorul s-a blocat pe un video de o oră. L-a observat Mihai, iar Claude l-a oprit și a scos videourile lungi
-  din ascultare.
+- Ascultătorul s-a blocat pe un video de o oră. L-a observat Mihai, iar Claude l-a oprit; scorurile strânse până
+  atunci au rămas.
 
 ### Cifrele de dimineață
 
